@@ -12,10 +12,10 @@ use core::panic::PanicInfo;
 use core::ptr::addr_of_mut;
 use tudelft_quadrupel::initialize::initialize;
 use tudelft_quadrupel::led::Led::{Green, Red};
+use tudelft_quadrupel::motor::set_motors;
 use tudelft_quadrupel::time::assembly_delay;
 use tudelft_quadrupel::uart::send_bytes;
 use tudelft_quadrupel::{entry, uart};
-use tudelft_quadrupel::motor::set_motors;
 
 mod control;
 mod yaw_pitch_roll;

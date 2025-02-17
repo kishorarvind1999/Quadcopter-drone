@@ -1,13 +1,13 @@
-use std::env::args;
-use std::path::PathBuf;
-use std::process::{exit, Command};
-use std::time::Duration;
-use tudelft_serial_upload::{upload_file_or_stop, PortSelector};
-use tudelft_serial_upload::serial2::SerialPort;
 use crossterm::{
     event::{self, Event, KeyCode},
     terminal::{disable_raw_mode, enable_raw_mode},
 };
+use std::env::args;
+use std::path::PathBuf;
+use std::process::{exit, Command};
+use std::time::Duration;
+use tudelft_serial_upload::serial2::SerialPort;
+use tudelft_serial_upload::{upload_file_or_stop, PortSelector};
 
 fn main() {
     // get a filename from the command line. This filename will be uploaded to the drone
@@ -34,7 +34,7 @@ fn main() {
     let mut serial = SerialPort::open(port, 115200).unwrap();
     serial.set_read_timeout(Duration::from_secs(1)).unwrap();
 
-    enable_raw_mode()?; //for reading keyboard presses immediately without input buffering
+    enable_raw_mode().unwrap(); //for reading keyboard presses immediately without input buffering
     let mut buf = [0u8; 255];
     loop {
         //check for keyboard input
@@ -45,8 +45,7 @@ fn main() {
                 // Convert key press to a meaningful byte
                 if let Some(input) = key_to_byte(key_event.code) {
                     serial.write_all(&[input])?; //send input to the drone
-                }
-                else {
+                } else {
                     println!("Invalid key pressed, ignoring.");
                 }
             }
@@ -57,23 +56,22 @@ fn main() {
             print!("{}", String::from_utf8_lossy(&buf[0..num]));
         }
     }
-    disable_raw_mode()?;
+    disable_raw_mode().unwrap();
 }
-
 
 fn key_to_byte(k: KeyCode) -> Option<u8> {
     match k {
-        KeyCode::Char('0') => Some(b'0'), // Safe mode
-        KeyCode::Char('1') => Some(b'1'), // Panic mode
+        KeyCode::Char('0') => Some(b'0'),              // Safe mode
+        KeyCode::Char('1') => Some(b'1'),              // Panic mode
         KeyCode::Char(n @ '2'..='9') => Some(n as u8), // Random access numbers
 
         KeyCode::Char('a') => Some(b'A'), // Trim throttle up
         KeyCode::Char('z') => Some(b'Z'), // Trim throttle down
 
-        KeyCode::Left  => Some(b'L'), // Trim roll up
+        KeyCode::Left => Some(b'L'),  // Trim roll up
         KeyCode::Right => Some(b'R'), // Trim roll down
-        KeyCode::Up    => Some(b'P'), // Trim pitch down (stick-like)
-        KeyCode::Down  => Some(b'Q'), // Trim pitch up (stick-like)
+        KeyCode::Up => Some(b'P'),    // Trim pitch down (stick-like)
+        KeyCode::Down => Some(b'Q'),  // Trim pitch up (stick-like)
 
         KeyCode::Char('q') => Some(b'Y'), // Trim yaw down
         KeyCode::Char('w') => Some(b'W'), // Trim yaw up
@@ -90,7 +88,6 @@ fn key_to_byte(k: KeyCode) -> Option<u8> {
         _ => None, // Ignore other keys
     }
 }
-
 
 #[allow(unused)]
 fn start_interface(port: &PathBuf) {
