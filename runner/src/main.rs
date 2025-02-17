@@ -4,6 +4,10 @@ use std::process::{exit, Command};
 use std::time::Duration;
 use tudelft_serial_upload::{upload_file_or_stop, PortSelector};
 use tudelft_serial_upload::serial2::SerialPort;
+use crossterm::{
+    event::{self, Event, KeyCode},
+    terminal::{disable_raw_mode, enable_raw_mode},
+};
 
 fn main() {
     // get a filename from the command line. This filename will be uploaded to the drone
@@ -30,13 +34,32 @@ fn main() {
     let mut serial = SerialPort::open(port, 115200).unwrap();
     serial.set_read_timeout(Duration::from_secs(1)).unwrap();
 
-    // infinitely print whatever the drone sends us
+    enable_raw_mode()?; //for reading keyboard presses immediately without input buffering
     let mut buf = [0u8; 255];
     loop {
+        //check for keyboard input
+        if event::poll(Duration::from_millis(100))? {
+            if let Event::Key(key_event) = event::read()? {
+                println!("You pressed: {:?}", key_event.code);
+
+                // Exit if ESC is pressed
+                if key_event.code == KeyCode::Esc {
+                    break;
+                }
+
+                //send input to drone
+                if let Err(m) = serial.write_all(key_event.code.as_bytes()){
+                    println!("Error in sending input");
+                }
+            }
+        }
+
+        // infinitely print whatever the drone sends us
         if let Ok(num) = serial.read(&mut buf) {
             print!("{}", String::from_utf8_lossy(&buf[0..num]));
         }
     }
+    disable_raw_mode()?;
 }
 
 #[allow(unused)]
