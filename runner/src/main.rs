@@ -42,14 +42,12 @@ fn main() {
             if let Event::Key(key_event) = event::read()? {
                 println!("You pressed: {:?}", key_event.code);
 
-                // Exit if ESC is pressed
-                if key_event.code == KeyCode::Esc {
-                    break;
+                // Convert key press to a meaningful byte
+                if let Some(input) = key_to_byte(key_event.code) {
+                    serial.write_all(&[input])?; //send input to the drone
                 }
-
-                //send input to drone
-                if let Err(m) = serial.write_all(key_event.code.as_bytes()){
-                    println!("Error in sending input");
+                else {
+                    println!("Invalid key pressed, ignoring.");
                 }
             }
         }
@@ -61,6 +59,38 @@ fn main() {
     }
     disable_raw_mode()?;
 }
+
+
+fn key_to_byte(k: KeyCode) -> Option<u8> {
+    match k {
+        KeyCode::Char('0') => Some(b'0'), // Safe mode
+        KeyCode::Char('1') => Some(b'1'), // Panic mode
+        KeyCode::Char(n @ '2'..='9') => Some(n as u8), // Random access numbers
+
+        KeyCode::Char('a') => Some(b'A'), // Trim throttle up
+        KeyCode::Char('z') => Some(b'Z'), // Trim throttle down
+
+        KeyCode::Left  => Some(b'L'), // Trim roll up
+        KeyCode::Right => Some(b'R'), // Trim roll down
+        KeyCode::Up    => Some(b'P'), // Trim pitch down (stick-like)
+        KeyCode::Down  => Some(b'Q'), // Trim pitch up (stick-like)
+
+        KeyCode::Char('q') => Some(b'Y'), // Trim yaw down
+        KeyCode::Char('w') => Some(b'W'), // Trim yaw up
+
+        KeyCode::Char('u') => Some(b'U'), // Trim yaw control P up
+        KeyCode::Char('j') => Some(b'J'), // Trim yaw control P down
+
+        KeyCode::Char('i') => Some(b'I'), // Trim roll/pitch control P up
+        KeyCode::Char('k') => Some(b'K'), // Trim roll/pitch control P down
+
+        KeyCode::Char('o') => Some(b'O'), // Trim roll/pitch control D up
+        KeyCode::Char('l') => Some(b'L'), // Trim roll/pitch control D down
+
+        _ => None, // Ignore other keys
+    }
+}
+
 
 #[allow(unused)]
 fn start_interface(port: &PathBuf) {
