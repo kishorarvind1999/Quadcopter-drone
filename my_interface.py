@@ -97,7 +97,7 @@ def main(serial_port):
     root.mainloop()
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
+    if len(sys.argv) != 2:               
         print("Usage: python my_interface.py <serial_port>")
         sys.exit(1)
 
