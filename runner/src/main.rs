@@ -2,12 +2,20 @@ use crossterm::{
     event::{self, Event, KeyCode},
     terminal::{disable_raw_mode, enable_raw_mode},
 };
+use postcard::{from_bytes, to_slice, to_stdvec};
+use serde::{Deserialize, Serialize};
 use std::env::args;
 use std::path::PathBuf;
 use std::process::{exit, Command};
 use std::time::Duration;
 use tudelft_serial_upload::serial2::SerialPort;
 use tudelft_serial_upload::{upload_file_or_stop, PortSelector};
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
+struct Message {
+    time: u32,
+    value: i16,
+}
 
 fn main() {
     // get a filename from the command line. This filename will be uploaded to the drone
@@ -34,29 +42,40 @@ fn main() {
     let mut serial = SerialPort::open(port, 115200).unwrap();
     serial.set_read_timeout(Duration::from_secs(1)).unwrap();
 
-    enable_raw_mode().unwrap(); //for reading keyboard presses immediately without input buffering
+    let message = Message {
+        time: 0,
+        value: 2000,
+    };
+
     let mut buf = [0u8; 255];
     loop {
         //check for keyboard input
-        if event::poll(Duration::from_millis(100))? {
-            if let Event::Key(key_event) = event::read()? {
-                println!("You pressed: {:?}", key_event.code);
+        // enable_raw_mode().unwrap(); //for reading keyboard presses immediately without input buffering
+        // if event::poll(Duration::from_millis(100)).unwrap() {
+        //     if let Event::Key(key_event) = event::read().unwrap() {
+        //         disable_raw_mode().unwrap();
+        //         println!("You pressed: {:?}", key_event.code);
+        //
+        //         // Convert key press to a meaningful byte
+        //         if let Some(input) = key_to_byte(key_event.code) {
+        //             serial.write_all(&[input]).unwrap(); //send input to the drone
+        //         } else {
+        //             println!("Invalid key pressed, ignoring.");
+        //         }
+        //     }
+        // }
+        // disable_raw_mode().unwrap();
 
-                // Convert key press to a meaningful byte
-                if let Some(input) = key_to_byte(key_event.code) {
-                    serial.write_all(&[input])?; //send input to the drone
-                } else {
-                    println!("Invalid key pressed, ignoring.");
-                }
-            }
-        }
+        let serialized = serialize_message(&message);
+        println!("Sending bytes to drone: {:?}\n", serialized);
+
+        serial.write_all(&*serialized).unwrap();
 
         // infinitely print whatever the drone sends us
         if let Ok(num) = serial.read(&mut buf) {
             print!("{}", String::from_utf8_lossy(&buf[0..num]));
         }
     }
-    disable_raw_mode().unwrap();
 }
 
 fn key_to_byte(k: KeyCode) -> Option<u8> {
@@ -87,6 +106,21 @@ fn key_to_byte(k: KeyCode) -> Option<u8> {
 
         _ => None, // Ignore other keys
     }
+}
+
+fn serialize_message(message: &Message) -> Vec<u8> {
+    let mut serialized = to_stdvec(message).unwrap(); // Serialize message to a Vec<u8>
+                                                      //println!("serialized: {:?}", serialized);
+    let checksum = calculate_checksum(&serialized); // Calculate checksum for serialized data
+
+    serialized.push(checksum); // Append checksum
+    serialized.push(b'\n'); // Append newline character
+                            //println!("Added checksum: {}", checksum);
+    serialized
+}
+
+fn calculate_checksum(data: &[u8]) -> u8 {
+    data.iter().fold(0, |acc, &byte| acc.wrapping_add(byte))
 }
 
 #[allow(unused)]

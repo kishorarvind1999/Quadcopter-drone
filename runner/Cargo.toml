@@ -8,3 +8,6 @@ edition = "2021"
 [dependencies]
 tudelft-serial-upload = "2"
 crossterm = "0.28.1"
+serde = { version = "1.0.216", features = ["derive"] }
+serde_json = "1.0.133"
+postcard = { version = "1.1.1", features = ["use-std"] }
