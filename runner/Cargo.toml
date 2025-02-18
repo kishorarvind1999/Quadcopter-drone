@@ -8,3 +8,4 @@ edition = "2021"
 [dependencies]
 tudelft-serial-upload = "2"
 gilrs = "0.11.0"
+crossterm = "0.28.1"
