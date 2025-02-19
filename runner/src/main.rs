@@ -1,3 +1,4 @@
+use serde::{Deserialize, Serialize};
 use std::env::args;
 use std::path::PathBuf;
 use std::process::{exit, Command};
@@ -11,17 +12,20 @@ use tudelft_serial_upload::serial2::SerialPort;
 mod joystick;
 mod keyboard;
 
+#[derive(Serialize, Deserialize, Debug, Clone)]
+struct Message {
+    time: u32,
+    value: i16,
+}
+
 fn main() {
     let file = args().nth(1);
     let port = upload_file_or_stop(PortSelector::AutoManufacturer, file);
 
-    // Uncomment to start the interface if needed.
-    // start_interface(&port);
-
     // Initialize the joystick library
     let gilrs = Arc::new(Mutex::new(Gilrs::new().unwrap()));
 
-    // Spawn a thread for reading serial data (drone telemetry).
+    // Spawn a thread for reading serial data
     let serial_port = port.clone();
     thread::spawn(move || {
         read_serial_data(serial_port);
@@ -29,13 +33,19 @@ fn main() {
 
     // Spawn a thread for reading joystick events.
     let gilrs_clone = Arc::clone(&gilrs);
+    let joystick_port = port.clone(); // Use a separate instance
     thread::spawn(move || {
-        joystick::read_joystick(gilrs_clone);
+        // Open the serial port for writing joystick commands.
+        let mut serial = SerialPort::open(joystick_port, 115200).unwrap();
+        joystick::read_joystick(gilrs_clone, serial);
     });
+
+    // Open the serial port for keyboard commands
+    let mut serial = SerialPort::open(port, 115200).unwrap();
 
     // Spawn a thread for reading keyboard events.
     thread::spawn(move || {
-        keyboard::read_keyboard();
+        keyboard::read_keyboard(serial);
     });
 
     // Keep the main thread alive.
@@ -50,6 +60,7 @@ fn read_serial_data(port: PathBuf) {
     serial.set_read_timeout(Duration::from_secs(1)).unwrap();
 
     let mut buf = [0u8; 255];
+
     loop {
         match serial.read(&mut buf) {
             Ok(num) if num > 0 => {
