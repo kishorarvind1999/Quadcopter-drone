@@ -38,18 +38,18 @@ pub fn control_loop() -> ! {
 
         if i % 100 == 0 {
             send_bytes(format!("DTT: {:?}ms\n", dt.as_millis()).as_bytes());
-            // send_bytes(
-            //     format!(
-            //         "MTR: {} {} {} {}\n",
-            //         motors[0], motors[1], motors[2], motors[3]
-            //     )
-            //     .as_bytes(),
-            // );
-            // send_bytes(format!("YPR {} {} {}\n", ypr.yaw, ypr.pitch, ypr.roll).as_bytes());
-            // send_bytes(format!("ACC {} {} {}\n", accel.x, accel.y, accel.z).as_bytes());
-            // send_bytes(format!("BAT {bat}\n").as_bytes());
-            // send_bytes(format!("BAR {pres}\n").as_bytes());
-            // send_bytes("\n".as_bytes());
+            send_bytes(
+                format!(
+                    "MTR: {} {} {} {}\n",
+                    motors[0], motors[1], motors[2], motors[3]
+                )
+                .as_bytes(),
+            );
+            send_bytes(format!("YPR {} {} {}\n", ypr.yaw, ypr.pitch, ypr.roll).as_bytes());
+            send_bytes(format!("ACC {} {} {}\n", accel.x, accel.y, accel.z).as_bytes());
+            send_bytes(format!("BAT {bat}\n").as_bytes());
+            send_bytes(format!("BAR {pres}\n").as_bytes());
+            send_bytes("\n".as_bytes());
         }
 
         // wait until the timer interrupt goes off again

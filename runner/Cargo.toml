@@ -12,3 +12,5 @@ crossterm = "0.28.1"
 serde = { version = "1.0.216", features = ["derive"] }
 serde_json = "1.0.133"
 postcard = { version = "1.1.1", features = ["use-std"] }
+eframe = "0.31"  # or the version you prefer
+egui = "0.31"

@@ -1,12 +1,19 @@
-use std::collections::HashMap;
-use std::sync::{Arc, Mutex};
-use std::io::Write;
-
-use gilrs::{Gilrs, Event as GilrsEvent, Axis, Button, EventType};
-use postcard::to_stdvec;
 use serde::{Deserialize, Serialize};
+use std::env::args;
+use std::path::PathBuf;
+use std::process::{exit, Command};
+use std::sync::{Arc, Mutex};
+use std::thread;
+use std::time::Duration;
+use gilrs::{Gilrs, Event as GilrsEvent, Axis, Button, EventType};
+use tudelft_serial_upload::{upload_file_or_stop, PortSelector};
+use tudelft_serial_upload::serial2::SerialPort;
+use std::io::Write;
+use std::collections::HashMap;
+use postcard::to_stdvec;
 
-/// Command mappings
+// --- Command and state definitions ---
+
 const LIFT_UP: i16 = 0;
 const LIFT_DOWN: i16 = 1;
 const ROLL_RIGHT: i16 = 2;
@@ -18,27 +25,27 @@ const YAW_LEFT: i16 = 7;
 const EXIT: i16 = 8;
 const NEUTRAL: i16 = 9; // Neutral state when no command is active
 
-/// New Message struct containing the command and a scaled axis value.
-#[derive(Serialize, Deserialize, Debug)]
-struct Message {
-    command: i16,
-    value: i16,
+#[derive(Serialize, Deserialize, Debug, PartialEq)]
+pub struct Message {
+    pub command: i16,
+    pub value: i16,
 }
 
-/// Stores the current state of joystick buttons and axes.
+
 #[derive(Debug, Default)]
 pub struct JoystickState {
-    buttons: HashMap<Button, f32>, // Button -> pressed (1.0) or released (0.0)
-    axes: HashMap<Axis, f32>,      // Axis -> position value (-1.0 to 1.0)
-    current_command: Option<i16>,  // Current active command as a number
-    last_command: Option<i16>,     // Track last command to detect transitions
+    pub buttons: HashMap<Button, f32>,
+    pub axes: HashMap<Axis, f32>,
+    pub current_command: Option<i16>,
+    // Remove or replace last_command...
+    pub last_message: Option<Message>,
 }
 
 impl JoystickState {
     /// Maps joystick inputs to numeric drone commands and updates the current command.
     fn map_to_command(&mut self) {
-        let is_initial_position = self.axes.values().all(|&value| value.abs() < 0.1)
-            && self.buttons.values().all(|&value| value == 0.0);
+        let is_initial_position = self.axes.values().all(|&v| v.abs() < 0.1)
+            && self.buttons.values().all(|&v| v == 0.0);
 
         if is_initial_position {
             self.current_command = Some(NEUTRAL);
@@ -89,18 +96,13 @@ impl JoystickState {
             }
         }
 
-        // Abort/Exit: Triggered when any button is pressed
-        if self.buttons.values().any(|&value| value == 1.0) {
+        // If any button is pressed, we use the EXIT command.
+        if self.buttons.values().any(|&v| v == 1.0) {
             self.current_command = Some(EXIT);
             return;
         }
 
         self.current_command = Some(NEUTRAL);
-    }
-
-    /// Prints the current joystick state.
-    pub fn print_state(&self) {
-        println!("Joystick State: {:?}", self);
     }
 
     /// Converts the current joystick state into a Message.
@@ -123,14 +125,26 @@ impl JoystickState {
                 EXIT | NEUTRAL => 0,
                 _ => 0,
             };
-
-            Some(Message {
-                command,
-                value,
-            })
+            Some(Message { command, value })
         } else {
             None
         }
+    }
+}
+
+pub fn get_command_name(command: i16) -> &'static str {
+    match command {
+        LIFT_UP => "LIFT_UP",
+        LIFT_DOWN => "LIFT_DOWN",
+        ROLL_RIGHT => "ROLL_RIGHT",
+        ROLL_LEFT => "ROLL_LEFT",
+        PITCH_DOWN => "PITCH_DOWN",
+        PITCH_UP => "PITCH_UP",
+        YAW_RIGHT => "YAW_RIGHT",
+        YAW_LEFT => "YAW_LEFT",
+        EXIT => "EXIT",
+        NEUTRAL => "NEUTRAL",
+        _ => "UNKNOWN",
     }
 }
 
@@ -148,69 +162,48 @@ fn calculate_checksum(data: &[u8]) -> u8 {
     data.iter().fold(0, |acc, &byte| acc.wrapping_add(byte))
 }
 
-/// Function to get the command name from the command ID
-fn get_command_name(command: i16) -> &'static str {
-    match command {
-        LIFT_UP => "LIFT_UP",
-        LIFT_DOWN => "LIFT_DOWN",
-        ROLL_RIGHT => "ROLL_RIGHT",
-        ROLL_LEFT => "ROLL_LEFT",
-        PITCH_DOWN => "PITCH_DOWN",
-        PITCH_UP => "PITCH_UP",
-        YAW_RIGHT => "YAW_RIGHT",
-        YAW_LEFT => "YAW_LEFT",
-        EXIT => "EXIT",
-        NEUTRAL => "NEUTRAL",
-        _ => "UNKNOWN",
-    }
-}
-
-/// Reads joystick events, converts state to a Message, serializes it,
-/// and sends it over the provided serial connection.
-pub fn read_joystick(gilrs: Arc<Mutex<Gilrs>>, mut serial: impl Write) {
-    let mut joystick_state = JoystickState::default();
-
+pub fn read_joystick_ui(
+    gilrs: Arc<Mutex<Gilrs>>,
+    mut serial: impl Write,
+    shared_state: Arc<Mutex<JoystickState>>,
+) {
     loop {
+        // Lock the gilrs context for event polling.
         let mut gilrs = gilrs.lock().unwrap();
-
         while let Some(GilrsEvent { event, .. }) = gilrs.next_event() {
-            match event {
-                EventType::ButtonPressed(button, _) => {
-                    joystick_state.buttons.insert(button, 1.0);
-                    // joystick_state.print_state();
-
+            {
+                // Update the shared joystick state.
+                let mut state = shared_state.lock().unwrap();
+                match event {
+                    EventType::ButtonPressed(button, _) => {
+                        state.buttons.insert(button, 1.0);
+                    }
+                    EventType::ButtonReleased(button, _) => {
+                        state.buttons.insert(button, 0.0);
+                    }
+                    EventType::AxisChanged(axis, value, _) => {
+                        state.axes.insert(axis, value);
+                    }
+                    _ => {}
                 }
-                EventType::ButtonReleased(button, _) => {
-                    joystick_state.buttons.insert(button, 0.0);
-                    // joystick_state.print_state();
+                state.map_to_command();
 
+                // Generate a new message from the updated state.
+                if let Some(new_message) = state.to_message() {
+                    // Compare with the last sent message.
+                    if state.last_message.as_ref() != Some(&new_message) {
+                        let command_name = get_command_name(new_message.command);
+                        println!("Sending Command: {}, Value: {}", command_name, new_message.value);
+                        let serialized = serialize_message(&new_message);
+                        println!("Sending bytes to drone: {:?}\n", serialized);
+                        serial.write_all(&serialized).unwrap();
+                        // Update the last_message with the new one.
+                        state.last_message = Some(new_message);
+                    }
                 }
-                EventType::AxisChanged(axis, value, _) => {
-                    joystick_state.axes.insert(axis, value);
-                    // joystick_state.print_state();
-                }
-                _ => {}
-            }
-
-            joystick_state.map_to_command();
-
-            // Ensure a "neutral" message is sent when transitioning to no command
-            if joystick_state.current_command != joystick_state.last_command {
-                if let Some(message) = joystick_state.to_message() {
-                    let command_name = get_command_name(message.command);
-                    println!(
-                        "Sending Command: {}, Value: {}",
-                        command_name, message.value
-                    );
-
-                    let serialized = serialize_message(&message);
-                    println!("Sending bytes to drone: {:?}\n", serialized);
-                    serial.write_all(&serialized).unwrap();
-                }
-                joystick_state.last_command = joystick_state.current_command;
             }
         }
-
+        // Release gilrs lock before next iteration.
         drop(gilrs);
     }
 }
