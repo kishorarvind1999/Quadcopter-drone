@@ -1,8 +1,9 @@
 use crate::comms::{serialize_message, Message};
 use crossterm::event::{self, Event, KeyCode};
 use std::collections::HashMap;
-use std::io::Write;
 use std::time::Duration;
+use std::io::Write;
+use std::sync::{Arc, Mutex};
 
 /// Command mappings for keyboard (starting from 10)
 const KB_SAFE_MODE: i16 = 10;
@@ -25,12 +26,12 @@ const KB_TRIM_ROLL_PITCH_CONTROL_D_DOWN: i16 = 25;
 /// Stores the current state of keyboard keys.
 #[derive(Debug, Default)]
 pub struct KeyboardState {
-    keys: HashMap<KeyCode, bool>, // KeyCode -> pressed (true) or released (false)
+    pub keys: HashMap<KeyCode, bool>, // KeyCode -> pressed (true) or released (false)
 }
 
 impl KeyboardState {
     /// Maps keyboard inputs to numeric drone commands.
-    fn map_to_command(&self, key: KeyCode) -> Option<i16> {
+    pub fn map_to_command(&self, key: KeyCode) -> Option<i16> {
         match key {
             KeyCode::Esc | KeyCode::Char(' ') => Some(KB_SAFE_MODE),
             KeyCode::Char('0') => Some(KB_SAFE_MODE),
@@ -55,17 +56,15 @@ impl KeyboardState {
 
     /// Converts a key press into a Message.
     pub fn to_message(&mut self, key: KeyCode) -> Option<Message> {
-        // Mark the key as pressed
+        // Mark the key as pressed.
         self.keys.insert(key, true);
-
-        // Map to a command if possible
         self.map_to_command(key).map(|command| Message {
             command,
-            value: 10000, // Fixed intensity for keys
+            value: 10000, // Fixed intensity for keys.
         })
     }
 
-    /// Resets the state of the key after it is processed
+    /// Resets the state of the key after processing.
     pub fn reset_key_state(&mut self, key: KeyCode) {
         self.keys.insert(key, false);
     }
@@ -94,27 +93,20 @@ fn get_command_name(command: i16) -> &'static str {
     }
 }
 
-/// Reads keyboard input and maintains state.
-pub fn read_keyboard(mut serial: impl Write) {
-    let mut keyboard_state = KeyboardState::default();
-
+/// A modified keyboard reading loop that updates a shared KeyboardState.
+pub fn read_keyboard_ui(mut serial: impl Write, shared_state: Arc<Mutex<KeyboardState>>) {
     loop {
         if event::poll(Duration::from_millis(50)).unwrap() {
             if let Event::Key(key_event) = event::read().unwrap() {
-                if let Some(message) = keyboard_state.to_message(key_event.code) {
+                let mut kb_state = shared_state.lock().unwrap();
+                if let Some(message) = kb_state.to_message(key_event.code) {
                     let command_name = get_command_name(message.command);
-                    println!(
-                        "Sending Command: {}, Value: {}",
-                        command_name, message.value
-                    );
-
+                    println!("Sending Command: {}, Value: {}", command_name, message.value);
                     let serialized = serialize_message(&message);
                     println!("Sending bytes to drone: {:?}\n", serialized);
                     serial.write_all(&serialized).unwrap();
-
-                    // Reset the key state after processing
-                    keyboard_state.reset_key_state(key_event.code);
                 }
+                kb_state.reset_key_state(key_event.code);
             }
         }
     }

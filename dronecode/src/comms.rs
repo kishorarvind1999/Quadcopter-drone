@@ -10,7 +10,7 @@ pub(crate) struct MessageWithChecksum {
     checksum: u8,
 }
 
-#[derive(Serialize, Deserialize, Debug, Clone)]
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub(crate) struct Message {
     time: u32,
     value: i16,

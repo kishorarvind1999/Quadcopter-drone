@@ -1,7 +1,7 @@
 use postcard::to_stdvec;
 use serde::{Deserialize, Serialize};
 
-#[derive(Serialize, Deserialize, Debug, Clone)]
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub(crate) struct Message {
     pub(crate) command: i16,
     pub(crate) value: i16,
