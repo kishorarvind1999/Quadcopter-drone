@@ -1,10 +1,9 @@
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex};
 use std::io::Write;
+use std::sync::{Arc, Mutex};
 
-use gilrs::{Gilrs, Event as GilrsEvent, Axis, Button, EventType};
-use postcard::to_stdvec;
-use serde::{Deserialize, Serialize};
+use crate::comms::{serialize_message, Message};
+use gilrs::{Axis, Button, Event as GilrsEvent, EventType, Gilrs};
 
 /// Command mappings
 const LIFT_UP: i16 = 0;
@@ -17,13 +16,6 @@ const YAW_RIGHT: i16 = 6;
 const YAW_LEFT: i16 = 7;
 const EXIT: i16 = 8;
 const NEUTRAL: i16 = 9; // Neutral state when no command is active
-
-/// New Message struct containing the command and a scaled axis value.
-#[derive(Serialize, Deserialize, Debug)]
-struct Message {
-    command: i16,
-    value: i16,
-}
 
 /// Stores the current state of joystick buttons and axes.
 #[derive(Debug, Default)]
@@ -108,44 +100,35 @@ impl JoystickState {
         if let Some(command) = self.current_command {
             let scale = 10000.0;
             let value: i16 = match command {
-                LIFT_UP | LIFT_DOWN => self.axes.get(&Axis::LeftStickY)
+                LIFT_UP | LIFT_DOWN => self
+                    .axes
+                    .get(&Axis::LeftStickY)
                     .map(|&v| (v * scale) as i16)
                     .unwrap_or(0),
-                ROLL_RIGHT | ROLL_LEFT => self.axes.get(&Axis::LeftStickX)
+                ROLL_RIGHT | ROLL_LEFT => self
+                    .axes
+                    .get(&Axis::LeftStickX)
                     .map(|&v| (v * scale) as i16)
                     .unwrap_or(0),
-                PITCH_DOWN | PITCH_UP => self.axes.get(&Axis::RightStickY)
+                PITCH_DOWN | PITCH_UP => self
+                    .axes
+                    .get(&Axis::RightStickY)
                     .map(|&v| (v * scale) as i16)
                     .unwrap_or(0),
-                YAW_RIGHT | YAW_LEFT => self.axes.get(&Axis::RightStickX)
+                YAW_RIGHT | YAW_LEFT => self
+                    .axes
+                    .get(&Axis::RightStickX)
                     .map(|&v| (v * scale) as i16)
                     .unwrap_or(0),
                 EXIT | NEUTRAL => 0,
                 _ => 0,
             };
 
-            Some(Message {
-                command,
-                value,
-            })
+            Some(Message { command, value })
         } else {
             None
         }
     }
-}
-
-/// Serializes any serializable data, appends a checksum and newline.
-fn serialize_message<T: Serialize>(data: &T) -> Vec<u8> {
-    let mut serialized = to_stdvec(data).unwrap();
-    let checksum = calculate_checksum(&serialized);
-    serialized.push(checksum); // Append checksum
-    serialized.push(b'\n');    // Append newline (not included in checksum)
-
-    serialized
-}
-
-fn calculate_checksum(data: &[u8]) -> u8 {
-    data.iter().fold(0, |acc, &byte| acc.wrapping_add(byte))
 }
 
 /// Function to get the command name from the command ID
@@ -178,12 +161,10 @@ pub fn read_joystick(gilrs: Arc<Mutex<Gilrs>>, mut serial: impl Write) {
                 EventType::ButtonPressed(button, _) => {
                     joystick_state.buttons.insert(button, 1.0);
                     // joystick_state.print_state();
-
                 }
                 EventType::ButtonReleased(button, _) => {
                     joystick_state.buttons.insert(button, 0.0);
                     // joystick_state.print_state();
-
                 }
                 EventType::AxisChanged(axis, value, _) => {
                     joystick_state.axes.insert(axis, value);

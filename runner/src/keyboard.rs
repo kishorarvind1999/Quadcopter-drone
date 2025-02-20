@@ -1,9 +1,8 @@
-use std::collections::HashMap;
-use std::time::Duration;
-use std::io::Write;
+use crate::comms::{serialize_message, Message};
 use crossterm::event::{self, Event, KeyCode};
-use postcard::to_stdvec;
-use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+use std::io::Write;
+use std::time::Duration;
 
 /// Command mappings for keyboard (starting from 10)
 const KB_SAFE_MODE: i16 = 10;
@@ -22,13 +21,6 @@ const KB_TRIM_ROLL_PITCH_CONTROL_P_UP: i16 = 22;
 const KB_TRIM_ROLL_PITCH_CONTROL_P_DOWN: i16 = 23;
 const KB_TRIM_ROLL_PITCH_CONTROL_D_UP: i16 = 24;
 const KB_TRIM_ROLL_PITCH_CONTROL_D_DOWN: i16 = 25;
-
-/// Message struct for keyboard commands.
-#[derive(Serialize, Deserialize, Debug)]
-struct Message {
-    command: i16,
-    value: i16,
-}
 
 /// Stores the current state of keyboard keys.
 #[derive(Debug, Default)]
@@ -65,7 +57,7 @@ impl KeyboardState {
     pub fn to_message(&mut self, key: KeyCode) -> Option<Message> {
         // Mark the key as pressed
         self.keys.insert(key, true);
-        
+
         // Map to a command if possible
         self.map_to_command(key).map(|command| Message {
             command,
@@ -77,20 +69,6 @@ impl KeyboardState {
     pub fn reset_key_state(&mut self, key: KeyCode) {
         self.keys.insert(key, false);
     }
-}
-
-/// Serializes the message and appends a checksum.
-fn serialize_message<T: Serialize>(data: &T) -> Vec<u8> {
-    let mut serialized = to_stdvec(data).unwrap();
-    let checksum = calculate_checksum(&serialized);
-    serialized.push(checksum); // Append checksum
-    serialized.push(b'\n');    // Append newline (not included in checksum)
-
-    serialized
-}
-
-fn calculate_checksum(data: &[u8]) -> u8 {
-    data.iter().fold(0, |acc, &byte| acc.wrapping_add(byte))
 }
 
 /// Function to get the command name from the command ID
@@ -125,7 +103,10 @@ pub fn read_keyboard(mut serial: impl Write) {
             if let Event::Key(key_event) = event::read().unwrap() {
                 if let Some(message) = keyboard_state.to_message(key_event.code) {
                     let command_name = get_command_name(message.command);
-                    println!("Sending Command: {}, Value: {}", command_name, message.value);
+                    println!(
+                        "Sending Command: {}, Value: {}",
+                        command_name, message.value
+                    );
 
                     let serialized = serialize_message(&message);
                     println!("Sending bytes to drone: {:?}\n", serialized);

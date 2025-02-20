@@ -1,11 +1,7 @@
 mod comms;
 
 use crate::comms::Message;
-use crossterm::{
-    event::{self, Event, KeyCode},
-    terminal::{disable_raw_mode, enable_raw_mode},
-};
-use postcard::{from_bytes, to_slice, to_stdvec};
+use gilrs::Gilrs;
 use serde::{Deserialize, Serialize};
 use std::env::args;
 use std::path::PathBuf;
@@ -13,9 +9,8 @@ use std::process::{exit, Command};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
-use gilrs::Gilrs;
-use tudelft_serial_upload::{upload_file_or_stop, PortSelector};
 use tudelft_serial_upload::serial2::SerialPort;
+use tudelft_serial_upload::{upload_file_or_stop, PortSelector};
 
 mod joystick;
 mod keyboard;
@@ -62,7 +57,7 @@ fn read_serial_data(port: PathBuf) {
     serial.set_read_timeout(Duration::from_secs(1)).unwrap();
 
     let message = Message {
-        time: 0,
+        command: 0,
         value: 2000,
     };
 

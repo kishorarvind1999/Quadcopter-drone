@@ -2,18 +2,14 @@ use crate::comms;
 use crate::yaw_pitch_roll::YawPitchRoll;
 use alloc::format;
 use alloc::string::ToString;
-use postcard::from_bytes;
-use serde::{Deserialize, Serialize};
 use tudelft_quadrupel::barometer::read_pressure;
 use tudelft_quadrupel::battery::read_battery;
 use tudelft_quadrupel::block;
-use tudelft_quadrupel::led::Green;
 use tudelft_quadrupel::led::Led::Blue;
 use tudelft_quadrupel::motor::get_motors;
 use tudelft_quadrupel::mpu::{read_dmp_bytes, read_raw};
-use tudelft_quadrupel::mutex::Mutex;
 use tudelft_quadrupel::time::{set_tick_frequency, wait_for_next_tick, Instant};
-use tudelft_quadrupel::uart::{receive_bytes, send_bytes};
+use tudelft_quadrupel::uart::send_bytes;
 
 pub fn control_loop() -> ! {
     set_tick_frequency(100);

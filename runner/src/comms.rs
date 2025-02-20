@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub(crate) struct Message {
-    pub(crate) time: u32,
+    pub(crate) command: i16,
     pub(crate) value: i16,
 }
 
