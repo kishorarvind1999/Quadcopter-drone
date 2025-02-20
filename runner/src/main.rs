@@ -1,3 +1,6 @@
+mod comms;
+
+use crate::comms::Message;
 use crossterm::{
     event::{self, Event, KeyCode},
     terminal::{disable_raw_mode, enable_raw_mode},
@@ -10,12 +13,6 @@ use std::process::{exit, Command};
 use std::time::Duration;
 use tudelft_serial_upload::serial2::SerialPort;
 use tudelft_serial_upload::{upload_file_or_stop, PortSelector};
-
-#[derive(Serialize, Deserialize, Debug, Clone)]
-struct Message {
-    time: u32,
-    value: i16,
-}
 
 fn main() {
     // get a filename from the command line. This filename will be uploaded to the drone
@@ -49,24 +46,7 @@ fn main() {
 
     let mut buf = [0u8; 255];
     loop {
-        //check for keyboard input
-        // enable_raw_mode().unwrap(); //for reading keyboard presses immediately without input buffering
-        // if event::poll(Duration::from_millis(100)).unwrap() {
-        //     if let Event::Key(key_event) = event::read().unwrap() {
-        //         disable_raw_mode().unwrap();
-        //         println!("You pressed: {:?}", key_event.code);
-        //
-        //         // Convert key press to a meaningful byte
-        //         if let Some(input) = key_to_byte(key_event.code) {
-        //             serial.write_all(&[input]).unwrap(); //send input to the drone
-        //         } else {
-        //             println!("Invalid key pressed, ignoring.");
-        //         }
-        //     }
-        // }
-        // disable_raw_mode().unwrap();
-
-        let serialized = serialize_message(&message);
+        let serialized = comms::serialize_message(&message);
         println!("Sending bytes to drone: {:?}\n", serialized);
 
         serial.write_all(&*serialized).unwrap();
@@ -76,51 +56,6 @@ fn main() {
             print!("{}", String::from_utf8_lossy(&buf[0..num]));
         }
     }
-}
-
-fn key_to_byte(k: KeyCode) -> Option<u8> {
-    match k {
-        KeyCode::Char('0') => Some(b'0'),              // Safe mode
-        KeyCode::Char('1') => Some(b'1'),              // Panic mode
-        KeyCode::Char(n @ '2'..='9') => Some(n as u8), // Random access numbers
-
-        KeyCode::Char('a') => Some(b'A'), // Trim throttle up
-        KeyCode::Char('z') => Some(b'Z'), // Trim throttle down
-
-        KeyCode::Left => Some(b'L'),  // Trim roll up
-        KeyCode::Right => Some(b'R'), // Trim roll down
-        KeyCode::Up => Some(b'P'),    // Trim pitch down (stick-like)
-        KeyCode::Down => Some(b'Q'),  // Trim pitch up (stick-like)
-
-        KeyCode::Char('q') => Some(b'Y'), // Trim yaw down
-        KeyCode::Char('w') => Some(b'W'), // Trim yaw up
-
-        KeyCode::Char('u') => Some(b'U'), // Trim yaw control P up
-        KeyCode::Char('j') => Some(b'J'), // Trim yaw control P down
-
-        KeyCode::Char('i') => Some(b'I'), // Trim roll/pitch control P up
-        KeyCode::Char('k') => Some(b'K'), // Trim roll/pitch control P down
-
-        KeyCode::Char('o') => Some(b'O'), // Trim roll/pitch control D up
-        KeyCode::Char('l') => Some(b'L'), // Trim roll/pitch control D down
-
-        _ => None, // Ignore other keys
-    }
-}
-
-fn serialize_message(message: &Message) -> Vec<u8> {
-    let mut serialized = to_stdvec(message).unwrap(); // Serialize message to a Vec<u8>
-                                                      //println!("serialized: {:?}", serialized);
-    let checksum = calculate_checksum(&serialized); // Calculate checksum for serialized data
-
-    serialized.push(checksum); // Append checksum
-    serialized.push(b'\n'); // Append newline character
-                            //println!("Added checksum: {}", checksum);
-    serialized
-}
-
-fn calculate_checksum(data: &[u8]) -> u8 {
-    data.iter().fold(0, |acc, &byte| acc.wrapping_add(byte))
 }
 
 #[allow(unused)]
@@ -141,3 +76,50 @@ fn start_interface(port: &PathBuf) {
         Ok(_) => {}
     }
 }
+
+//check for keyboard input
+// enable_raw_mode().unwrap(); //for reading keyboard presses immediately without input buffering
+// if event::poll(Duration::from_millis(100)).unwrap() {
+//     if let Event::Key(key_event) = event::read().unwrap() {
+//         disable_raw_mode().unwrap();
+//         println!("You pressed: {:?}", key_event.code);
+//
+//         // Convert key press to a meaningful byte
+//         if let Some(input) = key_to_byte(key_event.code) {
+//             serial.write_all(&[input]).unwrap(); //send input to the drone
+//         } else {
+//             println!("Invalid key pressed, ignoring.");
+//         }
+//     }
+// }
+// disable_raw_mode().unwrap();
+
+// fn key_to_byte(k: KeyCode) -> Option<u8> {
+//     match k {
+//         KeyCode::Char('0') => Some(b'0'),              // Safe mode
+//         KeyCode::Char('1') => Some(b'1'),              // Panic mode
+//         KeyCode::Char(n @ '2'..='9') => Some(n as u8), // Random access numbers
+//
+//         KeyCode::Char('a') => Some(b'A'), // Trim throttle up
+//         KeyCode::Char('z') => Some(b'Z'), // Trim throttle down
+//
+//         KeyCode::Left => Some(b'L'),  // Trim roll up
+//         KeyCode::Right => Some(b'R'), // Trim roll down
+//         KeyCode::Up => Some(b'P'),    // Trim pitch down (stick-like)
+//         KeyCode::Down => Some(b'Q'),  // Trim pitch up (stick-like)
+//
+//         KeyCode::Char('q') => Some(b'Y'), // Trim yaw down
+//         KeyCode::Char('w') => Some(b'W'), // Trim yaw up
+//
+//         KeyCode::Char('u') => Some(b'U'), // Trim yaw control P up
+//         KeyCode::Char('j') => Some(b'J'), // Trim yaw control P down
+//
+//         KeyCode::Char('i') => Some(b'I'), // Trim roll/pitch control P up
+//         KeyCode::Char('k') => Some(b'K'), // Trim roll/pitch control P down
+//
+//         KeyCode::Char('o') => Some(b'O'), // Trim roll/pitch control D up
+//         KeyCode::Char('l') => Some(b'L'), // Trim roll/pitch control D down
+//
+//         _ => None, // Ignore other keys
+//     }
+// }
