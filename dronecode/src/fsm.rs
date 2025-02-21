@@ -6,13 +6,16 @@ use core::fmt::Write;
 use micromath::F32Ext;
 use tudelft_quadrupel::motor::set_motors;
 use tudelft_quadrupel::uart::send_bytes;
+use tudelft_quadrupel::led::Led::{Green, Red, Yellow};
+use tudelft_quadrupel::time::assembly_delay;
+
 
 #[derive(Debug)]
 pub enum StateError {
     ModeError,
 }
 
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub enum States {
     #[default]
     Safe,
@@ -38,13 +41,13 @@ impl DroneMode {
             4 => Ok(DroneMode { current_mode: States::YawControl }),
             5 => Ok(DroneMode { current_mode: States::FullControl }),
             6 => Ok(DroneMode { current_mode: States::HeightControl }),
-            _ => Err(crate::StateError::ModeError),
+            _ => Err(StateError::ModeError),
         }
     }
 }
 
 impl DroneMode {
-    pub fn manual_mode(input: &mut DroneMode, yaw: f32, pitch: f32, roll: f32, lift: f32) -> [u16; 4] {
+    pub fn manual_mode(&self, input: &mut DroneMode, yaw: f32, pitch: f32, roll: f32, lift: f32) -> [u16; 4] {
         if lift > 0.0 {
             *input = DroneMode { current_mode: States::Safe };
             send_bytes(b"ERROR: Lift must be 0 to enter Manual Mode\n");
@@ -66,9 +69,78 @@ impl DroneMode {
 
         let msg = format_uart_status(yaw, pitch, roll, lift);
         send_bytes(&msg[..]);
+        send_bytes(b"Entering Manual Mode");
 
+        for _ in 0..5 {
+            Red.toggle();
+            Yellow.toggle();
+
+            assembly_delay(1_000_000);
+        }
         motors
     }
+    pub fn new() -> Self {
+        //start in safe mode
+        DroneMode {
+            current_mode: States::Safe,
+        }
+    }
+
+    pub fn handle_safe_mode(&self) {
+        if self.current_mode == States::Safe {
+            // Green led for safe mode. Todo: this is only for testing, remove later
+            Green.toggle();
+            set_motors([0, 0, 0, 0]);
+            send_bytes(b"In safe mode\n");
+        }
+    }
+        pub fn handle_panic_mode(&mut self) {
+            if self.current_mode == States::Panic {
+                send_bytes(b"Entering Panic Mode\n");
+    
+                // Todo: put in correct values
+                // set_motors([100, 100, 100, 100]);
+                set_motors([0, 0, 0, 0]);
+                // Blink red LED during panic mode
+                for _ in 0..5 {
+                    Red.toggle();
+                    assembly_delay(1_000_000);
+                }
+                // Stop motors and enter Safe Mode
+                send_bytes(b"Switching to Safe Mode.\n");
+    
+                self.current_mode = States::Safe;
+                self.handle_safe_mode();
+            }
+        }
+    // Mode transitions 
+    pub fn set_mode(&mut self, new_mode: States) {
+        match new_mode {
+            States::Safe => {
+                self.current_mode = States::Safe;
+                self.handle_safe_mode();
+            }
+            States::Panic => {
+                self.current_mode = States::Panic;
+                self.handle_panic_mode();
+            }
+
+            States::Manual => {
+                self.current_mode = States::Manual;
+                self.manual_mode(&mut DroneMode { current_mode: States::Manual },0.0,0.0,0.0,0.0);
+            }
+            // Todo: update this as we add all other modes
+            _ => {
+                if self.current_mode == States::Safe || self.current_mode == States::Panic {
+                    send_bytes(b"Switching to x mode...\n");
+                    self.current_mode = new_mode;
+                } else {
+                    send_bytes(b"Mode change not allowed.\n");
+                }
+            }
+        }
+    }
+    
 }
 
 fn compute_motor_values(yaw: f32, pitch: f32, roll: f32, lift: f32) -> [u16; 4] {
