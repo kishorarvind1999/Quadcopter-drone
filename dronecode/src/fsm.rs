@@ -48,11 +48,11 @@ impl DroneMode {
 
 impl DroneMode {
     pub fn manual_mode(&self, input: &mut DroneMode, yaw: f32, pitch: f32, roll: f32, lift: f32) -> [u16; 4] {
-        if lift > 0.0 {
-            *input = DroneMode { current_mode: States::Safe };
-            send_bytes(b"ERROR: Lift must be 0 to enter Manual Mode\n");
-            return [0, 0, 0, 0];
-        }
+        // if lift > 0.0 {
+        //     *input = DroneMode { current_mode: States::Safe };
+        //     send_bytes(b"ERROR: Lift must be 0 to enter Manual Mode\n");
+        //     return [0, 0, 0, 0];
+        // }
 
         *input = DroneMode { current_mode: States::Manual };
         send_bytes(b"Entering Manual Mode\n");
@@ -67,13 +67,13 @@ impl DroneMode {
         );
         set_motors(motors);
 
-        let msg = format_uart_status(yaw, pitch, roll, lift);
+        let msg = format_uart_status(yaw, pitch, roll, lift, motors);
         send_bytes(&msg[..]);
         send_bytes(b"Entering Manual Mode");
-
+        // todo: leds just to test. Remove after testing with drone
         for _ in 0..5 {
-            Red.toggle();
-            Yellow.toggle();
+            // Red.toggle();
+            Green.toggle();
 
             assembly_delay(1_000_000);
         }
@@ -127,15 +127,19 @@ impl DroneMode {
 
             States::Manual => {
                 self.current_mode = States::Manual;
-                self.manual_mode(&mut DroneMode { current_mode: States::Manual },0.0,0.0,0.0,0.0);
+                self.manual_mode(&mut DroneMode { current_mode: States::Manual },10.0,10.0,10.0,10.0);
             }
             // Todo: update this as we add all other modes
             _ => {
-                if self.current_mode == States::Safe || self.current_mode == States::Panic {
+                if self.current_mode == States::Safe||self.current_mode == States::Manual {
                     send_bytes(b"Switching to x mode...\n");
                     self.current_mode = new_mode;
-                } else {
-                    send_bytes(b"Mode change not allowed.\n");
+                } 
+                else if self.current_mode==States::Panic {
+                    send_bytes(b"Cannot change mode from Panic Mode\n");
+                }
+                else {
+                    send_bytes(b"Mode change not allowed\n");
                 }
             }
         }
@@ -148,9 +152,9 @@ fn compute_motor_values(yaw: f32, pitch: f32, roll: f32, lift: f32) -> [u16; 4] 
     const MOTOR_MIN: u16 = 200;
     const SCALE: f32 = 0.8;
 
-    if lift == 0.0 {
-        return [0, 0, 0, 0];
-    }
+    // if lift == 0.0 {
+    //     return [0, 0, 0, 0];
+    // }
 
     let mut motors = [MOTOR_MIN; 4];
 
@@ -167,10 +171,10 @@ fn compute_motor_values(yaw: f32, pitch: f32, roll: f32, lift: f32) -> [u16; 4] 
     motors
 }
 
-fn format_uart_status(yaw: f32, pitch: f32, roll: f32, lift: f32) -> [u8; 64] {
+fn format_uart_status(yaw: f32, pitch: f32, roll: f32, lift: f32,motors:[u16; 4] ) -> [u8; 64] {
     let mut buffer = [0u8; 64];
     let mut writer = FmtBuffer::new(&mut buffer);
-    let _ = write!(writer, "MANUAL MODE: Y:{} P:{} R:{} L:{}\n", yaw as i32, pitch as i32, roll as i32, lift as i32);
+    let _ = write!(writer, "MANUAL MODE: Y:{} P:{} R:{} L:{} MTR: {} {} {} {}\n", yaw as i32, pitch as i32, roll as i32, lift as i32, motors[0],motors[1],motors[2],motors[3], );
     buffer
 }
 
