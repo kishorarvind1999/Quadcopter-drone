@@ -12,8 +12,8 @@ pub(crate) struct MessageWithChecksum {
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub(crate) struct Message {
-    time: u32,
-    value: i16,
+    pub(crate) command: u32,
+    pub(crate) value: i16,
 }
 
 pub(crate) fn check_for_input() -> Option<Message> {

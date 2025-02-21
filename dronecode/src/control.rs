@@ -1,3 +1,4 @@
+use alloc::fmt::format;
 use crate::comms;
 use crate::yaw_pitch_roll::YawPitchRoll;
 use alloc::format;
@@ -35,6 +36,8 @@ pub fn control_loop() -> ! {
                     .to_string()
                     .as_bytes(),
             );
+            send_bytes(format!("Received command: {}\n", message.command).as_bytes());
+            send_bytes(format!("Received value: {}\n", message.value).as_bytes());
         };
 
         if i % 100 == 0 {
