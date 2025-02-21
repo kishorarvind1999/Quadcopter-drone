@@ -12,7 +12,7 @@ use core::panic::PanicInfo;
 use core::ptr::addr_of_mut;
 use serde::{Deserialize, Serialize};
 use tudelft_quadrupel::initialize::initialize;
-use tudelft_quadrupel::led::Led::{Green, Red};
+use tudelft_quadrupel::led::Led::{Green, Red, Yellow};
 use tudelft_quadrupel::motor::set_motors;
 use tudelft_quadrupel::time::assembly_delay;
 use tudelft_quadrupel::uart::send_bytes;
@@ -21,10 +21,12 @@ use tudelft_quadrupel::{entry, uart};
 mod comms;
 mod control;
 mod yaw_pitch_roll;
-
+mod fsm;
 /// The heap size of your drone code in bytes.
 /// Note: there are 8192 bytes of RAM available.
 const HEAP_SIZE: usize = 4096;
+
+
 
 #[entry]
 fn main() -> ! {
@@ -44,7 +46,11 @@ fn main() -> ! {
             initialize(addr_of_mut!(HEAP_MEMORY), true);
         }
     }
-
+    // To always start with safe mode
+    let mut drone = fsm::DroneMode::new();
+    drone.handle_safe_mode();
+    // Todo: this tis to test remove later, take input for mode and set that here
+    drone.set_mode(fsm::States::Manual);
     control_loop()
 }
 
