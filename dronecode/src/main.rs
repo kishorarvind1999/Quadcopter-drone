@@ -97,7 +97,7 @@ impl DroneMode {
     }
         pub fn handle_panic_mode(&mut self) {
             if self.current_mode == States::Panic {
-                send_bytes(b"Panic Mode\n");
+                send_bytes(b"Entering Panic Mode\n");
     
                 // Todo: put in correct values
                 // set_motors([100, 100, 100, 100]);
@@ -107,7 +107,6 @@ impl DroneMode {
                     Red.toggle();
                     assembly_delay(1_000_000);
                 }
-    
                 // Stop motors and enter Safe Mode
                 send_bytes(b"Switching to Safe Mode.\n");
     
@@ -164,7 +163,7 @@ fn main() -> ! {
     let mut drone = DroneMode::new();
     drone.handle_safe_mode();
     // Todo: this tis to test remove later, take input for mode and set that here
-    drone.set_mode(States::Safe);
+    drone.set_mode(States::Panic);
     control_loop()
 }
 
