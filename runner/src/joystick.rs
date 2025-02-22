@@ -1,8 +1,8 @@
-use std::sync::{Arc, Mutex};
-use gilrs::{Gilrs, Event as GilrsEvent, Axis, Button, EventType};
-use std::io::Write;
-use std::collections::HashMap;
 use crate::comms::{serialize_message, Message};
+use gilrs::{Axis, Button, Event as GilrsEvent, EventType, Gilrs};
+use std::collections::HashMap;
+use std::io::Write;
+use std::sync::{Arc, Mutex};
 // --- Command and state definitions ---
 
 const LIFT_UP: i16 = 0;
@@ -29,8 +29,8 @@ pub struct JoystickState {
 impl JoystickState {
     /// Maps joystick inputs to numeric drone commands and updates the current command.
     fn map_to_command(&mut self) {
-        let is_initial_position = self.axes.values().all(|&v| v.abs() < 0.1)
-            && self.buttons.values().all(|&v| v == 0.0);
+        let is_initial_position =
+            self.axes.values().all(|&v| v.abs() < 0.1) && self.buttons.values().all(|&v| v == 0.0);
 
         if is_initial_position {
             self.current_command = Some(NEUTRAL);
@@ -95,16 +95,24 @@ impl JoystickState {
         if let Some(command) = self.current_command {
             let scale = 10000.0;
             let value: i16 = match command {
-                LIFT_UP | LIFT_DOWN => self.axes.get(&Axis::LeftStickY)
+                LIFT_UP | LIFT_DOWN => self
+                    .axes
+                    .get(&Axis::LeftStickY)
                     .map(|&v| (v * scale) as i16)
                     .unwrap_or(0),
-                ROLL_RIGHT | ROLL_LEFT => self.axes.get(&Axis::LeftStickX)
+                ROLL_RIGHT | ROLL_LEFT => self
+                    .axes
+                    .get(&Axis::LeftStickX)
                     .map(|&v| (v * scale) as i16)
                     .unwrap_or(0),
-                PITCH_DOWN | PITCH_UP => self.axes.get(&Axis::RightStickY)
+                PITCH_DOWN | PITCH_UP => self
+                    .axes
+                    .get(&Axis::RightStickY)
                     .map(|&v| (v * scale) as i16)
                     .unwrap_or(0),
-                YAW_RIGHT | YAW_LEFT => self.axes.get(&Axis::RightStickX)
+                YAW_RIGHT | YAW_LEFT => self
+                    .axes
+                    .get(&Axis::RightStickX)
                     .map(|&v| (v * scale) as i16)
                     .unwrap_or(0),
                 EXIT | NEUTRAL => 0,
@@ -167,7 +175,10 @@ pub fn read_joystick_ui(
                     // Compare with the last sent message.
                     if state.last_message.as_ref() != Some(&new_message) {
                         let command_name = get_command_name(new_message.command);
-                        println!("Sending Command: {}, Value: {}", command_name, new_message.value);
+                        println!(
+                            "Sending Command: {}, Value: {}",
+                            command_name, new_message.value
+                        );
                         let serialized = serialize_message(&new_message);
                         println!("Sending bytes to drone: {:?}\n", serialized);
                         serial.write_all(&serialized).unwrap();

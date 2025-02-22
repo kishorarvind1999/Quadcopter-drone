@@ -2,22 +2,22 @@ use eframe::egui; // for UI
 mod comms;
 
 use crate::comms::Message;
+use gilrs::Gilrs;
 use serde::{Deserialize, Serialize};
 use std::env::args;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
-use gilrs::Gilrs;
-use tudelft_serial_upload::{upload_file_or_stop, PortSelector};
 use tudelft_serial_upload::serial2::SerialPort;
+use tudelft_serial_upload::{upload_file_or_stop, PortSelector};
 
 mod joystick;
 mod keyboard;
 
 // Import shared state and helper functions.
-use crate::joystick::{JoystickState, read_joystick_ui, get_command_name};
-use crate::keyboard::{KeyboardState, read_keyboard_ui};
+use crate::joystick::{get_command_name, read_joystick_ui, JoystickState};
+use crate::keyboard::{read_keyboard_ui, KeyboardState};
 
 /// Our UI application displaying both joystick and keyboard states.
 struct MyApp {
@@ -49,7 +49,6 @@ impl eframe::App for MyApp {
         ctx.request_repaint();
     }
 }
-
 
 fn main() {
     let file = args().nth(1);

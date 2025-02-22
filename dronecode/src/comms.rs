@@ -12,8 +12,17 @@ pub(crate) struct MessageWithChecksum {
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub(crate) struct Message {
-    pub(crate) command: u32,
+    pub(crate) command: i16,
     pub(crate) value: i16,
+}
+
+impl Message {
+    pub fn new() -> Message {
+        Message {
+            command: 9, //neutral
+            value: 0,
+        }
+    }
 }
 
 pub(crate) fn check_for_input() -> Option<Message> {

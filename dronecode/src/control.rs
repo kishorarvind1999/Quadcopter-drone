@@ -1,6 +1,8 @@
-use alloc::fmt::format;
 use crate::comms;
+use crate::comms::Message;
+use crate::fsm::DroneMode;
 use crate::yaw_pitch_roll::YawPitchRoll;
+use alloc::fmt::format;
 use alloc::format;
 use alloc::string::ToString;
 use tudelft_quadrupel::barometer::read_pressure;
@@ -16,7 +18,8 @@ pub fn control_loop() -> ! {
     set_tick_frequency(100);
     let mut last = Instant::now();
 
-    let mut buf = [0u8; 255];
+    let mut drone = DroneMode::new(); //start drone in safe mode
+    let mut message = Message::new();
 
     for i in 0.. {
         let _ = Blue.toggle();
@@ -24,21 +27,25 @@ pub fn control_loop() -> ! {
         let dt = now.duration_since(last);
         last = now;
 
+        //check for input message (joystick/keyboard) and change the state
+        if let Some(m) = comms::check_for_input() {
+            send_bytes(
+                format!(
+                    "\nReceived command: {}\nReceived value: {}\n",
+                    message.command, message.value
+                )
+                .as_bytes(),
+            );
+            message = m;
+        };
+        drone.process_input(&message); //change the state based on input
+
         let motors = get_motors();
         let quaternion = block!(read_dmp_bytes()).unwrap();
         let ypr = YawPitchRoll::from(quaternion);
         let (accel, _) = read_raw().unwrap();
         let bat = read_battery();
         let pres = read_pressure();
-        if let Some(message) = comms::check_for_input() {
-            send_bytes(
-                "Drone received message successfully\n"
-                    .to_string()
-                    .as_bytes(),
-            );
-            send_bytes(format!("Received command: {}\n", message.command).as_bytes());
-            send_bytes(format!("Received value: {}\n", message.value).as_bytes());
-        };
 
         if i % 100 == 0 {
             send_bytes(format!("DTT: {:?}ms\n", dt.as_millis()).as_bytes());

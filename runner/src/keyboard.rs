@@ -1,9 +1,9 @@
 use crate::comms::{serialize_message, Message};
 use crossterm::event::{self, Event, KeyCode};
 use std::collections::HashMap;
-use std::time::Duration;
 use std::io::Write;
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 /// Command mappings for keyboard (starting from 10)
 const KB_SAFE_MODE: i16 = 10;
@@ -22,6 +22,7 @@ const KB_TRIM_ROLL_PITCH_CONTROL_P_UP: i16 = 22;
 const KB_TRIM_ROLL_PITCH_CONTROL_P_DOWN: i16 = 23;
 const KB_TRIM_ROLL_PITCH_CONTROL_D_UP: i16 = 24;
 const KB_TRIM_ROLL_PITCH_CONTROL_D_DOWN: i16 = 25;
+const MANUAL_MODE: i16 = 26;
 
 /// Stores the current state of keyboard keys.
 #[derive(Debug, Default)]
@@ -101,7 +102,10 @@ pub fn read_keyboard_ui(mut serial: impl Write, shared_state: Arc<Mutex<Keyboard
                 let mut kb_state = shared_state.lock().unwrap();
                 if let Some(message) = kb_state.to_message(key_event.code) {
                     let command_name = get_command_name(message.command);
-                    println!("Sending Command: {}, Value: {}", command_name, message.value);
+                    println!(
+                        "Sending Command: {}, Value: {}",
+                        command_name, message.value
+                    );
                     let serialized = serialize_message(&message);
                     println!("Sending bytes to drone: {:?}\n", serialized);
                     serial.write_all(&serialized).unwrap();

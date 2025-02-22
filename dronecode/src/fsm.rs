@@ -1,14 +1,43 @@
 #![no_std]
 extern crate alloc;
 
-use core::result::Result;
+use crate::comms::Message;
 use core::fmt::Write;
+use core::result::Result;
 use micromath::F32Ext;
-use tudelft_quadrupel::motor::set_motors;
-use tudelft_quadrupel::uart::send_bytes;
 use tudelft_quadrupel::led::Led::{Green, Red, Yellow};
+use tudelft_quadrupel::motor::set_motors;
 use tudelft_quadrupel::time::assembly_delay;
+use tudelft_quadrupel::uart::send_bytes;
 
+//Command mappings for joystick and keyboard input
+const LIFT_UP: i16 = 0;
+const LIFT_DOWN: i16 = 1;
+const ROLL_RIGHT: i16 = 2;
+const ROLL_LEFT: i16 = 3;
+const PITCH_DOWN: i16 = 4;
+const PITCH_UP: i16 = 5;
+const YAW_RIGHT: i16 = 6;
+const YAW_LEFT: i16 = 7;
+const EXIT: i16 = 8;
+const NEUTRAL: i16 = 9; // Neutral state when no command is active
+const KB_SAFE_MODE: i16 = 10;
+const KB_PANIC_MODE: i16 = 11;
+const KB_TRIM_THROTTLE_UP: i16 = 12;
+const KB_TRIM_THROTTLE_DOWN: i16 = 13;
+const KB_TRIM_ROLL_LEFT: i16 = 14;
+const KB_TRIM_ROLL_RIGHT: i16 = 15;
+const KB_TRIM_PITCH_UP: i16 = 16;
+const KB_TRIM_PITCH_DOWN: i16 = 17;
+const KB_TRIM_YAW_LEFT: i16 = 18;
+const KB_TRIM_YAW_RIGHT: i16 = 19;
+const KB_TRIM_YAW_CONTROL_P_UP: i16 = 20;
+const KB_TRIM_YAW_CONTROL_P_DOWN: i16 = 21;
+const KB_TRIM_ROLL_PITCH_CONTROL_P_UP: i16 = 22;
+const KB_TRIM_ROLL_PITCH_CONTROL_P_DOWN: i16 = 23;
+const KB_TRIM_ROLL_PITCH_CONTROL_D_UP: i16 = 24;
+const KB_TRIM_ROLL_PITCH_CONTROL_D_DOWN: i16 = 25;
+const MANUAL_MODE: i16 = 26;
 
 #[derive(Debug)]
 pub enum StateError {
@@ -32,29 +61,51 @@ pub struct DroneMode {
 }
 
 impl DroneMode {
-    pub fn check(input: u8) -> Result<Self, StateError> {
-        match input {
-            0 => Ok(DroneMode { current_mode: States::Safe }),
-            1 => Ok(DroneMode { current_mode: States::Panic }),
-            2 => Ok(DroneMode { current_mode: States::Manual }),
-            3 => Ok(DroneMode { current_mode: States::Calibration }),
-            4 => Ok(DroneMode { current_mode: States::YawControl }),
-            5 => Ok(DroneMode { current_mode: States::FullControl }),
-            6 => Ok(DroneMode { current_mode: States::HeightControl }),
-            _ => Err(StateError::ModeError),
+    pub fn process_input(&mut self, message: &Message) {
+        if self.current_mode == States::Manual {
+            self.current_mode = match message.command {
+                EXIT | KB_PANIC_MODE => States::Panic,
+                KB_SAFE_MODE => States::Safe,
+                _ => States::Manual,
+            }
+        } else if self.current_mode == States::Safe {
+            self.current_mode = match message.command {
+                MANUAL_MODE => States::Manual,
+                _ => States::Safe,
+            }
+        }
+        match self.current_mode {
+            States::Safe => self.handle_safe_mode(),
+            States::Panic => self.handle_panic_mode(),
+            States::Manual => self.set_mode(States::Manual),
+            _ => {} //todo add more states when implemented
         }
     }
-}
 
-impl DroneMode {
-    pub fn manual_mode(&self, input: &mut DroneMode, yaw: f32, pitch: f32, roll: f32, lift: f32) -> [u16; 4] {
+    pub fn new() -> Self {
+        //start in safe mode
+        DroneMode {
+            current_mode: States::Safe,
+        }
+    }
+
+    pub fn handle_manual_mode(
+        &self,
+        input: &mut DroneMode,
+        yaw: f32,
+        pitch: f32,
+        roll: f32,
+        lift: f32,
+    ) -> [u16; 4] {
         // if lift > 0.0 {
         //     *input = DroneMode { current_mode: States::Safe };
         //     send_bytes(b"ERROR: Lift must be 0 to enter Manual Mode\n");
         //     return [0, 0, 0, 0];
         // }
 
-        *input = DroneMode { current_mode: States::Manual };
+        *input = DroneMode {
+            current_mode: States::Manual,
+        };
         send_bytes(b"Entering Manual Mode\n");
 
         let (yaw_trim, pitch_trim, roll_trim, lift_trim) = keyboard_trim_input();
@@ -63,7 +114,7 @@ impl DroneMode {
             yaw + yaw_trim,
             pitch + pitch_trim,
             roll + roll_trim,
-            lift + lift_trim
+            lift + lift_trim,
         );
         set_motors(motors);
 
@@ -79,12 +130,6 @@ impl DroneMode {
         }
         motors
     }
-    pub fn new() -> Self {
-        //start in safe mode
-        DroneMode {
-            current_mode: States::Safe,
-        }
-    }
 
     pub fn handle_safe_mode(&self) {
         if self.current_mode == States::Safe {
@@ -94,26 +139,26 @@ impl DroneMode {
             send_bytes(b"In safe mode\n");
         }
     }
-        pub fn handle_panic_mode(&mut self) {
-            if self.current_mode == States::Panic {
-                send_bytes(b"Entering Panic Mode\n");
-    
-                // Todo: put in correct values
-                // set_motors([100, 100, 100, 100]);
-                set_motors([0, 0, 0, 0]);
-                // Blink red LED during panic mode
-                for _ in 0..5 {
-                    Red.toggle();
-                    assembly_delay(1_000_000);
-                }
-                // Stop motors and enter Safe Mode
-                send_bytes(b"Switching to Safe Mode.\n");
-    
-                self.current_mode = States::Safe;
-                self.handle_safe_mode();
+    pub fn handle_panic_mode(&mut self) {
+        if self.current_mode == States::Panic {
+            send_bytes(b"Entering Panic Mode\n");
+
+            // Todo: put in correct values
+            // set_motors([100, 100, 100, 100]);
+            set_motors([0, 0, 0, 0]);
+            // Blink red LED during panic mode
+            for _ in 0..5 {
+                Red.toggle();
+                assembly_delay(1_000_000);
             }
+            // Stop motors and enter Safe Mode
+            send_bytes(b"Switching to Safe Mode.\n");
+
+            self.current_mode = States::Safe;
+            self.handle_safe_mode();
         }
-    // Mode transitions 
+    }
+    // Mode transitions
     pub fn set_mode(&mut self, new_mode: States) {
         match new_mode {
             States::Safe => {
@@ -127,24 +172,29 @@ impl DroneMode {
 
             States::Manual => {
                 self.current_mode = States::Manual;
-                self.manual_mode(&mut DroneMode { current_mode: States::Manual },10.0,10.0,10.0,10.0);
+                self.handle_manual_mode(
+                    &mut DroneMode {
+                        current_mode: States::Manual,
+                    },
+                    10.0,
+                    10.0,
+                    10.0,
+                    10.0,
+                );
             }
             // Todo: update this as we add all other modes
             _ => {
-                if self.current_mode == States::Safe||self.current_mode == States::Manual {
+                if self.current_mode == States::Safe || self.current_mode == States::Manual {
                     send_bytes(b"Switching to x mode...\n");
                     self.current_mode = new_mode;
-                } 
-                else if self.current_mode==States::Panic {
+                } else if self.current_mode == States::Panic {
                     send_bytes(b"Cannot change mode from Panic Mode\n");
-                }
-                else {
+                } else {
                     send_bytes(b"Mode change not allowed\n");
                 }
             }
         }
     }
-    
 }
 
 fn compute_motor_values(yaw: f32, pitch: f32, roll: f32, lift: f32) -> [u16; 4] {
@@ -163,18 +213,37 @@ fn compute_motor_values(yaw: f32, pitch: f32, roll: f32, lift: f32) -> [u16; 4] 
     let roll_adj = adjust_input(roll);
     let lift_adj = adjust_input(lift);
 
-    motors[0] = (MOTOR_MIN as f32 + (lift_adj + pitch_adj - yaw_adj) * (MOTOR_MAX - MOTOR_MIN) as f32 * SCALE) as u16;
-    motors[1] = (MOTOR_MIN as f32 + (lift_adj - roll_adj + yaw_adj) * (MOTOR_MAX - MOTOR_MIN) as f32 * SCALE) as u16;
-    motors[2] = (MOTOR_MIN as f32 + (lift_adj - pitch_adj - yaw_adj) * (MOTOR_MAX - MOTOR_MIN) as f32 * SCALE) as u16;
-    motors[3] = (MOTOR_MIN as f32 + (lift_adj + roll_adj + yaw_adj) * (MOTOR_MAX - MOTOR_MIN) as f32 * SCALE) as u16;
+    motors[0] = (MOTOR_MIN as f32
+        + (lift_adj + pitch_adj - yaw_adj) * (MOTOR_MAX - MOTOR_MIN) as f32 * SCALE)
+        as u16;
+    motors[1] = (MOTOR_MIN as f32
+        + (lift_adj - roll_adj + yaw_adj) * (MOTOR_MAX - MOTOR_MIN) as f32 * SCALE)
+        as u16;
+    motors[2] = (MOTOR_MIN as f32
+        + (lift_adj - pitch_adj - yaw_adj) * (MOTOR_MAX - MOTOR_MIN) as f32 * SCALE)
+        as u16;
+    motors[3] = (MOTOR_MIN as f32
+        + (lift_adj + roll_adj + yaw_adj) * (MOTOR_MAX - MOTOR_MIN) as f32 * SCALE)
+        as u16;
 
     motors
 }
 
-fn format_uart_status(yaw: f32, pitch: f32, roll: f32, lift: f32,motors:[u16; 4] ) -> [u8; 64] {
+fn format_uart_status(yaw: f32, pitch: f32, roll: f32, lift: f32, motors: [u16; 4]) -> [u8; 64] {
     let mut buffer = [0u8; 64];
     let mut writer = FmtBuffer::new(&mut buffer);
-    let _ = write!(writer, "MANUAL MODE: Y:{} P:{} R:{} L:{} MTR: {} {} {} {}\n", yaw as i32, pitch as i32, roll as i32, lift as i32, motors[0],motors[1],motors[2],motors[3], );
+    let _ = write!(
+        writer,
+        "MANUAL MODE: Y:{} P:{} R:{} L:{} MTR: {} {} {} {}\n",
+        yaw as i32,
+        pitch as i32,
+        roll as i32,
+        lift as i32,
+        motors[0],
+        motors[1],
+        motors[2],
+        motors[3],
+    );
     buffer
 }
 
@@ -185,7 +254,10 @@ struct FmtBuffer<'a> {
 
 impl<'a> FmtBuffer<'a> {
     fn new(buffer: &'a mut [u8]) -> Self {
-        Self { buffer, position: 0 }
+        Self {
+            buffer,
+            position: 0,
+        }
     }
 }
 
@@ -210,4 +282,31 @@ fn adjust_input(value: f32) -> f32 {
 
 fn keyboard_trim_input() -> (f32, f32, f32, f32) {
     (0.0, 0.0, 0.0, 0.0) // todo: need to be tested
+}
+
+pub fn check(input: u8) -> Result<DroneMode, StateError> {
+    match input {
+        0 => Ok(DroneMode {
+            current_mode: States::Safe,
+        }),
+        1 => Ok(DroneMode {
+            current_mode: States::Panic,
+        }),
+        2 => Ok(DroneMode {
+            current_mode: States::Manual,
+        }),
+        3 => Ok(DroneMode {
+            current_mode: States::Calibration,
+        }),
+        4 => Ok(DroneMode {
+            current_mode: States::YawControl,
+        }),
+        5 => Ok(DroneMode {
+            current_mode: States::FullControl,
+        }),
+        6 => Ok(DroneMode {
+            current_mode: States::HeightControl,
+        }),
+        _ => Err(StateError::ModeError),
+    }
 }
