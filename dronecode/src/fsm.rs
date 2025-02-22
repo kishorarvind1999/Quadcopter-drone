@@ -9,6 +9,7 @@ use tudelft_quadrupel::led::Led::{Green, Red, Yellow};
 use tudelft_quadrupel::motor::set_motors;
 use tudelft_quadrupel::time::assembly_delay;
 use tudelft_quadrupel::uart::send_bytes;
+use crate::yaw_pitch_roll::YawPitchRoll;
 
 //Command mappings for joystick and keyboard input
 const LIFT_UP: i16 = 0;
@@ -60,8 +61,27 @@ pub struct DroneMode {
     pub(crate) current_mode: States,
 }
 
+pub struct YawPitchRollLift {
+    pub yaw: f32,
+    pub pitch: f32,
+    pub roll: f32,
+    pub lift: f32,
+}
+
+impl YawPitchRollLift {
+    pub fn new() -> YawPitchRollLift {
+        YawPitchRollLift {
+            yaw: 0.0,
+            pitch: 0.0,
+            roll: 0.0,
+            lift: 0.0,
+        }
+    }
+}
+
 impl DroneMode {
     pub fn process_input(&mut self, message: &Message) {
+        //change current state based on input
         if self.current_mode == States::Manual {
             self.current_mode = match message.command {
                 EXIT | KB_PANIC_MODE => States::Panic,
@@ -74,11 +94,16 @@ impl DroneMode {
                 _ => States::Safe,
             }
         }
+
+        //call the corresponding fn based on current state
         match self.current_mode {
             States::Safe => self.handle_safe_mode(),
             States::Panic => self.handle_panic_mode(),
-            States::Manual => self.set_mode(States::Manual),
-            _ => {} //todo add more states when implemented
+            States::Manual => {
+                let yprl = compute_yprl_values(message);
+                self.handle_manual_mode(yprl.yaw, yprl.pitch, yprl.roll, yprl.lift);
+            },
+            _ => {}
         }
     }
 
@@ -89,23 +114,7 @@ impl DroneMode {
         }
     }
 
-    pub fn handle_manual_mode(
-        &self,
-        input: &mut DroneMode,
-        yaw: f32,
-        pitch: f32,
-        roll: f32,
-        lift: f32,
-    ) -> [u16; 4] {
-        // if lift > 0.0 {
-        //     *input = DroneMode { current_mode: States::Safe };
-        //     send_bytes(b"ERROR: Lift must be 0 to enter Manual Mode\n");
-        //     return [0, 0, 0, 0];
-        // }
-
-        *input = DroneMode {
-            current_mode: States::Manual,
-        };
+    pub fn handle_manual_mode(&self, yaw: f32, pitch: f32, roll: f32, lift: f32) -> [u16; 4] {
         send_bytes(b"Entering Manual Mode\n");
 
         let (yaw_trim, pitch_trim, roll_trim, lift_trim) = keyboard_trim_input();
@@ -124,7 +133,7 @@ impl DroneMode {
         // todo: leds just to test. Remove after testing with drone
         for _ in 0..5 {
             // Red.toggle();
-            Green.toggle();
+            Yellow.toggle();
 
             assembly_delay(1_000_000);
         }
@@ -172,15 +181,7 @@ impl DroneMode {
 
             States::Manual => {
                 self.current_mode = States::Manual;
-                self.handle_manual_mode(
-                    &mut DroneMode {
-                        current_mode: States::Manual,
-                    },
-                    10.0,
-                    10.0,
-                    10.0,
-                    10.0,
-                );
+                self.handle_manual_mode(10.0, 10.0, 10.0, 10.0);
             }
             // Todo: update this as we add all other modes
             _ => {
@@ -227,6 +228,22 @@ fn compute_motor_values(yaw: f32, pitch: f32, roll: f32, lift: f32) -> [u16; 4] 
         as u16;
 
     motors
+}
+
+fn compute_yprl_values(message: &Message) -> YawPitchRollLift {
+    let mut yprl = YawPitchRollLift::new(); //all 0
+    match message.command {
+        LIFT_UP => yprl.lift = message.value as f32,
+        LIFT_DOWN => yprl.lift = -message.value as f32,
+        ROLL_LEFT => yprl.roll = message.value as f32,
+        ROLL_RIGHT => yprl.roll = -message.value as f32,
+        PITCH_UP => yprl.pitch = message.value as f32,
+        PITCH_DOWN => yprl.pitch = -message.value as f32,
+        YAW_LEFT => yprl.yaw = message.value as f32,
+        YAW_RIGHT => yprl.yaw = -message.value as f32,
+        _ => {}
+    }
+    yprl
 }
 
 fn format_uart_status(yaw: f32, pitch: f32, roll: f32, lift: f32, motors: [u16; 4]) -> [u8; 64] {
