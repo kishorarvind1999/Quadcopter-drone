@@ -51,6 +51,7 @@ impl KeyboardState {
             KeyCode::Char('k') => Some(KB_TRIM_ROLL_PITCH_CONTROL_P_DOWN),
             KeyCode::Char('o') => Some(KB_TRIM_ROLL_PITCH_CONTROL_D_UP),
             KeyCode::Char('l') => Some(KB_TRIM_ROLL_PITCH_CONTROL_D_DOWN),
+            KeyCode::Char('m') => Some(MANUAL_MODE),
             _ => None,
         }
     }
