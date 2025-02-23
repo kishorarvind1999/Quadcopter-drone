@@ -1,28 +1,16 @@
+use crate::constants::{LIFT_UP, LIFT_DOWN, ROLL_RIGHT, ROLL_LEFT, PITCH_DOWN, PITCH_UP, YAW_RIGHT, YAW_LEFT, EXIT, NEUTRAL};
 use crate::comms::{serialize_message, Message};
 use gilrs::{Axis, Button, Event as GilrsEvent, EventType, Gilrs};
 use std::collections::HashMap;
 use std::io::Write;
 use std::sync::{Arc, Mutex};
-// --- Command and state definitions ---
 
-const LIFT_UP: i16 = 0;
-const LIFT_DOWN: i16 = 1;
-const ROLL_RIGHT: i16 = 2;
-const ROLL_LEFT: i16 = 3;
-const PITCH_DOWN: i16 = 4;
-const PITCH_UP: i16 = 5;
-const YAW_RIGHT: i16 = 6;
-const YAW_LEFT: i16 = 7;
-const EXIT: i16 = 8;
-const NEUTRAL: i16 = 9; // Neutral state when no command is active
-
-/// Stores the current state of joystick buttons and axes.
+/// current state of joystick buttons and axes.
 #[derive(Debug, Default)]
 pub struct JoystickState {
     pub buttons: HashMap<Button, f32>,
     pub axes: HashMap<Axis, f32>,
     pub current_command: Option<i16>,
-    // Remove or replace last_command...
     pub last_message: Option<Message>,
 }
 

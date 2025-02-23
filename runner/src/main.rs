@@ -1,6 +1,7 @@
-use eframe::egui; // for UI
+use eframe::egui;
 mod comms;
 
+use crate::constants::*;
 use crate::comms::Message;
 use gilrs::Gilrs;
 use serde::{Deserialize, Serialize};
@@ -14,12 +15,28 @@ use tudelft_serial_upload::{upload_file_or_stop, PortSelector};
 
 mod joystick;
 mod keyboard;
+mod constants; 
 
-// Import shared state and helper functions.
 use crate::joystick::{get_command_name, read_joystick_ui, JoystickState};
 use crate::keyboard::{read_keyboard_ui, KeyboardState};
+use crate::comms::serialize_message;
 
-/// Our UI application displaying both joystick and keyboard states.
+
+/// Helper function to send a mode command
+fn send_mode_command(mode: i16) {
+    let mode_message = Message {
+        command: mode,
+        value: 0,
+    };
+
+    let serialized = serialize_message(&mode_message);
+    println!("Sending Mode Command: {:?}", serialized);
+
+    let mut serial = SerialPort::open(PathBuf::from("/dev/ttyUSB0"), 115200).unwrap();
+    serial.write_all(&serialized).unwrap();
+}
+
+/// Our UI application
 struct MyApp {
     joystick_state: Arc<Mutex<JoystickState>>,
     keyboard_state: Arc<Mutex<KeyboardState>>,
@@ -29,6 +46,7 @@ impl eframe::App for MyApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         let joystick = self.joystick_state.lock().unwrap();
         let keyboard = self.keyboard_state.lock().unwrap();
+
         egui::CentralPanel::default().show(ctx, |ui| {
             ui.heading("Joystick State");
             ui.label(format!("Buttons: {:?}", joystick.buttons));
@@ -45,7 +63,22 @@ impl eframe::App for MyApp {
             ui.separator();
             ui.heading("Keyboard State");
             ui.label(format!("Keys: {:?}", keyboard.keys));
+
+            // Add buttons for mode transitions
+            if ui.button("Switch to Manual Mode").clicked() {
+                send_mode_command(MANUAL_MODE);
+            }
+            if ui.button("Switch to Calibration Mode").clicked() {
+                send_mode_command(CALIBRATION_MODE);
+            }
+            if ui.button("Switch to Yaw-Controlled Mode").clicked() {
+                send_mode_command(YAW_CONTROLLED_MODE);
+            }
+            if ui.button("Switch to Full-Control Mode").clicked() {
+                send_mode_command(FULL_CONTROL_MODE);
+            }
         });
+
         ctx.request_repaint();
     }
 }

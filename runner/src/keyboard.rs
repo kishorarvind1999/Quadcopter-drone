@@ -1,3 +1,6 @@
+use crate::constants::{KB_SAFE_MODE, KB_PANIC_MODE, KB_TRIM_THROTTLE_UP, KB_TRIM_THROTTLE_DOWN, KB_TRIM_ROLL_LEFT, KB_TRIM_ROLL_RIGHT, KB_TRIM_PITCH_UP, KB_TRIM_PITCH_DOWN
+, KB_TRIM_YAW_LEFT, KB_TRIM_YAW_RIGHT, KB_TRIM_YAW_CONTROL_P_UP, KB_TRIM_YAW_CONTROL_P_DOWN, KB_TRIM_ROLL_PITCH_CONTROL_P_UP, KB_TRIM_ROLL_PITCH_CONTROL_P_DOWN, KB_TRIM_ROLL_PITCH_CONTROL_D_UP
+, KB_TRIM_ROLL_PITCH_CONTROL_D_DOWN, MANUAL_MODE};
 use crate::comms::{serialize_message, Message};
 use crossterm::event::{self, Event, KeyCode};
 use std::collections::HashMap;
@@ -5,26 +8,7 @@ use std::io::Write;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-/// Command mappings for keyboard (starting from 10)
-const KB_SAFE_MODE: i16 = 10;
-const KB_PANIC_MODE: i16 = 11;
-const KB_TRIM_THROTTLE_UP: i16 = 12;
-const KB_TRIM_THROTTLE_DOWN: i16 = 13;
-const KB_TRIM_ROLL_LEFT: i16 = 14;
-const KB_TRIM_ROLL_RIGHT: i16 = 15;
-const KB_TRIM_PITCH_UP: i16 = 16;
-const KB_TRIM_PITCH_DOWN: i16 = 17;
-const KB_TRIM_YAW_LEFT: i16 = 18;
-const KB_TRIM_YAW_RIGHT: i16 = 19;
-const KB_TRIM_YAW_CONTROL_P_UP: i16 = 20;
-const KB_TRIM_YAW_CONTROL_P_DOWN: i16 = 21;
-const KB_TRIM_ROLL_PITCH_CONTROL_P_UP: i16 = 22;
-const KB_TRIM_ROLL_PITCH_CONTROL_P_DOWN: i16 = 23;
-const KB_TRIM_ROLL_PITCH_CONTROL_D_UP: i16 = 24;
-const KB_TRIM_ROLL_PITCH_CONTROL_D_DOWN: i16 = 25;
-const MANUAL_MODE: i16 = 26;
-
-/// Stores the current state of keyboard keys.
+/// Current state of keyboard keys.
 #[derive(Debug, Default)]
 pub struct KeyboardState {
     pub keys: HashMap<KeyCode, bool>, // KeyCode -> pressed (true) or released (false)
@@ -95,7 +79,7 @@ fn get_command_name(command: i16) -> &'static str {
     }
 }
 
-/// A modified keyboard reading loop that updates a shared KeyboardState.
+/// Keyboard reading loop that updates a shared KeyboardState.
 pub fn read_keyboard_ui(mut serial: impl Write, shared_state: Arc<Mutex<KeyboardState>>) {
     loop {
         if event::poll(Duration::from_millis(50)).unwrap() {

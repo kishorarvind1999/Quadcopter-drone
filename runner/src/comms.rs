@@ -9,12 +9,10 @@ pub(crate) struct Message {
 
 pub(crate) fn serialize_message(message: &Message) -> Vec<u8> {
     let mut serialized = to_stdvec(message).unwrap(); // Serialize message to a Vec<u8>
-                                                      //println!("serialized: {:?}", serialized);
     let checksum = calculate_checksum(&serialized); // Calculate checksum for serialized data
 
     serialized.push(checksum); // Append checksum
     serialized.push(b'\n'); // Append newline character
-                            //println!("Added checksum: {}", checksum);
     serialized
 }
 
