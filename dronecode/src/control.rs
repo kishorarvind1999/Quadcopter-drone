@@ -1,6 +1,6 @@
 use crate::comms;
 use crate::comms::Message;
-use crate::fsm::{DroneMode, NEUTRAL};
+use crate::fsm::{DroneMode, States, NEUTRAL};
 use crate::yaw_pitch_roll::YawPitchRoll;
 use alloc::fmt::format;
 use alloc::format;
@@ -22,6 +22,14 @@ pub fn control_loop() -> ! {
     let mut message = Message::new();
 
     for i in 0.. {
+        let bat = read_battery();
+        if bat < 3 {
+            send_bytes("Battery voltage is too low, cannot operate drone".to_string().as_bytes());
+            if drone.current_mode != States::Safe {
+                drone.handle_panic_mode();
+            }
+            continue
+        }
         let _ = Blue.toggle();
         let now = Instant::now();
         let dt = now.duration_since(last);
@@ -41,8 +49,8 @@ pub fn control_loop() -> ! {
         let quaternion = block!(read_dmp_bytes()).unwrap();
         let ypr = YawPitchRoll::from(quaternion);
         let (accel, _) = read_raw().unwrap();
-        let bat = read_battery();
         let pres = read_pressure();
+        let state = drone.current_mode;
 
         if i % 100 == 0 {
             send_bytes(format!("DTT: {:?}ms\n", dt.as_millis()).as_bytes());
@@ -57,6 +65,7 @@ pub fn control_loop() -> ! {
             send_bytes(format!("ACC {} {} {}\n", accel.x, accel.y, accel.z).as_bytes());
             send_bytes(format!("BAT {bat}\n").as_bytes());
             send_bytes(format!("BAR {pres}\n").as_bytes());
+            send_bytes(format!("State: {:?}\n", state).as_bytes());
             send_bytes("\n".as_bytes());
         }
 

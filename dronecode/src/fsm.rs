@@ -1,12 +1,13 @@
 #![no_std]
 extern crate alloc;
 
+use alloc::format;
 use crate::comms::Message;
 use core::fmt::Write;
 use core::result::Result;
 use micromath::F32Ext;
 use tudelft_quadrupel::led::Led::{Green, Red, Yellow};
-use tudelft_quadrupel::motor::set_motors;
+use tudelft_quadrupel::motor::{get_motors, set_motors};
 use tudelft_quadrupel::time::assembly_delay;
 use tudelft_quadrupel::uart::send_bytes;
 
@@ -118,53 +119,39 @@ impl DroneMode {
     }
 
     pub fn handle_manual_mode(&self, yaw: f32, pitch: f32, roll: f32, lift: f32) -> [u16; 4] {
-        // send_bytes(b"Entering Manual Mode\n");
-
-        let (yaw_trim, pitch_trim, roll_trim, lift_trim) = keyboard_trim_input();
-
-        let motors = compute_motor_values(
-            yaw + yaw_trim,
-            pitch + pitch_trim,
-            roll + roll_trim,
-            lift + lift_trim,
-        );
+        let motors = compute_motor_values(yaw, pitch, roll, lift);
         set_motors(motors);
-
-        let msg = format_uart_status(yaw, pitch, roll, lift, motors);
-        // send_bytes(&msg[..]);
-        // send_bytes(b"Entering Manual Mode");
-        // todo: leds just to test. Remove after testing with drone
-        // for _ in 0..5 {
-        //     // Red.toggle();
-        //     Yellow.toggle();
-
-        //     assembly_delay(1_000_000);
-        // }
         motors
     }
 
     pub fn handle_safe_mode(&self) {
         if self.current_mode == States::Safe {
-            // Green led for safe mode. Todo: this is only for testing, remove later
             Green.toggle();
             set_motors([0, 0, 0, 0]);
-            send_bytes(b"In safe mode\n");
+            //send_bytes(b"In safe mode\n");
         }
     }
+
     pub fn handle_panic_mode(&mut self) {
         if self.current_mode == States::Panic {
             send_bytes(b"Entering Panic Mode\n");
 
-            // Todo: put in correct values
-            // set_motors([100, 100, 100, 100]);
-            set_motors([0, 0, 0, 0]);
-            // Blink red LED during panic mode
-            for _ in 0..5 {
-                Red.toggle();
-                assembly_delay(1_000_000);
+            //equalize and ramp down motors in ~1sec
+            let motors = get_motors();
+            let mut min = motors[0]; //find the motor with the least rpm
+            for i in 1..=4 {
+                if motors[i] < min {
+                    min = motors[i];
+                }
             }
-            // Stop motors and enter Safe Mode
-            send_bytes(b"Switching to Safe Mode.\n");
+            set_motors([min, min, min, min]); //equalize motors
+            for i in (0..min).rev() {
+                Red.toggle();
+                set_motors([i, i, i, i]);
+                assembly_delay(100_000); //~10ms delay
+                let motors = get_motors();
+                send_bytes(format!("MTR: {} {} {} {}\n", motors[0], motors[1], motors[2], motors[3]).as_bytes());
+            }
 
             self.current_mode = States::Safe;
             self.handle_safe_mode();

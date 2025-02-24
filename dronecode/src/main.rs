@@ -44,12 +44,7 @@ fn main() -> ! {
             initialize(addr_of_mut!(HEAP_MEMORY), true);
         }
     }
-    // To always start with safe mode
-    // let mut drone = fsm::DroneMode::new();
-    // drone.handle_safe_mode();
-    // Todo: this tis to test remove later, take input for mode and set that here
-    // drone.set_mode(fsm::States::Panic);
-    // drone.set_mode(fsm::States::Manual);
+
     control_loop()
 }
 

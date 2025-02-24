@@ -18,7 +18,7 @@ impl KeyboardState {
     /// Maps keyboard inputs to numeric drone commands.
     pub fn map_to_command(&self, key: KeyCode) -> Option<i16> {
         match key {
-            KeyCode::Esc | KeyCode::Char(' ') => Some(KB_SAFE_MODE),
+            KeyCode::Esc | KeyCode::Char(' ') => Some(KB_PANIC_MODE),
             KeyCode::Char('0') => Some(KB_SAFE_MODE),
             KeyCode::Char('1') => Some(KB_PANIC_MODE),
             KeyCode::Char('a') => Some(KB_TRIM_THROTTLE_UP),
