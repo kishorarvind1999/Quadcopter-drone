@@ -9,6 +9,7 @@ use tudelft_quadrupel::led::Led::{Green, Red, Yellow};
 use tudelft_quadrupel::motor::set_motors;
 use tudelft_quadrupel::time::assembly_delay;
 use tudelft_quadrupel::uart::send_bytes;
+use alloc::format;
 
 //Command mappings for joystick and keyboard input
 pub const LIFT_UP: i16 = 0;
@@ -62,7 +63,7 @@ pub enum States {
 pub struct DroneMode {
     pub(crate) current_mode: States,
 }
-
+#[derive(Debug)]
 pub struct YawPitchRollLift {
     pub yaw: f32,
     pub pitch: f32,
@@ -105,6 +106,9 @@ impl DroneMode {
             States::Manual => {
                 let yprl = compute_yprl_values(message);
                 self.handle_manual_mode(yprl.yaw, yprl.pitch, yprl.roll, yprl.lift);
+                // send_bytes(format!("Y{}P{}R{}L{}",yprl.yaw, yprl.pitch, yprl.roll, yprl.lift).as_bytes());
+                // self.handle_manual_mode(10.0,10.0,10.0,10.0,);
+
             },
             _ => {}
         }
@@ -131,7 +135,7 @@ impl DroneMode {
         set_motors(motors);
 
         let msg = format_uart_status(yaw, pitch, roll, lift, motors);
-        // send_bytes(&msg[..]);
+        send_bytes(&msg[..]);
         // send_bytes(b"Entering Manual Mode");
         // todo: leds just to test. Remove after testing with drone
         // for _ in 0..5 {
@@ -213,7 +217,7 @@ fn compute_motor_values(yaw: f32, pitch: f32, roll: f32, lift: f32) -> [u16; 4] 
     let mut motors = [MOTOR_MIN; 4];
 
     let yaw_adj = adjust_input(yaw);
-    let pitch_adj = adjust_input(pitch);
+    let pitch_adj =adjust_input(pitch);
     let roll_adj = adjust_input(roll);
     let lift_adj = adjust_input(lift);
 
@@ -229,7 +233,7 @@ fn compute_motor_values(yaw: f32, pitch: f32, roll: f32, lift: f32) -> [u16; 4] 
     motors[3] = (MOTOR_MIN as f32
         + (lift_adj + roll_adj + yaw_adj) * (MOTOR_MAX - MOTOR_MIN) as f32 * SCALE)
         as u16;
-
+        // send_bytes(format!("Motor values: {} {} {} {}",motors[0],motors[1],motors[2],motors[3]).as_bytes());
     motors
 }
 
@@ -246,6 +250,14 @@ fn compute_yprl_values(message: &Message) -> YawPitchRollLift {
         YAW_RIGHT => yprl.yaw = -message.value as f32,
         _ => {}
     }
+
+    // if yprl.roll!=0.0{
+    //     send_bytes(format!(
+    //         "Adjusted message={:?}\n",
+    //         yprl.roll
+    //     ).as_bytes()); 
+    // }
+
     yprl
 }
 
