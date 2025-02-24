@@ -1,6 +1,6 @@
 use crate::comms;
 use crate::comms::Message;
-use crate::fsm::DroneMode;
+use crate::fsm::{DroneMode, NEUTRAL};
 use crate::yaw_pitch_roll::YawPitchRoll;
 use alloc::fmt::format;
 use alloc::format;
@@ -31,7 +31,10 @@ pub fn control_loop() -> ! {
         if let Some(m) = comms::check_for_input() {
             send_bytes(format!("\nReceived command: {}\nReceived value: {}\n", message.command, message.value).as_bytes());
             message = m;
-        };
+        }
+        else {
+            message.command = NEUTRAL;
+        }
         drone.process_input(&message); //change the state based on input
 
         let motors = get_motors();

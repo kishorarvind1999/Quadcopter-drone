@@ -11,33 +11,36 @@ use tudelft_quadrupel::time::assembly_delay;
 use tudelft_quadrupel::uart::send_bytes;
 
 //Command mappings for joystick and keyboard input
-const LIFT_UP: i16 = 0;
-const LIFT_DOWN: i16 = 1;
-const ROLL_RIGHT: i16 = 2;
-const ROLL_LEFT: i16 = 3;
-const PITCH_DOWN: i16 = 4;
-const PITCH_UP: i16 = 5;
-const YAW_RIGHT: i16 = 6;
-const YAW_LEFT: i16 = 7;
-const EXIT: i16 = 8;
-const NEUTRAL: i16 = 9; // Neutral state when no command is active
-const KB_SAFE_MODE: i16 = 10;
-const KB_PANIC_MODE: i16 = 11;
-const KB_TRIM_THROTTLE_UP: i16 = 12;
-const KB_TRIM_THROTTLE_DOWN: i16 = 13;
-const KB_TRIM_ROLL_LEFT: i16 = 14;
-const KB_TRIM_ROLL_RIGHT: i16 = 15;
-const KB_TRIM_PITCH_UP: i16 = 16;
-const KB_TRIM_PITCH_DOWN: i16 = 17;
-const KB_TRIM_YAW_LEFT: i16 = 18;
-const KB_TRIM_YAW_RIGHT: i16 = 19;
-const KB_TRIM_YAW_CONTROL_P_UP: i16 = 20;
-const KB_TRIM_YAW_CONTROL_P_DOWN: i16 = 21;
-const KB_TRIM_ROLL_PITCH_CONTROL_P_UP: i16 = 22;
-const KB_TRIM_ROLL_PITCH_CONTROL_P_DOWN: i16 = 23;
-const KB_TRIM_ROLL_PITCH_CONTROL_D_UP: i16 = 24;
-const KB_TRIM_ROLL_PITCH_CONTROL_D_DOWN: i16 = 25;
-const MANUAL_MODE: i16 = 26;
+pub const LIFT_UP: i16 = 0;
+pub const LIFT_DOWN: i16 = 1;
+pub const ROLL_RIGHT: i16 = 2;
+pub const ROLL_LEFT: i16 = 3;
+pub const PITCH_DOWN: i16 = 4;
+pub const PITCH_UP: i16 = 5;
+pub const YAW_RIGHT: i16 = 6;
+pub const YAW_LEFT: i16 = 7;
+pub const EXIT: i16 = 8;
+pub const NEUTRAL: i16 = 9; // Neutral state when no command is active
+pub const KB_SAFE_MODE: i16 = 10;
+pub const KB_PANIC_MODE: i16 = 11;
+pub const KB_TRIM_THROTTLE_UP: i16 = 12;
+pub const KB_TRIM_THROTTLE_DOWN: i16 = 13;
+pub const KB_TRIM_ROLL_LEFT: i16 = 14;
+pub const KB_TRIM_ROLL_RIGHT: i16 = 15;
+pub const KB_TRIM_PITCH_UP: i16 = 16;
+pub const KB_TRIM_PITCH_DOWN: i16 = 17;
+pub const KB_TRIM_YAW_LEFT: i16 = 18;
+pub const KB_TRIM_YAW_RIGHT: i16 = 19;
+pub const KB_TRIM_YAW_CONTROL_P_UP: i16 = 20;
+pub const KB_TRIM_YAW_CONTROL_P_DOWN: i16 = 21;
+pub const KB_TRIM_ROLL_PITCH_CONTROL_P_UP: i16 = 22;
+pub const KB_TRIM_ROLL_PITCH_CONTROL_P_DOWN: i16 = 23;
+pub const KB_TRIM_ROLL_PITCH_CONTROL_D_UP: i16 = 24;
+pub const KB_TRIM_ROLL_PITCH_CONTROL_D_DOWN: i16 = 25;
+pub const MANUAL_MODE: i16 = 26;
+pub const CALIBRATION_MODE: i16 = 27;
+pub const YAW_CONTROLLED_MODE: i16 = 28;
+pub const FULL_CONTROL_MODE: i16 = 29;
 
 #[derive(Debug)]
 pub enum StateError {
@@ -90,6 +93,7 @@ impl DroneMode {
         } else if self.current_mode == States::Safe {
             self.current_mode = match message.command {
                 MANUAL_MODE => States::Manual,
+                KB_PANIC_MODE => States::Panic,
                 _ => States::Safe,
             }
         }
@@ -180,7 +184,7 @@ impl DroneMode {
 
             States::Manual => {
                 self.current_mode = States::Manual;
-                self.handle_manual_mode(10.0, 10.0, 10.0, 10.0);
+                // self.handle_manual_mode(10.0, 10.0, 10.0, 10.0);
             }
             // Todo: update this as we add all other modes
             _ => {
