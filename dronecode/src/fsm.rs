@@ -118,7 +118,7 @@ impl DroneMode {
     }
 
     pub fn handle_manual_mode(&self, yaw: f32, pitch: f32, roll: f32, lift: f32) -> [u16; 4] {
-        send_bytes(b"Entering Manual Mode\n");
+        // send_bytes(b"Entering Manual Mode\n");
 
         let (yaw_trim, pitch_trim, roll_trim, lift_trim) = keyboard_trim_input();
 
@@ -131,15 +131,15 @@ impl DroneMode {
         set_motors(motors);
 
         let msg = format_uart_status(yaw, pitch, roll, lift, motors);
-        send_bytes(&msg[..]);
-        send_bytes(b"Entering Manual Mode");
+        // send_bytes(&msg[..]);
+        // send_bytes(b"Entering Manual Mode");
         // todo: leds just to test. Remove after testing with drone
-        for _ in 0..5 {
-            // Red.toggle();
-            Yellow.toggle();
+        // for _ in 0..5 {
+        //     // Red.toggle();
+        //     Yellow.toggle();
 
-            assembly_delay(1_000_000);
-        }
+        //     assembly_delay(1_000_000);
+        // }
         motors
     }
 

@@ -29,7 +29,7 @@ pub fn control_loop() -> ! {
 
         //check for input message (joystick/keyboard) and change the state
         if let Some(m) = comms::check_for_input() {
-            send_bytes(format!("\nReceived command: {}\nReceived value: {}\n", message.command, message.value).as_bytes());
+            send_bytes(format!("\nReceived command: {}\nReceived value: {}\n", m.command, m.value).as_bytes());
             message = m;
         }
         else {

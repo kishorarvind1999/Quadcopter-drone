@@ -55,8 +55,8 @@ pub(crate) fn check_for_input() -> Option<Message> {
 }
 
 fn verify_checksum(data: &[u8], checksum: u8) -> bool {
-    //send_bytes(format!("Expected checksum: {}", checksum).as_bytes());
-    //send_bytes(format!("Calculated checksum: {}", calculate_checksum(data)).as_bytes());
+    // send_bytes(format!("Expected checksum: {}", checksum).as_bytes());
+    // send_bytes(format!("Calculated checksum: {}", calculate_checksum(data)).as_bytes());
     calculate_checksum(data) == checksum
 }
 

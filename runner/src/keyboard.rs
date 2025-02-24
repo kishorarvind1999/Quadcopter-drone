@@ -46,7 +46,7 @@ impl KeyboardState {
         self.keys.insert(key, true);
         self.map_to_command(key).map(|command| Message {
             command,
-            value: 10000, // Fixed intensity for keys.
+            value: 50, // Fixed intensity for keys.
         })
     }
 
