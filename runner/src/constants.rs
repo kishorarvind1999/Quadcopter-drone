@@ -33,3 +33,6 @@ pub const MANUAL_MODE: i16 = 26;
 pub const CALIBRATION_MODE: i16 = 27;
 pub const YAW_CONTROLLED_MODE: i16 = 28;
 pub const FULL_CONTROL_MODE: i16 = 29;
+
+// Add a new command constant for no joystick connected
+pub const NO_JOYSTICK_CONNECTED: i16 = 30;

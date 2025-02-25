@@ -148,7 +148,7 @@ impl DroneMode {
             // Green led for safe mode. Todo: this is only for testing, remove later
             Green.toggle();
             set_motors([0, 0, 0, 0]);
-            send_bytes(b"In safe mode\n");
+            // send_bytes(b"In safe mode\n");
         }
     }
     pub fn handle_panic_mode(&mut self) {

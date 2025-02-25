@@ -104,6 +104,7 @@ fn main() {
 
     // Initialize gilrs for joystick events.
     let gilrs = Arc::new(Mutex::new(Gilrs::new().unwrap()));
+
     // Create shared state for joystick and keyboard.
     let joystick_state = Arc::new(Mutex::new(joystick::JoystickState::default()));
     let keyboard_state = Arc::new(Mutex::new(keyboard::KeyboardState::default()));
