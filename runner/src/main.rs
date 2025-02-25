@@ -109,26 +109,49 @@ fn main() {
     let joystick_state = Arc::new(Mutex::new(joystick::JoystickState::default()));
     let keyboard_state = Arc::new(Mutex::new(keyboard::KeyboardState::default()));
 
+    // Open the serial port and wrap it in an Arc<Mutex> for shared access.
+    let serial_port = Arc::new(Mutex::new(SerialPort::open(port.clone(), 115200).unwrap()));
+
     // Spawn a thread to read serial data.
-    let serial_port = port.clone();
+    let serial_port_clone = Arc::clone(&serial_port);
     thread::spawn(move || {
-        read_serial_data(serial_port);
+        read_serial_data(serial_port_clone);
     });
 
     // Spawn a thread for joystick events.
     let gilrs_clone = Arc::clone(&gilrs);
     let js_state_clone = Arc::clone(&joystick_state);
-    let joystick_port = port.clone();
+    let joystick_port = Arc::clone(&serial_port);
     thread::spawn(move || {
-        let serial = SerialPort::open(joystick_port, 115200).unwrap();
-        read_joystick_ui(gilrs_clone, serial, js_state_clone);
+        read_joystick_ui(gilrs_clone, joystick_port, js_state_clone);
     });
 
     // Spawn a thread for keyboard events.
     let kb_state_clone = Arc::clone(&keyboard_state);
-    let mut serial = SerialPort::open(port, 115200).unwrap();
+    let keyboard_port = Arc::clone(&serial_port);
     thread::spawn(move || {
-        keyboard::read_keyboard_ui(serial, kb_state_clone);
+        keyboard::read_keyboard_ui(keyboard_port, kb_state_clone);
+    });
+
+    // Spawn a thread to send acknowledge messages every 50 ms.
+    let acknowledge_port = Arc::clone(&serial_port);
+    thread::spawn(move || {
+        let acknowledge_message = Message {
+            command: ACKNOWLEDGE_MESSAGE,
+            value: 0, // You can customize the value if needed
+        };
+        let serialized = serialize_message(&acknowledge_message);
+
+        loop {
+            // Send the acknowledge message
+            let mut serial = acknowledge_port.lock().unwrap();
+            if let Err(e) = serial.write_all(&serialized) {
+                eprintln!("Failed to send acknowledge message: {:?}", e);
+            }
+
+            // Wait for 50 ms
+            thread::sleep(Duration::from_millis(50));
+        }
     });
 
     // Launch the UI.
@@ -149,11 +172,10 @@ fn main() {
 }
 
 /// Reads drone data from the serial port.
-fn read_serial_data(port: PathBuf) {
-    let mut serial = SerialPort::open(port, 115200).unwrap();
-    serial.set_read_timeout(Duration::from_secs(1)).unwrap();
+fn read_serial_data(serial_port: Arc<Mutex<SerialPort>>) {
     let mut buf = [0u8; 255];
     loop {
+        let mut serial = serial_port.lock().unwrap();
         match serial.read(&mut buf) {
             Ok(num) if num > 0 => {
                 print!("{}", String::from_utf8_lossy(&buf[..num]));

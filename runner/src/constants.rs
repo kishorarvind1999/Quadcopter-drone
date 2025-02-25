@@ -36,3 +36,5 @@ pub const FULL_CONTROL_MODE: i16 = 29;
 
 // Add a new command constant for no joystick connected
 pub const NO_JOYSTICK_CONNECTED: i16 = 30;
+
+pub const ACKNOWLEDGE_MESSAGE: i16 = 31;
