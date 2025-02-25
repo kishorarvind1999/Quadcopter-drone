@@ -1,6 +1,6 @@
 use crate::comms;
 use crate::comms::Message;
-use crate::fsm::{DroneMode, Joystick, States, NEUTRAL};
+use crate::fsm::{DroneMode, Joystick, States, ACKNOWLEDGE_MESSAGE, NEUTRAL};
 use crate::yaw_pitch_roll::YawPitchRoll;
 use alloc::fmt::format;
 use alloc::format;
@@ -21,10 +21,11 @@ pub fn control_loop() -> ! {
     let mut drone = DroneMode::new(); //start drone in safe mode
     let mut message = Message::new();
     let mut joystick = Joystick::new();
+    let mut ack = 0;
 
     for i in 0.. {
         let bat = read_battery();
-        // if bat < 3 {
+        // if bat < 11 {
         //     send_bytes("Battery voltage is too low, cannot operate drone\n".to_string().as_bytes());
         //     if drone.current_mode != States::Safe {
         //         drone.handle_panic_mode();
@@ -35,6 +36,7 @@ pub fn control_loop() -> ! {
         let now = Instant::now();
         let dt = now.duration_since(last);
         last = now;
+        ack += 1;
 
         //check for input message (joystick/keyboard) and change the state
         if let Some(m) = comms::check_for_input() {
@@ -45,8 +47,13 @@ pub fn control_loop() -> ! {
         drone.process_input(&message, &joystick); //change the state based on input
 
         if message.command > 9 {
-            message.command = 9;
+            message.command = 9; //setting keyboard inputs back to neutral after it is processed
         }
+
+        //set drone to panic mode if no acknowledge message from runner
+        if message.command == ACKNOWLEDGE_MESSAGE { ack = 0; }
+        if ack > 10 { drone.current_mode == States::Panic; }
+
         let motors = get_motors();
         let quaternion = block!(read_dmp_bytes()).unwrap();
         let ypr = YawPitchRoll::from(quaternion);

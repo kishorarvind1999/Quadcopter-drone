@@ -50,12 +50,12 @@ impl JoystickState {
 
         // Throttle: Unkown (up/down)
         if let Some(throttle) = self.axes.get(&Axis::Unknown) {
-            if *throttle > 0.5 {
-                self.current_command = Some(LIFT_DOWN);
-                return;
-            } else if *throttle < -0.5 {
+            if *throttle > -0.85 {
                 self.current_command = Some(LIFT_UP);
                 return;
+            // } else if *throttle < -0.2 {
+            //     self.current_command = Some(LIFT_UP);
+            //     return;
             }
         }
 
@@ -84,10 +84,10 @@ impl JoystickState {
         if let Some(command) = self.current_command {
             let scale = 1000.0;
             let value: i16 = match command {
-                LIFT_UP | LIFT_DOWN => self
+                LIFT_UP  => self
                     .axes
                     .get(&Axis::Unknown)
-                    .map(|&v| -(v * scale) as i16)
+                    .map(|&v| (1000 + (-v * scale) as i32) as i16)
                     .unwrap_or(0),
                 ROLL_RIGHT | ROLL_LEFT => self
                     .axes
@@ -150,8 +150,8 @@ pub fn read_joystick_ui(
     let mut last_command_time = Instant::now();
     let command_interval = Duration::from_millis(10); // Send commands every 10 ms
 
-    let mut last_acknowledge_time = Instant::now();
-    let acknowledge_interval = Duration::from_millis(150); // Send acknowledge message every 50 ms
+    // let mut last_acknowledge_time = Instant::now();
+    // let acknowledge_interval = Duration::from_millis(150); // Send acknowledge message every 50 ms
 
     loop {
         // Check joystick connection periodically

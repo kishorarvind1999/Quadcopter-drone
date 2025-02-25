@@ -44,6 +44,7 @@ pub const CALIBRATION_MODE: i16 = 27;
 pub const YAW_CONTROLLED_MODE: i16 = 28;
 pub const FULL_CONTROL_MODE: i16 = 29;
 pub const NO_JOYSTICK_CONNECTED: i16 = 30;
+pub const ACKNOWLEDGE_MESSAGE: i16 = 31;
 
 
 #[derive(Debug)]
