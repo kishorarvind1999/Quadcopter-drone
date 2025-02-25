@@ -32,9 +32,9 @@ pub fn control_loop() -> ! {
             send_bytes(format!("\nReceived command: {}\nReceived value: {}\n", m.command, m.value).as_bytes());
             message = m;
         }
-        else {
-            message.command = NEUTRAL;
-        }
+        // else {
+        //     message.command = NEUTRAL;
+        // }
         drone.process_input(&message); //change the state based on input
 
         let motors = get_motors();

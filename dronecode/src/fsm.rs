@@ -264,18 +264,18 @@ fn compute_yprl_values(message: &Message) -> YawPitchRollLift {
 fn format_uart_status(yaw: f32, pitch: f32, roll: f32, lift: f32, motors: [u16; 4]) -> [u8; 64] {
     let mut buffer = [0u8; 64];
     let mut writer = FmtBuffer::new(&mut buffer);
-    let _ = write!(
-        writer,
-        "MANUAL MODE: Y:{} P:{} R:{} L:{} MTR: {} {} {} {}\n",
-        yaw as i32,
-        pitch as i32,
-        roll as i32,
-        lift as i32,
-        motors[0],
-        motors[1],
-        motors[2],
-        motors[3],
-    );
+    // let _ = write!(
+    //     writer,
+    //     "MANUAL MODE: Y:{} P:{} R:{} L:{} MTR: {} {} {} {}\n",
+    //     yaw as i32,
+    //     pitch as i32,
+    //     roll as i32,
+    //     lift as i32,
+    //     motors[0],
+    //     motors[1],
+    //     motors[2],
+    //     motors[3],
+    // );
     buffer
 }
 
