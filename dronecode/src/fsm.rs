@@ -1,3 +1,4 @@
+
 #![no_std]
 extern crate alloc;
 
@@ -43,6 +44,7 @@ pub const CALIBRATION_MODE: i16 = 27;
 pub const YAW_CONTROLLED_MODE: i16 = 28;
 pub const FULL_CONTROL_MODE: i16 = 29;
 
+
 #[derive(Debug)]
 pub enum StateError {
     ModeError,
@@ -63,21 +65,22 @@ pub enum States {
 pub struct DroneMode {
     pub(crate) current_mode: States,
 }
+
 #[derive(Debug)]
 pub struct YawPitchRollLift {
-    pub yaw: f32,
-    pub pitch: f32,
-    pub roll: f32,
-    pub lift: f32,
+    pub yaw: i16,
+    pub pitch: i16,
+    pub roll: i16,
+    pub lift: i16,
 }
 
 impl YawPitchRollLift {
     pub fn new() -> YawPitchRollLift {
         YawPitchRollLift {
-            yaw: 0.0,
-            pitch: 0.0,
-            roll: 0.0,
-            lift: 0.0,
+            yaw: 0,
+            pitch: 0,
+            roll: 0,
+            lift: 0,
         }
     }
 }
@@ -121,7 +124,7 @@ impl DroneMode {
         }
     }
 
-    pub fn handle_manual_mode(&self, yaw: f32, pitch: f32, roll: f32, lift: f32) -> [u16; 4] {
+    pub fn handle_manual_mode(&self, yaw: i16, pitch: i16, roll: i16, lift: i16) -> [u16; 4] {
         // send_bytes(b"Entering Manual Mode\n");
 
         let (yaw_trim, pitch_trim, roll_trim, lift_trim) = keyboard_trim_input();
@@ -205,10 +208,10 @@ impl DroneMode {
     }
 }
 
-fn compute_motor_values(yaw: f32, pitch: f32, roll: f32, lift: f32) -> [u16; 4] {
+fn compute_motor_values(yaw: i16, pitch: i16, roll: i16, lift: i16) -> [u16; 4] {
     const MOTOR_MAX: u16 = 600;
     const MOTOR_MIN: u16 = 200;
-    const SCALE: f32 = 0.8;
+    const SCALE: i16 = 80;
 
     // if lift == 0.0 {
     //     return [0, 0, 0, 0];
@@ -221,33 +224,35 @@ fn compute_motor_values(yaw: f32, pitch: f32, roll: f32, lift: f32) -> [u16; 4] 
     let roll_adj = adjust_input(roll);
     let lift_adj = adjust_input(lift);
 
-    motors[0] = (MOTOR_MIN as f32
-        + (lift_adj + pitch_adj - yaw_adj) * (MOTOR_MAX - MOTOR_MIN) as f32 * SCALE)
+    motors[0] = (MOTOR_MIN as i16
+        + (lift_adj + pitch_adj - yaw_adj) * (MOTOR_MAX - MOTOR_MIN) as i16 * SCALE / 100)
         as u16;
-    motors[1] = (MOTOR_MIN as f32
-        + (lift_adj - roll_adj + yaw_adj) * (MOTOR_MAX - MOTOR_MIN) as f32 * SCALE)
+    motors[1] = (MOTOR_MIN as i16
+        + (lift_adj - roll_adj + yaw_adj) * (MOTOR_MAX - MOTOR_MIN) as i16 * SCALE / 100)
         as u16;
-    motors[2] = (MOTOR_MIN as f32
-        + (lift_adj - pitch_adj - yaw_adj) * (MOTOR_MAX - MOTOR_MIN) as f32 * SCALE)
+    motors[2] = (MOTOR_MIN as i16
+        + (lift_adj - pitch_adj - yaw_adj) * (MOTOR_MAX - MOTOR_MIN) as i16 * SCALE / 100)
         as u16;
-    motors[3] = (MOTOR_MIN as f32
-        + (lift_adj + roll_adj + yaw_adj) * (MOTOR_MAX - MOTOR_MIN) as f32 * SCALE)
+    motors[3] = (MOTOR_MIN as i16
+        + (lift_adj + roll_adj + yaw_adj) * (MOTOR_MAX - MOTOR_MIN) as i16 * SCALE / 100)
         as u16;
         // send_bytes(format!("Motor values: {} {} {} {}",motors[0],motors[1],motors[2],motors[3]).as_bytes());
     motors
 }
 
+
+
 fn compute_yprl_values(message: &Message) -> YawPitchRollLift {
     let mut yprl = YawPitchRollLift::new(); //all 0
     match message.command {
-        LIFT_UP => yprl.lift = message.value as f32,
-        LIFT_DOWN => yprl.lift = -message.value as f32,
-        ROLL_LEFT => yprl.roll = message.value as f32,
-        ROLL_RIGHT => yprl.roll = -message.value as f32,
-        PITCH_UP => yprl.pitch = message.value as f32,
-        PITCH_DOWN => yprl.pitch = -message.value as f32,
-        YAW_LEFT => yprl.yaw = message.value as f32,
-        YAW_RIGHT => yprl.yaw = -message.value as f32,
+        LIFT_UP => yprl.lift = message.value as i16,
+        LIFT_DOWN => yprl.lift = -message.value as i16,
+        ROLL_LEFT => yprl.roll = message.value as i16,
+        ROLL_RIGHT => yprl.roll = -message.value as i16,
+        PITCH_UP => yprl.pitch = message.value as i16,
+        PITCH_DOWN => yprl.pitch = -message.value as i16,
+        YAW_LEFT => yprl.yaw = message.value as i16,
+        YAW_RIGHT => yprl.yaw = -message.value as i16,
         _ => {}
     }
 
@@ -255,13 +260,15 @@ fn compute_yprl_values(message: &Message) -> YawPitchRollLift {
     //     send_bytes(format!(
     //         "Adjusted message={:?}\n",
     //         yprl.roll
-    //     ).as_bytes()); 
+    //     ).as_bytes());
     // }
 
     yprl
 }
 
-fn format_uart_status(yaw: f32, pitch: f32, roll: f32, lift: f32, motors: [u16; 4]) -> [u8; 64] {
+
+
+fn format_uart_status(yaw: i16, pitch: i16, roll: i16, lift: i16, motors: [u16; 4]) -> [u8; 64] {
     let mut buffer = [0u8; 64];
     let mut writer = FmtBuffer::new(&mut buffer);
     // let _ = write!(
@@ -308,12 +315,12 @@ impl<'a> Write for FmtBuffer<'a> {
     }
 }
 
-fn adjust_input(value: f32) -> f32 {
-    value.clamp(-1.0, 1.0)
+fn adjust_input(value: i16) -> i16 {
+    value.clamp(-1, 1)
 }
 
-fn keyboard_trim_input() -> (f32, f32, f32, f32) {
-    (0.0, 0.0, 0.0, 0.0) // todo: need to be tested
+fn keyboard_trim_input() -> (i16, i16, i16, i16) {
+    (0, 0, 0, 0) // todo: need to be tested
 }
 
 pub fn check(input: u8) -> Result<DroneMode, StateError> {
