@@ -43,6 +43,7 @@ pub const MANUAL_MODE: i16 = 26;
 pub const CALIBRATION_MODE: i16 = 27;
 pub const YAW_CONTROLLED_MODE: i16 = 28;
 pub const FULL_CONTROL_MODE: i16 = 29;
+pub const NO_JOYSTICK_CONNECTED: i16 = 30;
 
 #[derive(Debug)]
 pub enum StateError {
@@ -129,6 +130,10 @@ impl DroneMode {
                 KB_PANIC_MODE => States::Panic,
                 _ => States::Safe,
             }
+        }
+
+        if message.command == NO_JOYSTICK_CONNECTED {
+            self.current_mode = States::Panic;
         }
 
         //call the corresponding fn based on current state
