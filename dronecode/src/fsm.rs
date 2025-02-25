@@ -2,6 +2,7 @@
 extern crate alloc;
 
 use alloc::format;
+use alloc::string::ToString;
 use crate::comms::Message;
 use core::fmt::Write;
 use core::result::Result;
@@ -82,8 +83,29 @@ impl YawPitchRollLift {
     }
 }
 
+pub struct Joystick {
+    command: i16,
+}
+
+impl Joystick {
+    pub fn new() -> Joystick {
+        Joystick { command: 9 }
+    }
+
+    pub fn set_joystick_value(&mut self, message: &Message) {
+        if message.command < 10 && message.command != 8 {
+            self.command = message.command
+        }
+    }
+
+    pub fn check_joystick(&self) -> bool {
+        if self.command == NEUTRAL { false }
+        else { true }
+    }
+}
+
 impl DroneMode {
-    pub fn process_input(&mut self, message: &Message) {
+    pub fn process_input(&mut self, message: &Message, joystick: &Joystick) {
         //change current state based on input
         if self.current_mode == States::Manual {
             self.current_mode = match message.command {
@@ -93,7 +115,17 @@ impl DroneMode {
             }
         } else if self.current_mode == States::Safe {
             self.current_mode = match message.command {
-                MANUAL_MODE => States::Manual,
+                MANUAL_MODE => {
+                    let flag = joystick.check_joystick();
+                    if flag {
+                        send_bytes("Cannot switch to manual mode\n".to_string().as_bytes());
+                        States::Safe
+                    }
+                    else {
+                        send_bytes(format!("Switching to manual mode: {}\n", joystick.command).as_bytes());
+                        States::Manual
+                    }
+                },
                 KB_PANIC_MODE => States::Panic,
                 _ => States::Safe,
             }

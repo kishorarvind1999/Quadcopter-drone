@@ -1,6 +1,6 @@
 use crate::comms;
 use crate::comms::Message;
-use crate::fsm::{DroneMode, States, NEUTRAL};
+use crate::fsm::{DroneMode, Joystick, States, NEUTRAL};
 use crate::yaw_pitch_roll::YawPitchRoll;
 use alloc::fmt::format;
 use alloc::format;
@@ -20,6 +20,7 @@ pub fn control_loop() -> ! {
 
     let mut drone = DroneMode::new(); //start drone in safe mode
     let mut message = Message::new();
+    let mut joystick = Joystick::new();
 
     for i in 0.. {
         let bat = read_battery();
@@ -40,10 +41,8 @@ pub fn control_loop() -> ! {
             send_bytes(format!("\nReceived command: {}\nReceived value: {}\n", m.command, m.value).as_bytes());
             message = m;
         }
-        else {
-            message.command = NEUTRAL;
-        }
-        drone.process_input(&message); //change the state based on input
+        joystick.set_joystick_value(&message); //store joystick value for future
+        drone.process_input(&message, &joystick); //change the state based on input
 
         let motors = get_motors();
         let quaternion = block!(read_dmp_bytes()).unwrap();
@@ -67,6 +66,7 @@ pub fn control_loop() -> ! {
             send_bytes(format!("BAR {pres}\n").as_bytes());
             send_bytes(format!("State: {:?}\n", state).as_bytes());
             send_bytes("\n".as_bytes());
+
         }
 
         // wait until the timer interrupt goes off again
