@@ -132,6 +132,7 @@ impl DroneMode {
             roll + roll_trim,
             lift + lift_trim,
         );
+
         set_motors(motors);
 
         let msg = format_uart_status(yaw, pitch, roll, lift, motors);
@@ -241,13 +242,13 @@ fn compute_yprl_values(message: &Message) -> YawPitchRollLift {
     let mut yprl = YawPitchRollLift::new(); //all 0
     match message.command {
         LIFT_UP => yprl.lift = message.value as f32,
-        LIFT_DOWN => yprl.lift = -message.value as f32,
+        LIFT_DOWN => yprl.lift = message.value as f32,
         ROLL_LEFT => yprl.roll = message.value as f32,
-        ROLL_RIGHT => yprl.roll = -message.value as f32,
+        ROLL_RIGHT => yprl.roll = message.value as f32,
         PITCH_UP => yprl.pitch = message.value as f32,
-        PITCH_DOWN => yprl.pitch = -message.value as f32,
+        PITCH_DOWN => yprl.pitch = message.value as f32,
         YAW_LEFT => yprl.yaw = message.value as f32,
-        YAW_RIGHT => yprl.yaw = -message.value as f32,
+        YAW_RIGHT => yprl.yaw = message.value as f32,
         _ => {}
     }
 
