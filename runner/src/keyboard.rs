@@ -75,6 +75,7 @@ fn get_command_name(command: i16) -> &'static str {
         KB_TRIM_ROLL_PITCH_CONTROL_P_DOWN => "KB_TRIM_ROLL_PITCH_CONTROL_P_DOWN",
         KB_TRIM_ROLL_PITCH_CONTROL_D_UP => "KB_TRIM_ROLL_PITCH_CONTROL_D_UP",
         KB_TRIM_ROLL_PITCH_CONTROL_D_DOWN => "KB_TRIM_ROLL_PITCH_CONTROL_D_DOWN",
+        MANUAL_MODE => "KB_MANUAL_MODE",
         _ => "UNKNOWN",
     }
 }

@@ -44,6 +44,9 @@ pub fn control_loop() -> ! {
         joystick.set_joystick_value(&message); //store joystick value for future
         drone.process_input(&message, &joystick); //change the state based on input
 
+        if message.command > 9 {
+            message.command = 9;
+        }
         let motors = get_motors();
         let quaternion = block!(read_dmp_bytes()).unwrap();
         let ypr = YawPitchRoll::from(quaternion);
