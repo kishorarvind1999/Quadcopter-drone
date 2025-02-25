@@ -1,5 +1,7 @@
 use postcard::to_stdvec;
 use serde::{Deserialize, Serialize};
+use tudelft_serial_upload::serial2::SerialPort;
+use std::path::PathBuf;
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub(crate) struct Message {
@@ -18,4 +20,17 @@ pub(crate) fn serialize_message(message: &Message) -> Vec<u8> {
 
 fn calculate_checksum(data: &[u8]) -> u8 {
     data.iter().fold(0, |acc, &byte| acc.wrapping_add(byte))
+}
+
+pub(crate) fn send_mode_command(mode: i16) {
+    let mode_message = Message {
+        command: mode,
+        value: 0,
+    };
+
+    let serialized = serialize_message(&mode_message);
+    println!("Sending Mode Command: {:?}", serialized);
+
+    let mut serial = SerialPort::open(PathBuf::from("/dev/ttyUSB0"), 115200).unwrap();
+    serial.write_all(&serialized).unwrap();
 }

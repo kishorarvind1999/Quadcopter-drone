@@ -15,26 +15,11 @@ use tudelft_serial_upload::{upload_file_or_stop, PortSelector};
 
 mod joystick;
 mod keyboard;
-mod constants; 
+mod constants;
 
 use crate::joystick::{get_command_name, read_joystick_ui, JoystickState};
 use crate::keyboard::{read_keyboard_ui, KeyboardState};
-use crate::comms::serialize_message;
-
-
-/// Helper function to send a mode command
-fn send_mode_command(mode: i16) {
-    let mode_message = Message {
-        command: mode,
-        value: 0,
-    };
-
-    let serialized = serialize_message(&mode_message);
-    println!("Sending Mode Command: {:?}", serialized);
-
-    let mut serial = SerialPort::open(PathBuf::from("/dev/ttyUSB0"), 115200).unwrap();
-    serial.write_all(&serialized).unwrap();
-}
+use crate::comms::{serialize_message, send_mode_command};
 
 /// Our UI application
 struct MyApp {
@@ -47,36 +32,66 @@ impl eframe::App for MyApp {
         let joystick = self.joystick_state.lock().unwrap();
         let keyboard = self.keyboard_state.lock().unwrap();
 
-        egui::CentralPanel::default().show(ctx, |ui| {
-            ui.heading("Joystick State");
-            ui.label(format!("Buttons: {:?}", joystick.buttons));
-            ui.label(format!("Axes: {:?}", joystick.axes));
+        // Left panel for joystick state
+        egui::SidePanel::left("joystick_panel").show(ctx, |ui| {
+            ui.heading("🎮 Joystick State");
+            ui.separator();
+
+            ui.label("Buttons:");
+            ui.label(format!("{:?}", joystick.buttons));
+
+            ui.label("Axes:");
+            ui.label(format!("{:?}", joystick.axes));
+
+            ui.separator();
 
             let current_command_name = joystick
                 .current_command
                 .map(|cmd| get_command_name(cmd))
                 .unwrap_or("None");
-            ui.label(format!("Current Command: {}", current_command_name));
+            ui.label(format!(" Current Command: {}", current_command_name));
 
-            ui.label(format!("Last Message: {:?}", joystick.last_message));
+            ui.label(format!(" Last Message: {:?}", joystick.last_message));
+        });
 
+        // Right panel for keyboard state
+        egui::SidePanel::right("keyboard_panel").show(ctx, |ui| {
+            ui.heading("⌨️ Keyboard State");
             ui.separator();
-            ui.heading("Keyboard State");
-            ui.label(format!("Keys: {:?}", keyboard.keys));
 
-            // Add buttons for mode transitions
-            if ui.button("Switch to Manual Mode").clicked() {
-                send_mode_command(MANUAL_MODE);
-            }
-            if ui.button("Switch to Calibration Mode").clicked() {
-                send_mode_command(CALIBRATION_MODE);
-            }
-            if ui.button("Switch to Yaw-Controlled Mode").clicked() {
-                send_mode_command(YAW_CONTROLLED_MODE);
-            }
-            if ui.button("Switch to Full-Control Mode").clicked() {
-                send_mode_command(FULL_CONTROL_MODE);
-            }
+            ui.label("🔑 Pressed Keys:");
+            ui.label(format!("{:?}", keyboard.keys));
+        });
+
+        // Central panel for mode transition buttons
+        egui::CentralPanel::default().show(ctx, |ui| {
+            ui.heading("🚦 Mode Transitions");
+            ui.separator();
+
+            // Use a grid to organize buttons
+            egui::Grid::new("mode_buttons_grid")
+                .num_columns(2) // Two columns for the grid
+                .spacing([40.0, 10.0]) // Horizontal and vertical spacing
+                .show(ui, |ui| {
+                    if ui.button("🛠️ Manual Mode").clicked() {
+                        send_mode_command(MANUAL_MODE);
+                    }
+                    if ui.button("🔧 Calibration Mode").clicked() {
+                        send_mode_command(CALIBRATION_MODE);
+                    }
+                    ui.end_row(); // End the first row
+
+                    if ui.button("🌀 Yaw-Controlled Mode").clicked() {
+                        send_mode_command(YAW_CONTROLLED_MODE);
+                    }
+                    if ui.button("🚀 Full-Control Mode").clicked() {
+                        send_mode_command(FULL_CONTROL_MODE);
+                    }
+                    ui.end_row(); // End the second row
+                });
+
+            // Add some spacing at the bottom
+            ui.add_space(20.0);
         });
 
         ctx.request_repaint();
@@ -104,7 +119,7 @@ fn main() {
     let js_state_clone = Arc::clone(&joystick_state);
     let joystick_port = port.clone();
     thread::spawn(move || {
-        let mut serial = SerialPort::open(joystick_port, 115200).unwrap();
+        let serial = SerialPort::open(joystick_port, 115200).unwrap();
         read_joystick_ui(gilrs_clone, serial, js_state_clone);
     });
 
@@ -124,7 +139,10 @@ fn main() {
     eframe::run_native(
         "Joystick and Keyboard State",
         native_options,
-        Box::new(|_cc| Ok(Box::new(app))),
+        Box::new(|cc| {
+            customize_style(&cc.egui_ctx); // Apply custom style
+            Ok(Box::new(app))
+        }),
     )
     .unwrap();
 }
@@ -143,4 +161,26 @@ fn read_serial_data(port: PathBuf) {
             _ => {}
         }
     }
+}
+
+/// Customize the UI style
+fn customize_style(ctx: &egui::Context) {
+    let mut style = (*ctx.style()).clone();
+
+    // Customize fonts
+    style.text_styles.insert(
+        egui::TextStyle::Heading,
+        egui::FontId::new(24.0, egui::FontFamily::Proportional),
+    );
+    style.text_styles.insert(
+        egui::TextStyle::Body,
+        egui::FontId::new(16.0, egui::FontFamily::Proportional),
+    );
+
+    // Customize spacing
+    style.spacing.item_spacing = egui::Vec2::new(10.0, 10.0);
+    style.spacing.button_padding = egui::Vec2::new(10.0, 5.0);
+
+    // Apply the custom style
+    ctx.set_style(style);
 }
