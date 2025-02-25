@@ -109,7 +109,7 @@ impl DroneMode {
                 let yprl = compute_yprl_values(message);
                 self.handle_manual_mode(yprl.yaw, yprl.pitch, yprl.roll, yprl.lift);
                 // send_bytes(format!("Y{}P{}R{}L{}",yprl.yaw, yprl.pitch, yprl.roll, yprl.lift).as_bytes());
-                // self.handle_manual_mode(100.0,0.0,0.0,0.0,);
+                // self.handle_manual_mode(1000,0,0,0,);
 
             },
             _ => {}
@@ -209,8 +209,8 @@ impl DroneMode {
 }
 
 fn compute_motor_values(yaw: i16, pitch: i16, roll: i16, lift: i16) -> [u16; 4] {
-    const MOTOR_MAX: i16 = 600;
-    const MOTOR_MIN: i16 = 200;
+    const MOTOR_MAX: u16 = 600;
+    const MOTOR_MIN: u16 = 200;
     const SCALE: i16 = 80;
 
     // if lift == 0.0 {
@@ -234,17 +234,17 @@ fn compute_motor_values(yaw: i16, pitch: i16, roll: i16, lift: i16) -> [u16; 4] 
 // (905*(400)
 
     motors[0] = (MOTOR_MIN as i16
-        + (lift_adj + pitch_adj - yaw_adj) * (MOTOR_MAX - MOTOR_MIN) as i16 * SCALE / 100)
-        as i16;
+        + (lift_adj + pitch_adj - yaw_adj) * (MOTOR_MAX - MOTOR_MIN) as i16 * SCALE/100)
+        as u16;
     motors[1] = (MOTOR_MIN as i16
-        + (lift_adj - roll_adj + yaw_adj) * (MOTOR_MAX - MOTOR_MIN) as i16 * SCALE / 100)
-        as i16;
+        + (lift_adj - roll_adj + yaw_adj) * (MOTOR_MAX - MOTOR_MIN) as i16 * SCALE/100) 
+        as u16;
     motors[2] = (MOTOR_MIN as i16
-        + (lift_adj - pitch_adj - yaw_adj) * (MOTOR_MAX - MOTOR_MIN) as i16 * SCALE / 100)
-        as i16;
+        + (lift_adj - pitch_adj - yaw_adj) * (MOTOR_MAX - MOTOR_MIN) as i16 * SCALE/100) 
+        as u16;
     motors[3] = (MOTOR_MIN as i16
-        + (lift_adj + roll_adj + yaw_adj) * (MOTOR_MAX - MOTOR_MIN) as i16 * SCALE / 100)
-        as i16;
+        + (lift_adj + roll_adj + yaw_adj) * (MOTOR_MAX - MOTOR_MIN) as i16 * SCALE/100)
+        as u16;
 
 
       
