@@ -121,6 +121,7 @@ impl DroneMode {
     pub fn handle_manual_mode(&self, yaw: f32, pitch: f32, roll: f32, lift: f32) -> [u16; 4] {
         let motors = compute_motor_values(yaw, pitch, roll, lift);
         set_motors(motors);
+        send_bytes(format!("Setting motor values: {} {} {} {}\n", motors[0], motors[1], motors[2], motors[3]).as_bytes());
         motors
     }
 
@@ -139,7 +140,7 @@ impl DroneMode {
             //equalize and ramp down motors in ~1sec
             let motors = get_motors();
             let mut min = motors[0]; //find the motor with the least rpm
-            for i in 1..=4 {
+            for i in 1..4 {
                 if motors[i] < min {
                     min = motors[i];
                 }
@@ -148,7 +149,7 @@ impl DroneMode {
             for i in (0..min).rev() {
                 Red.toggle();
                 set_motors([i, i, i, i]);
-                assembly_delay(100_000); //~10ms delay
+                assembly_delay(10_000); //~10ms delay
                 let motors = get_motors();
                 send_bytes(format!("MTR: {} {} {} {}\n", motors[0], motors[1], motors[2], motors[3]).as_bytes());
             }

@@ -23,13 +23,13 @@ pub fn control_loop() -> ! {
 
     for i in 0.. {
         let bat = read_battery();
-        if bat < 3 {
-            send_bytes("Battery voltage is too low, cannot operate drone".to_string().as_bytes());
-            if drone.current_mode != States::Safe {
-                drone.handle_panic_mode();
-            }
-            continue
-        }
+        // if bat < 3 {
+        //     send_bytes("Battery voltage is too low, cannot operate drone\n".to_string().as_bytes());
+        //     if drone.current_mode != States::Safe {
+        //         drone.handle_panic_mode();
+        //     }
+        //     continue
+        // }
         let _ = Blue.toggle();
         let now = Instant::now();
         let dt = now.duration_since(last);
