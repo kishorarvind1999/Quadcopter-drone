@@ -1,4 +1,4 @@
-use crate::constants::{LIFT_UP, LIFT_DOWN, ROLL_RIGHT, ROLL_LEFT, PITCH_DOWN, PITCH_UP, YAW_RIGHT, YAW_LEFT, EXIT, NEUTRAL, NO_JOYSTICK_CONNECTED};
+use crate::constants::{LIFT_UP, LIFT_DOWN, ROLL_RIGHT, ROLL_LEFT, PITCH_DOWN, PITCH_UP, YAW_RIGHT, YAW_LEFT, EXIT, NEUTRAL, NO_JOYSTICK_CONNECTED, ACKNOWLEDGE_MESSAGE};
 use crate::comms::{serialize_message, Message};
 use gilrs::{Axis, Button, Event as GilrsEvent, EventType, Gilrs};
 use std::collections::HashMap;
@@ -150,6 +150,9 @@ pub fn read_joystick_ui(
     let mut last_command_time = Instant::now();
     let command_interval = Duration::from_millis(10); // Send commands every 10 ms
 
+    let mut last_acknowledge_time = Instant::now();
+    let acknowledge_interval = Duration::from_millis(150); // Send acknowledge message every 50 ms
+
     loop {
         // Check joystick connection periodically
         if last_check_time.elapsed() >= check_interval {
@@ -225,5 +228,19 @@ pub fn read_joystick_ui(
             }
             last_command_time = Instant::now();
         }
+
+        // // Send acknowledge message every 50 ms
+        // if last_acknowledge_time.elapsed() >= acknowledge_interval {
+
+        //     let acknowledge_message = Message {
+        //         command: ACKNOWLEDGE_MESSAGE,
+        //         value: 0,
+        //     };
+        //     let serialized_acknowledge = serialize_message(&acknowledge_message);
+        //     if let Err(e) = serial.write_all(&serialized_acknowledge) {
+        //         eprintln!("Failed to send acknowledge message: {:?}", e);
+        //     }
+        //     last_acknowledge_time = Instant::now();
+        // }
     }
 }
