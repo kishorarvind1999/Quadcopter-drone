@@ -37,7 +37,7 @@ impl JoystickState {
         }
 
         // Roll: LeftStickX (left/right)
-        if let Some(roll) = self.axes.get(&Axis::LeftStickX) {
+        if let Some(roll) = self.axes.get(&Axis::RightStickX) {
             if *roll > 0.5 {
                 self.current_command = Some(ROLL_RIGHT);
                 return;
@@ -59,7 +59,7 @@ impl JoystickState {
         }
 
         // Yaw: RightStickX (twist clockwise/counter-clockwise)
-        if let Some(yaw) = self.axes.get(&Axis::RightStickX) {
+        if let Some(yaw) = self.axes.get(&Axis::LeftStickX) {
             if *yaw > 0.5 {
                 self.current_command = Some(YAW_RIGHT);
                 return;
@@ -90,7 +90,7 @@ impl JoystickState {
                     .unwrap_or(0),
                 ROLL_RIGHT | ROLL_LEFT => self
                     .axes
-                    .get(&Axis::LeftStickX)
+                    .get(&Axis::RightStickX)
                     .map(|&v| (v * scale) as i16)
                     .unwrap_or(0),
                 PITCH_DOWN | PITCH_UP => self
@@ -100,7 +100,7 @@ impl JoystickState {
                     .unwrap_or(0),
                 YAW_RIGHT | YAW_LEFT => self
                     .axes
-                    .get(&Axis::RightStickX)
+                    .get(&Axis::LeftStickX)
                     .map(|&v| (v * scale) as i16)
                     .unwrap_or(0),
                 EXIT | NEUTRAL => 0,
