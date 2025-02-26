@@ -82,7 +82,7 @@ impl JoystickState {
     /// Converts the current joystick state into a Message.
     pub fn to_message(&self) -> Option<Message> {
         if let Some(command) = self.current_command {
-            let scale = 1000.0;
+            let scale = 200.0;
             let value: i16 = match command {
                 LIFT_UP  => self
                     .axes
@@ -220,7 +220,7 @@ pub fn read_joystick_ui(
                         command_name, new_message.value
                     );
                     let serialized = serialize_message(&new_message);
-                    println!("Sending bytes to drone: {:?}\n", serialized);
+                    //println!("Sending bytes to drone: {:?}\n", serialized);
                     serial.write_all(&serialized).unwrap();
                     // Update the last_message with the new one.
                     state.last_message = Some(new_message);

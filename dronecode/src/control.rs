@@ -40,7 +40,7 @@ pub fn control_loop() -> ! {
 
         //check for input message (joystick/keyboard) and change the state
         if let Some(m) = comms::check_for_input() {
-            send_bytes(format!("\nReceived command: {}\nReceived value: {}\n", m.command, m.value).as_bytes());
+            send_bytes(format!("\nReceived command: {}\tReceived value: {}\n", m.command, m.value).as_bytes());
             message = m;
         }
         joystick.set_joystick_value(&message); //store joystick value for future
@@ -63,13 +63,7 @@ pub fn control_loop() -> ! {
 
         if i % 100 == 0 {
             send_bytes(format!("DTT: {:?}ms\n", dt.as_millis()).as_bytes());
-            send_bytes(
-                format!(
-                    "MTR: {} {} {} {}\n",
-                    motors[0], motors[1], motors[2], motors[3]
-                )
-                .as_bytes(),
-            );
+            send_bytes(format!("MTR: {} {} {} {}\n", motors[0], motors[1], motors[2], motors[3]).as_bytes());
             send_bytes(format!("YPR {} {} {}\n", ypr.yaw, ypr.pitch, ypr.roll).as_bytes());
             send_bytes(format!("ACC {} {} {}\n", accel.x, accel.y, accel.z).as_bytes());
             send_bytes(format!("BAT {bat}\n").as_bytes());

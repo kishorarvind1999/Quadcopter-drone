@@ -46,7 +46,7 @@ impl KeyboardState {
         self.keys.insert(key, true);
         self.map_to_command(key).map(|command| Message {
             command,
-            value: 50, // Fixed intensity for keys.
+            value: 200, // Fixed intensity for keys.
         })
     }
 
@@ -93,7 +93,7 @@ pub fn read_keyboard_ui(mut serial: impl Write, shared_state: Arc<Mutex<Keyboard
                         command_name, message.value
                     );
                     let serialized = serialize_message(&message);
-                    println!("Sending bytes to drone: {:?}\n", serialized);
+                    //println!("Sending bytes to drone: {:?}\n", serialized);
                     serial.write_all(&serialized).unwrap();
                 }
                 kb_state.reset_key_state(key_event.code);

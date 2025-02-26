@@ -65,7 +65,8 @@ pub enum States {
 }
 
 pub struct DroneMode {
-    pub(crate) current_mode: States,
+    pub current_mode: States,
+    pub last_message: Message,
 }
 
 #[derive(Debug)]
@@ -144,8 +145,13 @@ impl DroneMode {
             States::Safe => self.handle_safe_mode(),
             States::Panic => self.handle_panic_mode(),
             States::Manual => {
-                let yprl = compute_yprl_values(message);
-                self.handle_manual_mode(yprl.yaw, yprl.pitch, yprl.roll, yprl.lift);
+                if self.last_message != *message {
+                    let yprl = compute_yprl_values(message);
+                    let motors = self.handle_manual_mode(yprl.yaw, yprl.pitch, yprl.roll, yprl.lift);
+                    send_bytes(format!("Setting motor values: {} {} {} {}\n", motors[0], motors[1], motors[2], motors[3]).as_bytes());
+                    send_bytes(format!("YPRL values: {} {} {} {}\n\n", yprl.yaw, yprl.pitch, yprl.roll, yprl.lift).as_bytes());
+                    self.last_message = message.clone();
+                }
             },
             _ => {}
         }
@@ -155,6 +161,7 @@ impl DroneMode {
         //start in safe mode
         DroneMode {
             current_mode: States::Safe,
+            last_message: Message::new(),
         }
     }
 
@@ -163,7 +170,7 @@ impl DroneMode {
         // set_motors([0,0,0,0]);
         let (yaw_trim, pitch_trim, roll_trim, lift_trim) = keyboard_trim_input();
 
-        let motors = compute_motor_values(
+        let motors = compute_motor_values_2(
             yaw + yaw_trim,
             pitch + pitch_trim,
             roll + roll_trim,
@@ -288,10 +295,6 @@ fn compute_motor_values(yaw: i16, pitch: i16, roll: i16, lift: i16) -> [u16; 4] 
         + (lift_adj + roll_adj + yaw_adj) * (MOTOR_MAX - MOTOR_MIN) as i16 * SCALE/100)
         as u16;
 
-
-
-
-        // send_bytes(format!("Y{}P{}R{}L{} Motor values: {} {} {} {}",yaw_adj, pitch_adj, roll_adj, lift_adj, motors[0],motors[1],motors[2],motors[3]).as_bytes());
     motors
 }
 
@@ -300,14 +303,14 @@ fn compute_motor_values(yaw: i16, pitch: i16, roll: i16, lift: i16) -> [u16; 4] 
 fn compute_yprl_values(message: &Message) -> YawPitchRollLift {
     let mut yprl = YawPitchRollLift::new(); //all 0
     match message.command {
-        LIFT_UP => yprl.lift = message.value as i16,
-        LIFT_DOWN => yprl.lift = message.value as i16,
-        ROLL_LEFT => yprl.roll = message.value as i16,
-        ROLL_RIGHT => yprl.roll = message.value as i16,
-        PITCH_UP => yprl.pitch = message.value as i16,
-        PITCH_DOWN => yprl.pitch = message.value as i16,
-        YAW_LEFT => yprl.yaw = message.value as i16,
-        YAW_RIGHT => yprl.yaw = message.value as i16,
+        LIFT_UP | KB_TRIM_THROTTLE_UP => yprl.lift = -message.value as i16,
+        LIFT_DOWN | KB_TRIM_THROTTLE_DOWN => yprl.lift = message.value as i16,
+        ROLL_LEFT | KB_TRIM_ROLL_LEFT => yprl.roll = -message.value as i16,
+        ROLL_RIGHT | KB_TRIM_ROLL_RIGHT => yprl.roll = message.value as i16,
+        PITCH_UP | KB_TRIM_PITCH_UP => yprl.pitch = message.value as i16,
+        PITCH_DOWN | KB_TRIM_PITCH_DOWN => yprl.pitch = -message.value as i16,
+        YAW_LEFT | KB_TRIM_YAW_LEFT => yprl.yaw = message.value as i16,
+        YAW_RIGHT | KB_TRIM_YAW_RIGHT => yprl.yaw = -message.value as i16,
         _ => {}
     }
 
@@ -320,11 +323,23 @@ fn compute_yprl_values(message: &Message) -> YawPitchRollLift {
     yprl
 }
 
+fn compute_motor_values_2(yaw: i16, pitch: i16, roll: i16, lift: i16) -> [u16; 4] {
+    const OFFSET: u16 = 200;
+    let mut motors = [0; 4];
+
+    motors[0] = (lift + pitch - yaw + OFFSET as i16) as u16;
+    motors[1] = (lift - roll + yaw + OFFSET as i16) as u16;
+    motors[2] = (lift - pitch - yaw + OFFSET as i16) as u16;
+    motors[3] = (lift + roll + yaw + OFFSET as i16) as u16;
+
+    motors
+}
+
 
 
 fn format_uart_status(yaw: i16, pitch: i16, roll: i16, lift: i16, motors: [u16; 4]) -> [u8; 64] {
     let mut buffer = [0u8; 64];
-    let mut writer = FmtBuffer::new(&mut buffer);
+    //let mut writer = FmtBuffer::new(&mut buffer);
     // let _ = write!(
     //     writer,
     //     "MANUAL MODE: Y:{} P:{} R:{} L:{} MTR: {} {} {} {}\n",
@@ -375,31 +390,4 @@ fn adjust_input(value: i16) -> i16 {
 
 fn keyboard_trim_input() -> (i16, i16, i16, i16) {
     (0, 0, 0, 0) // todo: need to be tested
-}
-
-pub fn check(input: u8) -> Result<DroneMode, StateError> {
-    match input {
-        0 => Ok(DroneMode {
-            current_mode: States::Safe,
-        }),
-        1 => Ok(DroneMode {
-            current_mode: States::Panic,
-        }),
-        2 => Ok(DroneMode {
-            current_mode: States::Manual,
-        }),
-        3 => Ok(DroneMode {
-            current_mode: States::Calibration,
-        }),
-        4 => Ok(DroneMode {
-            current_mode: States::YawControl,
-        }),
-        5 => Ok(DroneMode {
-            current_mode: States::FullControl,
-        }),
-        6 => Ok(DroneMode {
-            current_mode: States::HeightControl,
-        }),
-        _ => Err(StateError::ModeError),
-    }
 }
