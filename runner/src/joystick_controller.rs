@@ -27,10 +27,10 @@ impl JoystickState {
 
         // Throttle: LeftStickY (up/down)
         if let Some(throttle) = self.axes.get(&Axis::LeftStickY) {
-            if *throttle > 0.5 {
+            if *throttle > 0.05 {
                 self.current_command = Some(LIFT_UP);
                 return;
-            } else if *throttle < -0.5 {
+            } else if *throttle < -0.05 {
                 self.current_command = Some(LIFT_DOWN);
                 return;
             }
@@ -86,7 +86,7 @@ impl JoystickState {
                 LIFT_UP | LIFT_DOWN => self
                     .axes
                     .get(&Axis::LeftStickY)
-                    .map(|&v| (v * scale) as i16)
+                    .map(|&v| ((v+1.0) * scale/2.0) as i16)
                     .unwrap_or(0),
                 ROLL_RIGHT | ROLL_LEFT => self
                     .axes
