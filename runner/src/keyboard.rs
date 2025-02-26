@@ -88,12 +88,16 @@ pub fn read_keyboard_ui(mut serial: impl Write, shared_state: Arc<Mutex<Keyboard
                 let mut kb_state = shared_state.lock().unwrap();
                 if let Some(message) = kb_state.to_message(key_event.code) {
                     let command_name = get_command_name(message.command);
+
                     println!(
-                        "Sending Command: {}, Value: {}",
+                        "[Keyboard] Sending Command: {}, Value: {}",
                         command_name, message.value
                     );
+
                     let serialized = serialize_message(&message);
-                    println!("Sending bytes to drone: {:?}\n", serialized);
+
+                    println!("[Keyboard] Sending bytes: {:?}\n", serialized);
+
                     serial.write_all(&serialized).unwrap();
                 }
                 kb_state.reset_key_state(key_event.code);
@@ -101,3 +105,4 @@ pub fn read_keyboard_ui(mut serial: impl Write, shared_state: Arc<Mutex<Keyboard
         }
     }
 }
+

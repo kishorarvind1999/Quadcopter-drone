@@ -2,6 +2,7 @@ use postcard::to_stdvec;
 use serde::{Deserialize, Serialize};
 use tudelft_serial_upload::serial2::SerialPort;
 use std::path::PathBuf;
+use std::io::Write;
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub(crate) struct Message {
@@ -33,4 +34,19 @@ pub(crate) fn send_mode_command(mode: i16) {
 
     let mut serial = SerialPort::open(PathBuf::from("/dev/ttyUSB0"), 115200).unwrap();
     serial.write_all(&serialized).unwrap();
+}
+
+pub fn send_message(serial: &mut impl Write, message: &Message) {
+    let serialized = serialize_message(message);
+
+    println!(
+        "[Comms] Sending Message -> Command: {}, Value: {}",
+        message.command, message.value
+    );
+
+    println!("[Comms] Final Serialized Data -> {:?}\n", serialized);
+
+    if let Err(e) = serial.write_all(&serialized) {
+        eprintln!("[Comms] ERROR: Failed to send message: {:?}", e);
+    }
 }
