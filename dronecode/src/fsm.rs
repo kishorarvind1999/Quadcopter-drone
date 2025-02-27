@@ -11,6 +11,8 @@ use tudelft_quadrupel::led::Led::{Green, Red, Yellow};
 use tudelft_quadrupel::motor::{get_motors, set_motors};
 use tudelft_quadrupel::time::assembly_delay;
 use tudelft_quadrupel::uart::send_bytes;
+use tudelft_quadrupel::barometer::read_pressure;
+
 
 //Command mappings for joystick and keyboard input
 pub const LIFT_UP: i16 = 0;
@@ -67,6 +69,8 @@ pub enum States {
 pub struct DroneMode {
     pub current_mode: States,
     pub last_message: Message,
+    pub yprl_offset: YawPitchRollLift,
+    pub pressure_offset: u32,
 }
 
 #[derive(Debug)]
@@ -153,6 +157,15 @@ impl DroneMode {
                     self.last_message = message.clone();
                 }
             },
+            States::Calibration => {
+                if self.last_message != *message {
+                    let yprl = compute_yprl_values(message);
+                    self.handle_calibration_mode(yprl.yaw, yprl.pitch, yprl.roll, yprl.lift);
+                    // send_bytes(format!("Setting motor values: {} {} {} {}\n", motors[0], motors[1], motors[2], motors[3]).as_bytes());
+                    // send_bytes(format!("YPRL values: {} {} {} {}\n\n", yprl.yaw, yprl.pitch, yprl.roll, yprl.lift).as_bytes());
+                    self.last_message = message.clone();
+                }
+            },
             _ => {}
         }
     }
@@ -162,6 +175,8 @@ impl DroneMode {
         DroneMode {
             current_mode: States::Safe,
             last_message: Message::new(),
+            yprl_offset: YawPitchRollLift::new(),
+            pressure_offset: 0,
         }
     }
 
@@ -225,6 +240,31 @@ impl DroneMode {
             self.current_mode = States::Safe;
             self.handle_safe_mode();
         }
+
+
+
+    }
+
+
+
+    pub fn handle_calibration_mode(&mut self, yaw: i16, pitch: i16, roll: i16, lift: i16) {
+        send_bytes(b"Entering Calibration Mode\n");
+        let sensor_data = YawPitchRollLift { yaw, pitch, roll, lift };
+        let pressure = read_pressure();
+        self.yprl_offset = sensor_data;
+        self.pressure_offset = pressure;
+
+
+
+        // Todo: Check if we need to switch to safe mode after calibration
+        send_bytes(b"Calibration done! Switching to Safe Mode.\n");
+        self.current_mode = States::Safe;
+        self.handle_safe_mode();
+    }
+
+
+    pub fn handle_yaw_control_mode(&mut self){
+        
     }
     // Mode transitions
     pub fn set_mode(&mut self, new_mode: States) {
@@ -339,19 +379,6 @@ fn compute_motor_values_2(yaw: i16, pitch: i16, roll: i16, lift: i16) -> [u16; 4
 
 fn format_uart_status(yaw: i16, pitch: i16, roll: i16, lift: i16, motors: [u16; 4]) -> [u8; 64] {
     let mut buffer = [0u8; 64];
-    //let mut writer = FmtBuffer::new(&mut buffer);
-    // let _ = write!(
-    //     writer,
-    //     "MANUAL MODE: Y:{} P:{} R:{} L:{} MTR: {} {} {} {}\n",
-    //     yaw as i32,
-    //     pitch as i32,
-    //     roll as i32,
-    //     lift as i32,
-    //     motors[0],
-    //     motors[1],
-    //     motors[2],
-    //     motors[3],
-    // );
     buffer
 }
 
