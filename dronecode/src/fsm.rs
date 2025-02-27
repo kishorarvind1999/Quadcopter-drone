@@ -150,7 +150,14 @@ impl DroneMode {
             States::Panic => self.handle_panic_mode(),
             States::Manual => {
                 if self.last_message != *message {
-                    let yprl = compute_yprl_values(message);
+                    let mut yprl = compute_yprl_values(message);
+
+                    // Todo: check if this is needed here
+                    yprl.yaw -= self.yprl_offset.yaw;
+                    yprl.pitch -= self.yprl_offset.pitch;
+                    yprl.roll -= self.yprl_offset.roll;
+                    yprl.lift -= self.yprl_offset.lift;
+
                     let motors = self.handle_manual_mode(yprl.yaw, yprl.pitch, yprl.roll, yprl.lift);
                     send_bytes(format!("Setting motor values: {} {} {} {}\n", motors[0], motors[1], motors[2], motors[3]).as_bytes());
                     send_bytes(format!("YPRL values: {} {} {} {}\n\n", yprl.yaw, yprl.pitch, yprl.roll, yprl.lift).as_bytes());
@@ -161,8 +168,6 @@ impl DroneMode {
                 if self.last_message != *message {
                     let yprl = compute_yprl_values(message);
                     self.handle_calibration_mode(yprl.yaw, yprl.pitch, yprl.roll, yprl.lift);
-                    // send_bytes(format!("Setting motor values: {} {} {} {}\n", motors[0], motors[1], motors[2], motors[3]).as_bytes());
-                    // send_bytes(format!("YPRL values: {} {} {} {}\n\n", yprl.yaw, yprl.pitch, yprl.roll, yprl.lift).as_bytes());
                     self.last_message = message.clone();
                 }
             },
