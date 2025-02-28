@@ -58,7 +58,7 @@ pub fn control_loop() -> ! {
         }
 
         //set drone to panic mode if no acknowledge message from runner
-        if message.command == ACKNOWLEDGE_MESSAGE { ack = 0; }
+        if message.command == ACKNOWLEDGE_MESSAGE { ack = 0; send_bytes("acck received".to_string().as_bytes());}
         if ack > 10 { drone.current_mode == States::Panic; }
 
 

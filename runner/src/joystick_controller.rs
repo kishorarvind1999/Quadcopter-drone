@@ -81,7 +81,7 @@ impl JoystickState {
     /// Converts the current joystick state into a Message.
     pub fn to_message(&self) -> Option<Message> {
         if let Some(command) = self.current_command {
-            let scale = 1000.0;
+            let scale = 200.0;
             let value: i16 = match command {
                 LIFT_UP | LIFT_DOWN => self
                     .axes

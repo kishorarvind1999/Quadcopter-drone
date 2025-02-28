@@ -138,7 +138,7 @@ impl DroneMode {
                 KB_PANIC_MODE => States::Panic,
                 _ => States::Safe,
             }
-        } else if self.current_mode = States::YawControl {
+        } else if self.current_mode == States::YawControl {
             self.current_mode = match message.command {
                 EXIT | KB_PANIC_MODE => States::Panic,
                 KB_SAFE_MODE => States::Safe,
@@ -277,8 +277,7 @@ impl DroneMode {
         send_bytes(b"Entering Yaw Control Mode\n");
 
         let yprl = compute_yprl_values(message);
-        compute_motor_values(yprl.yaw, yprl.pitch, yprl.roll, yprl.lift);
-
+        //compute_motor_values(yprl.yaw, yprl.pitch, yprl.roll, yprl.lift);
         let yaw_correction = ypr.yaw - self.ypr_offset.yaw;
         let motors = compute_motor_values(yaw_correction as i16, yprl.pitch, yprl.roll, yprl.lift);
         set_motors(motors)
