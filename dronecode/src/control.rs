@@ -38,13 +38,20 @@ pub fn control_loop() -> ! {
         last = now;
         ack += 1;
 
+        let motors = get_motors();
+        let quaternion = block!(read_dmp_bytes()).unwrap();
+        let ypr = YawPitchRoll::from(quaternion);
+        let (accel, _) = read_raw().unwrap();
+        let pres = read_pressure();
+        let state = drone.current_mode;
+
         //check for input message (joystick/keyboard) and change the state
         if let Some(m) = comms::check_for_input() {
             send_bytes(format!("\nReceived command: {}\tReceived value: {}\n", m.command, m.value).as_bytes());
             message = m;
         }
         joystick.set_joystick_value(&message); //store joystick value for future
-        drone.process_input(&message, &joystick); //change the state based on input
+        drone.process_input(&message, &joystick, &ypr); //change the state based on input
 
         if message.command > 9 {
             message.command = 9; //setting keyboard inputs back to neutral after it is processed
@@ -54,12 +61,6 @@ pub fn control_loop() -> ! {
         if message.command == ACKNOWLEDGE_MESSAGE { ack = 0; }
         if ack > 10 { drone.current_mode == States::Panic; }
 
-        let motors = get_motors();
-        let quaternion = block!(read_dmp_bytes()).unwrap();
-        let ypr = YawPitchRoll::from(quaternion);
-        let (accel, _) = read_raw().unwrap();
-        let pres = read_pressure();
-        let state = drone.current_mode;
 
         if i % 100 == 0 {
             send_bytes(format!("DTT: {:?}ms\n", dt.as_millis()).as_bytes());

@@ -12,7 +12,7 @@ use tudelft_quadrupel::motor::{get_motors, set_motors};
 use tudelft_quadrupel::time::assembly_delay;
 use tudelft_quadrupel::uart::send_bytes;
 use tudelft_quadrupel::barometer::read_pressure;
-
+use crate::yaw_pitch_roll::YawPitchRoll;
 
 //Command mappings for joystick and keyboard input
 pub const LIFT_UP: i16 = 0;
@@ -69,7 +69,7 @@ pub enum States {
 pub struct DroneMode {
     pub current_mode: States,
     pub last_message: Message,
-    pub yprl_offset: YawPitchRollLift,
+    pub ypr_offset: YawPitchRoll,
     pub pressure_offset: u32,
 }
 
@@ -114,7 +114,7 @@ impl Joystick {
 }
 
 impl DroneMode {
-    pub fn process_input(&mut self, message: &Message, joystick: &Joystick) {
+    pub fn process_input(&mut self, message: &Message, joystick: &Joystick, ypr: &YawPitchRoll) {
         //change current state based on input
         if self.current_mode == States::Manual {
             self.current_mode = match message.command {
@@ -153,10 +153,10 @@ impl DroneMode {
                     let mut yprl = compute_yprl_values(message);
 
                     // Todo: check if this is needed here
-                    yprl.yaw -= self.yprl_offset.yaw;
-                    yprl.pitch -= self.yprl_offset.pitch;
-                    yprl.roll -= self.yprl_offset.roll;
-                    yprl.lift -= self.yprl_offset.lift;
+                    // yprl.yaw -= self.yprl_offset.yaw;
+                    // yprl.pitch -= self.yprl_offset.pitch;
+                    // yprl.roll -= self.yprl_offset.roll;
+                    // yprl.lift -= self.yprl_offset.lift;
 
                     let motors = self.handle_manual_mode(yprl.yaw, yprl.pitch, yprl.roll, yprl.lift);
                     send_bytes(format!("Setting motor values: {} {} {} {}\n", motors[0], motors[1], motors[2], motors[3]).as_bytes());
@@ -166,8 +166,7 @@ impl DroneMode {
             },
             States::Calibration => {
                 if self.last_message != *message {
-                    let yprl = compute_yprl_values(message);
-                    self.handle_calibration_mode(yprl.yaw, yprl.pitch, yprl.roll, yprl.lift);
+                    self.handle_calibration_mode(ypr);
                     self.last_message = message.clone();
                 }
             },
@@ -180,7 +179,7 @@ impl DroneMode {
         DroneMode {
             current_mode: States::Safe,
             last_message: Message::new(),
-            yprl_offset: YawPitchRollLift::new(),
+            ypr_offset: YawPitchRoll {yaw: 0.0, pitch: 0.0, roll: 0.0},
             pressure_offset: 0,
         }
     }
@@ -252,11 +251,10 @@ impl DroneMode {
 
 
 
-    pub fn handle_calibration_mode(&mut self, yaw: i16, pitch: i16, roll: i16, lift: i16) {
+    pub fn handle_calibration_mode(&mut self, ypr: &YawPitchRoll) {
         send_bytes(b"Entering Calibration Mode\n");
-        let sensor_data = YawPitchRollLift { yaw, pitch, roll, lift };
         let pressure = read_pressure();
-        self.yprl_offset = sensor_data;
+        self.ypr_offset = *ypr;
         self.pressure_offset = pressure;
 
 
@@ -268,9 +266,18 @@ impl DroneMode {
     }
 
 
-    pub fn handle_yaw_control_mode(&mut self){
-        
+    pub fn handle_yaw_control_mode(&mut self, message: &Message, ypr: &YawPitchRoll){
+        send_bytes(b"Entering Yaw Control Mode\n");
+
+        let yprl = compute_yprl_values(message);
+        compute_motor_values(yprl.yaw, yprl.pitch, yprl.roll, yprl.lift);
+
+        let yaw_correction = ypr.yaw - self.ypr_offset.yaw;
+        let motors = compute_motor_values(yaw_correction as i16, yprl.pitch, yprl.roll, yprl.lift);
+        set_motors(motors)
     }
+
+
     // Mode transitions
     pub fn set_mode(&mut self, new_mode: States) {
         match new_mode {
