@@ -318,7 +318,7 @@ impl DroneMode {
 fn compute_motor_values(yaw: i16, pitch: i16, roll: i16, lift: i16) -> [u16; 4] {
     const MOTOR_MAX: u16 = 600;
     const MOTOR_MIN: u16 = 200;
-    const SCALE: i16 = 80;
+    const SCALE: i16 = 100;
 
     // if lift == 0.0 {
     //     return [0, 0, 0, 0];
@@ -340,17 +340,13 @@ fn compute_motor_values(yaw: i16, pitch: i16, roll: i16, lift: i16) -> [u16; 4] 
     // send_bytes(format!("Y{}P{}R{}L{}",yaw_adj, pitch_adj, roll_adj, lift_adj).as_bytes());
 // (905*(400)
 
-    motors[0] = (MOTOR_MIN as i16
-        + (lift_adj + pitch_adj - yaw_adj) * (MOTOR_MAX - MOTOR_MIN) as i16 * SCALE/100)
+    motors[0] = ((lift_adj + pitch_adj) * 2/5 - yaw_adj * 1/10000)
         as u16;
-    motors[1] = (MOTOR_MIN as i16
-        + (lift_adj - roll_adj + yaw_adj) * (MOTOR_MAX - MOTOR_MIN) as i16 * SCALE/100)
+    motors[1] = ((lift_adj - roll_adj) * 2/5  + yaw_adj * 1/10000)
         as u16;
-    motors[2] = (MOTOR_MIN as i16
-        + (lift_adj - pitch_adj - yaw_adj) * (MOTOR_MAX - MOTOR_MIN) as i16 * SCALE/100)
+    motors[2] = ((lift_adj - pitch_adj) * 2/5 - yaw_adj * 1/10000)
         as u16;
-    motors[3] = (MOTOR_MIN as i16
-        + (lift_adj + roll_adj + yaw_adj) * (MOTOR_MAX - MOTOR_MIN) as i16 * SCALE/100)
+    motors[3] = ((lift_adj + roll_adj) * 2/5 + yaw_adj * 1/10000)
         as u16;
 
     motors
@@ -431,6 +427,10 @@ impl<'a> Write for FmtBuffer<'a> {
 
 fn adjust_input(value: i16) -> i16 {
     value.clamp(-1000, 1000)
+}
+
+fn adjust_throttle(value: i16) -> i16 {
+    value.clamp(0, 2000)
 }
 
 fn keyboard_trim_input() -> (i16, i16, i16, i16) {

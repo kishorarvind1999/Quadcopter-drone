@@ -27,17 +27,17 @@ impl JoystickState {
 
         // Throttle: LeftStickY (up/down)
         if let Some(throttle) = self.axes.get(&Axis::LeftStickY) {
-            if *throttle > 0.5 {
+            if *throttle > 0.05 {
                 self.current_command = Some(LIFT_UP);
                 return;
-            } else if *throttle < -0.5 {
+            } else if *throttle < -0.05 {
                 self.current_command = Some(LIFT_DOWN);
                 return;
             }
         }
 
         // Roll: LeftStickX (left/right)
-        if let Some(roll) = self.axes.get(&Axis::LeftStickX) {
+        if let Some(roll) = self.axes.get(&Axis::RightStickX) {
             if *roll > 0.5 {
                 self.current_command = Some(ROLL_RIGHT);
                 return;
@@ -59,7 +59,7 @@ impl JoystickState {
         }
 
         // Yaw: RightStickX (twist clockwise/counter-clockwise)
-        if let Some(yaw) = self.axes.get(&Axis::RightStickX) {
+        if let Some(yaw) = self.axes.get(&Axis::LeftStickX) {
             if *yaw > 0.5 {
                 self.current_command = Some(YAW_RIGHT);
                 return;
@@ -86,11 +86,11 @@ impl JoystickState {
                 LIFT_UP | LIFT_DOWN => self
                     .axes
                     .get(&Axis::LeftStickY)
-                    .map(|&v| (v * scale) as i16)
+                    .map(|&v| ((v+1.0) * scale/2.0) as i16)
                     .unwrap_or(0),
                 ROLL_RIGHT | ROLL_LEFT => self
                     .axes
-                    .get(&Axis::LeftStickX)
+                    .get(&Axis::RightStickX)
                     .map(|&v| (v * scale) as i16)
                     .unwrap_or(0),
                 PITCH_DOWN | PITCH_UP => self
@@ -100,7 +100,7 @@ impl JoystickState {
                     .unwrap_or(0),
                 YAW_RIGHT | YAW_LEFT => self
                     .axes
-                    .get(&Axis::RightStickX)
+                    .get(&Axis::LeftStickX)
                     .map(|&v| (v * scale) as i16)
                     .unwrap_or(0),
                 EXIT | NEUTRAL => 0,
@@ -138,11 +138,9 @@ pub fn read_joystick_ui(
     shared_state: Arc<Mutex<JoystickState>>,
 ) {
     loop {
-        // Lock the gilrs context for event polling.
         let mut gilrs = gilrs.lock().unwrap();
         while let Some(GilrsEvent { event, .. }) = gilrs.next_event() {
             {
-                // Update the shared joystick state.
                 let mut state = shared_state.lock().unwrap();
                 match event {
                     EventType::ButtonPressed(button, _) => {
@@ -158,25 +156,27 @@ pub fn read_joystick_ui(
                 }
                 state.map_to_command();
 
-                // Generate a new message from the updated state.
                 if let Some(new_message) = state.to_message() {
-                    // Compare with the last sent message.
                     if state.last_message.as_ref() != Some(&new_message) {
                         let command_name = get_command_name(new_message.command);
+
+
                         println!(
-                            "Sending Command: {}, Value: {}",
+                            "[Joystick] Sending Command: {}, Value: {}",
                             command_name, new_message.value
                         );
+
                         let serialized = serialize_message(&new_message);
-                        println!("Sending bytes to drone: {:?}\n", serialized);
+
+
+                        println!("[Joystick] Sending bytes: {:?}\n", serialized);
+
                         serial.write_all(&serialized).unwrap();
-                        // Update the last_message with the new one.
                         state.last_message = Some(new_message);
                     }
                 }
             }
         }
-        // Release gilrs lock before next iteration.
         drop(gilrs);
     }
 }
