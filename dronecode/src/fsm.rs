@@ -138,6 +138,12 @@ impl DroneMode {
                 KB_PANIC_MODE => States::Panic,
                 _ => States::Safe,
             }
+        } else if self.current_mode = States::YawControl {
+            self.current_mode = match message.command {
+                EXIT | KB_PANIC_MODE => States::Panic,
+                KB_SAFE_MODE => States::Safe,
+                _ => States::YawControl,
+            }
         }
 
         if message.command == NO_JOYSTICK_CONNECTED {
@@ -170,6 +176,7 @@ impl DroneMode {
                     self.last_message = message.clone();
                 }
             },
+            States::YawControl => self.handle_yaw_control_mode(&message, &ypr),
             _ => {}
         }
     }
