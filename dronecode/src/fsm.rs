@@ -16,7 +16,7 @@ use crate::yaw_pitch_roll::YawPitchRoll;
 
 //Command mappings for joystick and keyboard input
 pub const LIFT_UP: i16 = 0;
-pub const LIFT_DOWN: i16 = 1;
+// pub const LIFT_DOWN: i16 = 1;
 pub const ROLL_RIGHT: i16 = 2;
 pub const ROLL_LEFT: i16 = 3;
 pub const PITCH_DOWN: i16 = 4;
@@ -358,7 +358,7 @@ fn compute_yprl_values(message: &Message) -> YawPitchRollLift {
     let mut yprl = YawPitchRollLift::new(); //all 0
     match message.command {
         LIFT_UP | KB_TRIM_THROTTLE_UP => yprl.lift = -message.value as i16,
-        LIFT_DOWN | KB_TRIM_THROTTLE_DOWN => yprl.lift = message.value as i16,
+        KB_TRIM_THROTTLE_DOWN => yprl.lift = message.value as i16,
         ROLL_LEFT | KB_TRIM_ROLL_LEFT => yprl.roll = -message.value as i16,
         ROLL_RIGHT | KB_TRIM_ROLL_RIGHT => yprl.roll = message.value as i16,
         PITCH_UP | KB_TRIM_PITCH_UP => yprl.pitch = message.value as i16,

@@ -1,4 +1,4 @@
-use crate::constants::{LIFT_UP, LIFT_DOWN, ROLL_RIGHT, ROLL_LEFT, PITCH_DOWN, PITCH_UP, YAW_RIGHT, YAW_LEFT, EXIT, NEUTRAL};
+use crate::constants::{LIFT_UP, ROLL_RIGHT, ROLL_LEFT, PITCH_UP, PITCH_DOWN, YAW_RIGHT, YAW_LEFT, EXIT, NEUTRAL};
 use crate::comms::{serialize_message, Message};
 use gilrs::{Axis, Button, Event as GilrsEvent, EventType, Gilrs};
 use std::collections::HashMap;
@@ -27,11 +27,8 @@ impl JoystickState {
 
         // Throttle: LeftStickY (up/down)
         if let Some(throttle) = self.axes.get(&Axis::LeftStickY) {
-            if *throttle > 0.05 {
+            if *throttle > 0.2 {
                 self.current_command = Some(LIFT_UP);
-                return;
-            } else if *throttle < -0.05 {
-                self.current_command = Some(LIFT_DOWN);
                 return;
             }
         }
@@ -50,10 +47,10 @@ impl JoystickState {
         // Pitch: RightStickY (forward/backward)
         if let Some(pitch) = self.axes.get(&Axis::RightStickY) {
             if *pitch > 0.5 {
-                self.current_command = Some(PITCH_DOWN);
+                self.current_command = Some(PITCH_UP);
                 return;
             } else if *pitch < -0.5 {
-                self.current_command = Some(PITCH_UP);
+                self.current_command = Some(PITCH_DOWN);
                 return;
             }
         }
@@ -81,12 +78,12 @@ impl JoystickState {
     /// Converts the current joystick state into a Message.
     pub fn to_message(&self) -> Option<Message> {
         if let Some(command) = self.current_command {
-            let scale = 200.0;
+            let scale = 400.0;
             let value: i16 = match command {
-                LIFT_UP | LIFT_DOWN => self
+                LIFT_UP => self
                     .axes
                     .get(&Axis::LeftStickY)
-                    .map(|&v| ((v+1.0) * scale/2.0) as i16)
+                    .map(|&v| ((v) * scale) as i16)
                     .unwrap_or(0),
                 ROLL_RIGHT | ROLL_LEFT => self
                     .axes
@@ -117,7 +114,6 @@ impl JoystickState {
 pub(crate) fn get_command_name(command: i16) -> &'static str {
     match command {
         LIFT_UP => "LIFT_UP",
-        LIFT_DOWN => "LIFT_DOWN",
         ROLL_RIGHT => "ROLL_RIGHT",
         ROLL_LEFT => "ROLL_LEFT",
         PITCH_DOWN => "PITCH_DOWN",
