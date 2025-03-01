@@ -13,6 +13,7 @@ use tudelft_quadrupel::motor::get_motors;
 use tudelft_quadrupel::mpu::{read_dmp_bytes, read_raw};
 use tudelft_quadrupel::time::{set_tick_frequency, wait_for_next_tick, Instant};
 use tudelft_quadrupel::uart::send_bytes;
+use crate::pid::PID;
 
 pub fn control_loop() -> ! {
     set_tick_frequency(100);
@@ -21,6 +22,7 @@ pub fn control_loop() -> ! {
     let mut drone = DroneMode::new(); //start drone in safe mode
     let mut message = Message::new();
     let mut joystick = Joystick::new();
+    let mut pid = PID::new(1.0, 0.0, 0.0);
     let mut ack = 0;
 
     for i in 0.. {
@@ -51,7 +53,7 @@ pub fn control_loop() -> ! {
             message = m;
         }
         joystick.set_joystick_value(&message); //store joystick value for future
-        drone.process_input(&message, &joystick, &ypr); //change the state based on input
+        drone.process_input(&message, &joystick, &ypr, &mut pid); //change the state based on input
 
         if message.command > 9 {
             message.command = 9; //setting keyboard inputs back to neutral after it is processed
@@ -69,6 +71,7 @@ pub fn control_loop() -> ! {
             send_bytes(format!("ACC {} {} {}\n", accel.x, accel.y, accel.z).as_bytes());
             send_bytes(format!("BAT {bat}\n").as_bytes());
             send_bytes(format!("BAR {pres}\n").as_bytes());
+            send_bytes(format!("Yaw error: {}\n",drone.ypr_offset.yaw - ypr.yaw).as_bytes());
             send_bytes(format!("State: {:?}\n", state).as_bytes());
             send_bytes("\n".as_bytes());
 

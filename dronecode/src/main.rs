@@ -22,6 +22,8 @@ mod comms;
 mod control;
 mod fsm;
 mod yaw_pitch_roll;
+mod pid;
+
 /// The heap size of your drone code in bytes.
 /// Note: there are 8192 bytes of RAM available.
 const HEAP_SIZE: usize = 4096;

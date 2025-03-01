@@ -12,6 +12,7 @@ use tudelft_quadrupel::motor::{get_motors, set_motors};
 use tudelft_quadrupel::time::assembly_delay;
 use tudelft_quadrupel::uart::send_bytes;
 use tudelft_quadrupel::barometer::read_pressure;
+use crate::pid::PID;
 use crate::yaw_pitch_roll::YawPitchRoll;
 
 //Command mappings for joystick and keyboard input
@@ -114,20 +115,32 @@ impl Joystick {
 }
 
 impl DroneMode {
-    pub fn process_input(&mut self, message: &Message, joystick: &Joystick, ypr: &YawPitchRoll) {
-        //change current state based on input
+    pub fn new() -> Self {
+        //start in safe mode
+        DroneMode {
+            current_mode: States::Safe,
+            last_message: Message::new(),
+            ypr_offset: YawPitchRoll {yaw: 0.0, pitch: 0.0, roll: 0.0},
+            pressure_offset: 0,
+        }
+    }
+
+    ///change current state based on input
+    pub fn process_input(&mut self, message: &Message, joystick: &Joystick, ypr: &YawPitchRoll, pid: &mut PID) {
         if self.current_mode == States::Manual {
             self.current_mode = match message.command {
                 EXIT | KB_PANIC_MODE => States::Panic,
                 KB_SAFE_MODE => States::Safe,
+                CALIBRATION_MODE => States::Calibration,
+                YAW_CONTROLLED_MODE => States::YawControl,
                 _ => States::Manual,
             }
         } else if self.current_mode == States::Safe {
             self.current_mode = match message.command {
                 MANUAL_MODE => {
-                    let flag = joystick.check_joystick();
+                    let flag = joystick.check_joystick(); //checks if joystick is in neutral
                     if flag {
-                        send_bytes("Cannot switch to manual mode\n".to_string().as_bytes());
+                        send_bytes("Cannot switch to manual mode as joystick is not in neutral\n".to_string().as_bytes());
                         States::Safe
                     }
                     else {
@@ -136,12 +149,25 @@ impl DroneMode {
                     }
                 },
                 KB_PANIC_MODE => States::Panic,
+                CALIBRATION_MODE => States::Calibration,
+                YAW_CONTROLLED_MODE => {
+                    let flag = joystick.check_joystick(); //checks if joystick is in neutral
+                    if flag {
+                        send_bytes("Cannot switch to yaw control mode as joystick is not in neutral\n".to_string().as_bytes());
+                        States::Safe
+                    }
+                    else {
+                        send_bytes(format!("Switching to yaw control mode: {}\n", joystick.command).as_bytes());
+                        States::YawControl
+                    }
+                }
                 _ => States::Safe,
             }
         } else if self.current_mode == States::YawControl {
             self.current_mode = match message.command {
                 EXIT | KB_PANIC_MODE => States::Panic,
                 KB_SAFE_MODE => States::Safe,
+                MANUAL_MODE => States::Manual,
                 _ => States::YawControl,
             }
         }
@@ -150,7 +176,12 @@ impl DroneMode {
             self.current_mode = States::Panic;
         }
 
-        //call the corresponding fn based on current state
+        self.process_state(message, ypr, pid);
+
+    }
+
+    ///call the corresponding fn based on current state
+    pub fn process_state(&mut self, message: &Message, ypr: &YawPitchRoll, pid: &mut PID){
         match self.current_mode {
             States::Safe => self.handle_safe_mode(),
             States::Panic => self.handle_panic_mode(),
@@ -165,29 +196,14 @@ impl DroneMode {
                     // yprl.lift -= self.yprl_offset.lift;
 
                     let motors = self.handle_manual_mode(yprl.yaw, yprl.pitch, yprl.roll, yprl.lift);
-                    send_bytes(format!("Setting motor values: {} {} {} {}\n", motors[0], motors[1], motors[2], motors[3]).as_bytes());
                     send_bytes(format!("YPRL values: {} {} {} {}\n\n", yprl.yaw, yprl.pitch, yprl.roll, yprl.lift).as_bytes());
+                    send_bytes(format!("Setting motor values: {} {} {} {}\n", motors[0], motors[1], motors[2], motors[3]).as_bytes());
                     self.last_message = message.clone();
                 }
             },
-            States::Calibration => {
-                if self.last_message != *message {
-                    self.handle_calibration_mode(ypr);
-                    self.last_message = message.clone();
-                }
-            },
-            States::YawControl => self.handle_yaw_control_mode(&message, &ypr),
+            States::Calibration => self.handle_calibration_mode(ypr),
+            States::YawControl => self.handle_yaw_control_mode(&message, &ypr, pid),
             _ => {}
-        }
-    }
-
-    pub fn new() -> Self {
-        //start in safe mode
-        DroneMode {
-            current_mode: States::Safe,
-            last_message: Message::new(),
-            ypr_offset: YawPitchRoll {yaw: 0.0, pitch: 0.0, roll: 0.0},
-            pressure_offset: 0,
         }
     }
 
@@ -251,12 +267,7 @@ impl DroneMode {
             self.current_mode = States::Safe;
             self.handle_safe_mode();
         }
-
-
-
     }
-
-
 
     pub fn handle_calibration_mode(&mut self, ypr: &YawPitchRoll) {
         send_bytes(b"Entering Calibration Mode\n");
@@ -264,7 +275,7 @@ impl DroneMode {
         self.ypr_offset = *ypr;
         self.pressure_offset = pressure;
 
-
+        send_bytes(format!("Setpoints saved - YPRL: {} {} {} {}\n", self.ypr_offset.yaw, self.ypr_offset.pitch, self.ypr_offset.roll, self.pressure_offset).as_bytes());
 
         // Todo: Check if we need to switch to safe mode after calibration
         send_bytes(b"Calibration done! Switching to Safe Mode.\n");
@@ -273,13 +284,19 @@ impl DroneMode {
     }
 
 
-    pub fn handle_yaw_control_mode(&mut self, message: &Message, ypr: &YawPitchRoll){
-        send_bytes(b"Entering Yaw Control Mode\n");
-
+    pub fn handle_yaw_control_mode(&mut self, message: &Message, ypr: &YawPitchRoll, pid: &mut PID){
+        //calculate motor values from joystick input - same as manual mode
         let yprl = compute_yprl_values(message);
-        //compute_motor_values(yprl.yaw, yprl.pitch, yprl.roll, yprl.lift);
-        let yaw_correction = ypr.yaw - self.ypr_offset.yaw;
-        let motors = compute_motor_values(yaw_correction as i16, yprl.pitch, yprl.roll, yprl.lift);
+        let mut motors = compute_motor_values(yprl.yaw, yprl.pitch, yprl.roll, yprl.lift);
+
+        //get the correction value from PID controller and add that to the motor values
+        let yaw_correction = pid.pid_correction(self.ypr_offset.yaw, ypr.yaw);
+        motors[0] += yaw_correction;
+        motors[1] -= yaw_correction;
+        motors[2] += yaw_correction;
+        motors[3] -= yaw_correction;
+        send_bytes(format!("Yaw correction: {}\n", yaw_correction).as_bytes());
+
         set_motors(motors)
     }
 
