@@ -1,4 +1,4 @@
-use crate::constants::{LIFT_UP, ROLL_RIGHT, ROLL_LEFT, PITCH_UP, PITCH_DOWN, YAW_RIGHT, YAW_LEFT, EXIT, NEUTRAL};
+use crate::constants::{LIFT_UP, ROLL_RIGHT, ROLL_LEFT, PITCH_UP, PITCH_DOWN, YAW_RIGHT, YAW_LEFT, EXIT, NEUTRAL, ACKNOWLEDGE_MESSAGE};
 use crate::comms::{serialize_message, Message};
 use gilrs::{Axis, Button, Event as GilrsEvent, EventType, Gilrs};
 use std::collections::HashMap;
@@ -128,13 +128,20 @@ pub(crate) fn get_command_name(command: i16) -> &'static str {
 
 /// Reads joystick events, converts state to a Message, serializes it,
 /// and sends it over the provided serial connection.
+use std::time::{Duration, Instant};
+
 pub fn read_joystick_ui(
     gilrs: Arc<Mutex<Gilrs>>,
     mut serial: impl Write,
     shared_state: Arc<Mutex<JoystickState>>,
 ) {
+    let mut last_ack_time = Instant::now(); // Timer for acknowledgment messages
+    let ack_interval = Duration::from_millis(500); // Send acknowledgment every 100 ms
+
     loop {
         let mut gilrs = gilrs.lock().unwrap();
+
+        // Process joystick events
         while let Some(GilrsEvent { event, .. }) = gilrs.next_event() {
             {
                 let mut state = shared_state.lock().unwrap();
@@ -156,14 +163,12 @@ pub fn read_joystick_ui(
                     if state.last_message.as_ref() != Some(&new_message) {
                         let command_name = get_command_name(new_message.command);
 
-
                         println!(
                             "[Joystick] Sending Command: {}, Value: {}",
                             command_name, new_message.value
                         );
 
                         let serialized = serialize_message(&new_message);
-
 
                         println!("[Joystick] Sending bytes: {:?}\n", serialized);
 
@@ -173,6 +178,28 @@ pub fn read_joystick_ui(
                 }
             }
         }
+
+        // Release the gilrs lock to avoid blocking other threads
         drop(gilrs);
+
+        // Send acknowledgment message every 100 ms
+        if last_ack_time.elapsed() >= ack_interval {
+            let acknowledge_message = Message {
+                command: ACKNOWLEDGE_MESSAGE, // Use the acknowledgment command constant
+                value: 0,
+            };
+
+            let serialized = serialize_message(&acknowledge_message);
+            println!("[Joystick] Sending Acknowledgment: {:?}", serialized);
+
+            if let Err(e) = serial.write_all(&serialized) {
+                eprintln!("[Joystick] Failed to send acknowledgment: {:?}", e);
+            }
+
+            last_ack_time = Instant::now(); // Reset the timer
+        }
+
+        // Add a small delay to prevent busy-waiting
+        std::thread::sleep(Duration::from_millis(1));
     }
 }

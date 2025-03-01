@@ -126,7 +126,7 @@ impl eframe::App for MyApp {
             }
             if let Some(bat) = &serial_data.bat {
                 ui.label("🔋 Battery Level:");
-                ui.label(format!("{}%", bat));
+                ui.label(format!("{}", bat));
             }
             if let Some(bar) = &serial_data.bar {
                 ui.label("🌡️ Barometer:");
@@ -196,7 +196,7 @@ fn main() {
       let app = MyApp {
         joystick_state,
         keyboard_state,
-        serial_data, // Pass serial data to the UI
+        serial_data,
     };
     let native_options = eframe::NativeOptions::default();
     eframe::run_native(
