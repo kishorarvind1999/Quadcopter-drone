@@ -290,7 +290,7 @@ impl DroneMode {
         let mut motors = compute_motor_values(yprl.yaw, yprl.pitch, yprl.roll, yprl.lift);
 
         //get the correction value from PID controller and add that to the motor values
-        let yaw_correction = pid.pid_correction(self.ypr_offset.yaw, ypr.yaw);
+        let yaw_correction = pid.pid_correction(self.ypr_offset.yaw as i16, ypr.yaw as i16);
         motors[0] += yaw_correction;
         motors[1] -= yaw_correction;
         motors[2] += yaw_correction;
