@@ -1,4 +1,4 @@
-use crate::constants::{LIFT_UP, ROLL_RIGHT, ROLL_LEFT, PITCH_UP, PITCH_DOWN, YAW_RIGHT, YAW_LEFT, EXIT, NEUTRAL, ACKNOWLEDGE_MESSAGE};
+use crate::constants::{LIFT_UP, ROLL_RIGHT, ROLL_LEFT, PITCH_UP, PITCH_DOWN, YAW_RIGHT, YAW_LEFT, EXIT, NEUTRAL, ACKNOWLEDGE_MESSAGE, NO_JOYSTICK_CONNECTED};
 use crate::comms::{serialize_message, Message};
 use gilrs::{Axis, Button, Event as GilrsEvent, EventType, Gilrs};
 use std::collections::HashMap;
@@ -130,20 +130,65 @@ pub(crate) fn get_command_name(command: i16) -> &'static str {
 /// and sends it over the provided serial connection.
 use std::time::{Duration, Instant};
 
+
+/// Checks if any joystick is connected.
+fn is_joystick_connected(gilrs: &Mutex<Gilrs>) -> bool {
+    gilrs.lock().unwrap().gamepads().next().is_some()
+}
+
+/// Reads joystick events, converts state to a Message, serializes it,
+/// and sends it over the provided serial connection.
 pub fn read_joystick_ui(
     gilrs: Arc<Mutex<Gilrs>>,
     mut serial: impl Write,
     shared_state: Arc<Mutex<JoystickState>>,
 ) {
-    let mut last_ack_time = Instant::now(); // Timer for acknowledgment messages
-    let ack_interval = Duration::from_millis(500); // Send acknowledgment every 100 ms
+    let mut last_check_time = Instant::now();
+    let check_interval = Duration::from_secs(1); // Check joystick connection every second
+
+    let mut joystick_was_connected = true; // Track if the joystick was previously connected
+    let mut last_command_time = Instant::now();
+    let command_interval = Duration::from_millis(10); // Send commands every 10 ms
+
+    // let mut last_acknowledge_time = Instant::now();
+    // let acknowledge_interval = Duration::from_millis(700); // Send acknowledge message every 700 ms
 
     loop {
-        let mut gilrs = gilrs.lock().unwrap();
+        // Check joystick connection periodically
+        if last_check_time.elapsed() >= check_interval {
+            let is_joystick_connected = is_joystick_connected(&gilrs);
 
-        // Process joystick events
+            if !is_joystick_connected && joystick_was_connected {
+                // Joystick was disconnected
+                let no_joystick_message = Message {
+                    command: NO_JOYSTICK_CONNECTED,
+                    value: 0,
+                };
+                let serialized = serialize_message(&no_joystick_message);
+                println!("No Joystick Connected: {:?}", serialized);
+                serial.write_all(&serialized).unwrap();
+
+                // Reset the joystick state
+                let mut state = shared_state.lock().unwrap();
+                state.buttons.clear();
+                state.axes.clear();
+                state.current_command = None;
+                state.last_message = None;
+
+                joystick_was_connected = false; // Update connection state
+            } else if is_joystick_connected && !joystick_was_connected {
+                // Joystick was reconnected
+                joystick_was_connected = true; // Update connection state
+            }
+
+            last_check_time = Instant::now();
+        }
+
+        // Lock the gilrs context for event polling.
+        let mut gilrs = gilrs.lock().unwrap();
         while let Some(GilrsEvent { event, .. }) = gilrs.next_event() {
             {
+                // Update the shared joystick state.
                 let mut state = shared_state.lock().unwrap();
                 match event {
                     EventType::ButtonPressed(button, _) => {
@@ -158,48 +203,43 @@ pub fn read_joystick_ui(
                     _ => {}
                 }
                 state.map_to_command();
-
-                if let Some(new_message) = state.to_message() {
-                    if state.last_message.as_ref() != Some(&new_message) {
-                        let command_name = get_command_name(new_message.command);
-
-                        println!(
-                            "[Joystick] Sending Command: {}, Value: {}",
-                            command_name, new_message.value
-                        );
-
-                        let serialized = serialize_message(&new_message);
-
-                        println!("[Joystick] Sending bytes: {:?}\n", serialized);
-
-                        serial.write_all(&serialized).unwrap();
-                        state.last_message = Some(new_message);
-                    }
-                }
             }
         }
-
-        // Release the gilrs lock to avoid blocking other threads
+        // Release gilrs lock before next iteration.
         drop(gilrs);
 
-        // Send acknowledgment message every 100 ms
-        if last_ack_time.elapsed() >= ack_interval {
-            let acknowledge_message = Message {
-                command: ACKNOWLEDGE_MESSAGE, // Use the acknowledgment command constant
-                value: 0,
-            };
-
-            let serialized = serialize_message(&acknowledge_message);
-            println!("[Joystick] Sending Acknowledgment: {:?}", serialized);
-
-            if let Err(e) = serial.write_all(&serialized) {
-                eprintln!("[Joystick] Failed to send acknowledgment: {:?}", e);
+        // Send joystick commands every 10 ms
+        if joystick_was_connected && last_command_time.elapsed() >= command_interval {
+            let mut state = shared_state.lock().unwrap();
+            if let Some(new_message) = state.to_message() {
+                // Compare with the last sent message.
+                if state.last_message.as_ref() != Some(&new_message) {
+                    let command_name = get_command_name(new_message.command);
+                    println!(
+                        "Sending Command: {}, Value: {}",
+                        command_name, new_message.value
+                    );
+                    let serialized = serialize_message(&new_message);
+                    //println!("Sending bytes to drone: {:?}\n", serialized);
+                    serial.write_all(&serialized).unwrap();
+                    // Update the last_message with the new one.
+                    state.last_message = Some(new_message);
+                }
             }
-
-            last_ack_time = Instant::now(); // Reset the timer
+            last_command_time = Instant::now();
         }
 
-        // Add a small delay to prevent busy-waiting
-        std::thread::sleep(Duration::from_millis(1));
+        // // Send acknowledge message every 700 ms
+        // if last_acknowledge_time.elapsed() >= acknowledge_interval {
+        //     let acknowledge_message = Message {
+        //         command: ACKNOWLEDGE_MESSAGE,
+        //         value: 0,
+        //     };
+        //     let serialized_acknowledge = serialize_message(&acknowledge_message);
+        //     if let Err(e) = serial.write_all(&serialized_acknowledge) {
+        //         eprintln!("Failed to send acknowledge message: {:?}", e);
+        //     }
+        //     last_acknowledge_time = Instant::now();
+        // }
     }
 }

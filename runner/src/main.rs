@@ -152,7 +152,7 @@ fn main() {
     // Create shared state for joystick, keyboard, and serial data.
     let joystick_state = Arc::new(Mutex::new(joystick_controller::JoystickState::default()));
     let keyboard_state = Arc::new(Mutex::new(keyboard::KeyboardState::default()));
-    let serial_data = Arc::new(Mutex::new(SerialData::default())); // New shared state for serial data
+    let serial_data = Arc::new(Mutex::new(SerialData::default()));
 
     // Spawn a thread to read serial data.
     let serial_port = port.clone();
@@ -177,20 +177,6 @@ fn main() {
         let serial = SerialPort::open(keyboard_port, 115200).unwrap();
         keyboard::read_keyboard_ui(serial, kb_state_clone);
     });
-
-    // let ack_port = port.clone();
-    // // // Spawn a thread to send acknowledge messages every 50 ms.
-    // thread::spawn(move || {
-    //     let serial = SerialPort::open(ack_port, 115200).unwrap();
-    //     let acknowledge_message = Message {
-    //         command: ACKNOWLEDGE_MESSAGE,
-    //         value: 0,
-    //     };
-    //     let serialized = serialize_message(&acknowledge_message);
-    //     serial.write_all(&serialized).unwrap();
-
-    //     thread::sleep(Duration::from_millis(50));
-    // });
 
     // Launch the UI.
       let app = MyApp {
