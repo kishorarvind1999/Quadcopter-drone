@@ -25,20 +25,12 @@ impl JoystickState {
             return;
         }
 
-        // Throttle: LeftStickY (up/down)
-        if let Some(throttle) = self.axes.get(&Axis::LeftStickY) {
-            if *throttle > 0.2 {
-                self.current_command = Some(LIFT_UP);
-                return;
-            }
-        }
-
         // Roll: LeftStickX (left/right)
         if let Some(roll) = self.axes.get(&Axis::RightStickX) {
-            if *roll > 0.5 {
+            if *roll > 0.4 {
                 self.current_command = Some(ROLL_RIGHT);
                 return;
-            } else if *roll < -0.5 {
+            } else if *roll < -0.4 {
                 self.current_command = Some(ROLL_LEFT);
                 return;
             }
@@ -46,10 +38,10 @@ impl JoystickState {
 
         // Pitch: RightStickY (forward/backward)
         if let Some(pitch) = self.axes.get(&Axis::RightStickY) {
-            if *pitch > 0.5 {
+            if *pitch > 0.4 {
                 self.current_command = Some(PITCH_UP);
                 return;
-            } else if *pitch < -0.5 {
+            } else if *pitch < -0.4 {
                 self.current_command = Some(PITCH_DOWN);
                 return;
             }
@@ -57,11 +49,19 @@ impl JoystickState {
 
         // Yaw: RightStickX (twist clockwise/counter-clockwise)
         if let Some(yaw) = self.axes.get(&Axis::LeftStickX) {
-            if *yaw > 0.5 {
+            if *yaw > 0.4 {
                 self.current_command = Some(YAW_RIGHT);
                 return;
-            } else if *yaw < -0.5 {
+            } else if *yaw < -0.4 {
                 self.current_command = Some(YAW_LEFT);
+                return;
+            }
+        }
+
+        // Throttle: LeftStickY (up/down)
+        if let Some(throttle) = self.axes.get(&Axis::LeftStickY) {
+            if *throttle > 0.3 {
+                self.current_command = Some(LIFT_UP);
                 return;
             }
         }
@@ -75,39 +75,57 @@ impl JoystickState {
         self.current_command = Some(NEUTRAL);
     }
 
-    /// Converts the current joystick state into a Message.
+/// Converts the current joystick state into a Message.
     pub fn to_message(&self) -> Option<Message> {
         if let Some(command) = self.current_command {
-            let scale = 400.0;
             let value: i16 = match command {
-                LIFT_UP => self
-                    .axes
-                    .get(&Axis::LeftStickY)
-                    .map(|&v| ((v) * scale) as i16)
+                // For lift, input from 0.3 to 1.0 maps linearly to 0 to 800.
+                LIFT_UP => self.axes.get(&Axis::LeftStickY)
+                    .map(|&v| (((v - 0.3) / 0.7) * 800.0) as i16)
                     .unwrap_or(0),
-                ROLL_RIGHT | ROLL_LEFT => self
-                    .axes
-                    .get(&Axis::RightStickX)
-                    .map(|&v| (v * scale) as i16)
+
+                // For non-lift axes, positive values: 0.4 -> 0, 1.0 -> 400.
+                // Negative values: -0.4 -> 0, -1.0 -> -400.
+                ROLL_RIGHT | ROLL_LEFT => self.axes.get(&Axis::RightStickX)
+                    .map(|&v| {
+                        if v >= 0.0 {
+                            (((v - 0.4) / 0.6) * 400.0) as i16
+                        } else {
+                            -(((-v - 0.4) / 0.6) * 400.0) as i16
+                        }
+                    })
                     .unwrap_or(0),
-                PITCH_DOWN | PITCH_UP => self
-                    .axes
-                    .get(&Axis::RightStickY)
-                    .map(|&v| (v * scale) as i16)
+
+                PITCH_DOWN | PITCH_UP => self.axes.get(&Axis::RightStickY)
+                    .map(|&v| {
+                        if v >= 0.0 {
+                            (((v - 0.4) / 0.6) * 400.0) as i16
+                        } else {
+                            -(((-v - 0.4) / 0.6) * 400.0) as i16
+                        }
+                    })
                     .unwrap_or(0),
-                YAW_RIGHT | YAW_LEFT => self
-                    .axes
-                    .get(&Axis::LeftStickX)
-                    .map(|&v| (v * scale) as i16)
+
+                YAW_RIGHT | YAW_LEFT => self.axes.get(&Axis::LeftStickX)
+                    .map(|&v| {
+                        if v >= 0.0 {
+                            (((v - 0.4) / 0.6) * 400.0) as i16
+                        } else {
+                            -(((-v - 0.4) / 0.6) * 400.0) as i16
+                        }
+                    })
                     .unwrap_or(0),
+
                 EXIT | NEUTRAL => 0,
                 _ => 0,
             };
+
             Some(Message { command, value })
         } else {
             None
         }
     }
+    
 }
 
 /// Function to get the command name from the command ID
