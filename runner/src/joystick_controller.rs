@@ -16,6 +16,7 @@ pub struct JoystickState {
 
 impl JoystickState {
     /// Maps joystick inputs to numeric drone commands and updates the current command.
+    // Current problem is that we cannot change the throttle while any Pitch or yaw or roll is being hold..
     fn map_to_command(&mut self) {
 
         // If any button is pressed, we use the EXIT command.
