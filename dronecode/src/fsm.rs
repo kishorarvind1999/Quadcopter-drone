@@ -394,10 +394,6 @@ fn adjust_throttle(value: i16) -> i16 {
     value.clamp(0, 800)
 }
 
-fn keyboard_trim_input() -> (i16, i16, i16, i16) {
-    (0, 0, 0, 0) // todo: need to be tested
-}
-
 
 /*
 // Mode transitions
