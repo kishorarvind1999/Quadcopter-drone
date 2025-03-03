@@ -323,12 +323,12 @@ impl DroneMode {
         let mut motors = self.handle_manual_mode(message);
 
         //get the correction value from PID controller and add that to the motor values
-        let yaw_correction = pid.pid_correction(self.ypr_setpoint.yaw as i16, ypr.yaw as i16);
-        motors[0] += yaw_correction;
-        motors[1] -= yaw_correction;
-        motors[2] += yaw_correction;
-        motors[3] -= yaw_correction;
-        //send_bytes(format!("Yaw correction: {}\n", yaw_correction).as_bytes());
+        let yaw_correction = pid.pid_correction(self.ypr_setpoint.yaw as i32, ypr.yaw as i32).clamp(-100, 100);
+        motors[0] = (motors[0] as i32 + yaw_correction).max(0) as u16;
+        motors[1] = (motors[1] as i32 - yaw_correction).max(0) as u16;
+        motors[2] = (motors[2] as i32 + yaw_correction).max(0) as u16;
+        motors[3] = (motors[3] as i32 - yaw_correction).max(0) as u16;
+        send_bytes(format!("Yaw correction: {}\n", yaw_correction).as_bytes());
 
         set_motors(motors)
     }
