@@ -17,6 +17,13 @@ pub struct JoystickState {
 impl JoystickState {
     /// Maps joystick inputs to numeric drone commands and updates the current command.
     fn map_to_command(&mut self) {
+
+        // If any button is pressed, we use the EXIT command.
+        if self.buttons.values().any(|&v| v == 1.0) {
+            self.current_command = Some(EXIT);
+            return;
+        }
+
         let is_initial_position =
             self.axes.values().all(|&v| v.abs() < 0.1) && self.buttons.values().all(|&v| v == 0.0);
 
@@ -64,12 +71,6 @@ impl JoystickState {
                 self.current_command = Some(LIFT_UP);
                 return;
             }
-        }
-
-        // If any button is pressed, we use the EXIT command.
-        if self.buttons.values().any(|&v| v == 1.0) {
-            self.current_command = Some(EXIT);
-            return;
         }
 
         self.current_command = Some(NEUTRAL);
@@ -125,7 +126,6 @@ impl JoystickState {
             None
         }
     }
-    
 }
 
 /// Function to get the command name from the command ID

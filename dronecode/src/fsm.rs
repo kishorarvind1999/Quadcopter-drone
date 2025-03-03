@@ -71,7 +71,8 @@ pub struct DroneMode {
     pub last_message: Message,
     pub ypr_offset: YawPitchRoll,
     pub pressure_offset: u32,
-    pub manual_mode_yprl: YawPitchRollLift,
+    pub joystick_yprl: YawPitchRollLift,
+    pub keyboard_trim_yprl: YawPitchRollLift,
 }
 
 #[derive(Debug)]
@@ -121,7 +122,7 @@ impl DroneMode {
         if self.current_mode == States::Manual {
             self.current_mode = match message.command {
                 EXIT | KB_PANIC_MODE => States::Panic,
-                KB_SAFE_MODE => States::Safe,
+                KB_SAFE_MODE => States::Safe,           // SHOULD THIS NOT ALSO GO TO PANIC FIRST ELSE THE MOTOR JUST TURN OFF...
                 _ => States::Manual,
             }
         } else if self.current_mode == States::Safe {
@@ -162,54 +163,71 @@ impl DroneMode {
                     // Joystick commands: override the value.
                     LIFT_UP => {
                         let lift = message.value as i16;
-                        self.manual_mode_yprl.lift = if lift.abs() < 100 { 0 } else { lift };
+                        self.joystick_yprl.lift = if lift.abs() < 100 { 0 } else { lift };
                     },
                     PITCH_UP | PITCH_DOWN => {
                         let pitch = message.value as i16;
-                        self.manual_mode_yprl.pitch = if pitch.abs() < 100 { 0 } else { pitch };
+                        self.joystick_yprl.pitch = if pitch.abs() < 100 { 0 } else { pitch };
                     },
                     ROLL_LEFT | ROLL_RIGHT => {
                         let roll = message.value as i16;
-                        self.manual_mode_yprl.roll = if roll.abs() < 100 { 0 } else { roll };
+                        self.joystick_yprl.roll = if roll.abs() < 100 { 0 } else { roll };
                     },
                     YAW_LEFT | YAW_RIGHT => {
                         let yaw = message.value as i16;
-                        self.manual_mode_yprl.yaw = if yaw.abs() < 100 { 0 } else { yaw };
+                        self.joystick_yprl.yaw = if yaw.abs() < 100 { 0 } else { yaw };
                     },
                 
                     // Keyboard commands: add the value to the existing stored value.
                     KB_TRIM_THROTTLE_UP | KB_TRIM_THROTTLE_DOWN => {
                         let delta = message.value as i16;
                         if delta.abs() >= 50 {
-                            self.manual_mode_yprl.lift += delta;
+                            self.keyboard_trim_yprl.lift += delta;
                         }
                     },
                     KB_TRIM_PITCH_UP | KB_TRIM_PITCH_DOWN => {
                         let delta = message.value as i16;
                         if delta.abs() >= 50 {
-                            self.manual_mode_yprl.pitch += delta;
+                            self.keyboard_trim_yprl.pitch += delta;
                         }
                     },
                     KB_TRIM_ROLL_LEFT | KB_TRIM_ROLL_RIGHT => {
                         let delta = message.value as i16;
                         if delta.abs() >= 50 {
-                            self.manual_mode_yprl.roll += delta;
+                            self.keyboard_trim_yprl.roll += delta;
                         }
                     },
                     KB_TRIM_YAW_LEFT | KB_TRIM_YAW_RIGHT => {
                         let delta = message.value as i16;
                         if delta.abs() >= 50 {
-                            self.manual_mode_yprl.yaw += delta;
+                            self.keyboard_trim_yprl.yaw += delta;
                         }
                     },
                     _ => {}
                 }
 
+                let combined_yprl = YawPitchRollLift {
+                    yaw: self.joystick_yprl.yaw + self.keyboard_trim_yprl.yaw,
+                    pitch: self.joystick_yprl.pitch + self.keyboard_trim_yprl.pitch,
+                    roll: self.joystick_yprl.roll + self.keyboard_trim_yprl.roll,
+                    lift: self.joystick_yprl.lift + self.keyboard_trim_yprl.lift,
+                };
+
                 if self.last_message != *message {
-                    let motors = self.handle_manual_mode(self.manual_mode_yprl.yaw, self.manual_mode_yprl.pitch, self.manual_mode_yprl.roll, self.manual_mode_yprl.lift);
-                    // send_bytes(format!("Setting motor values: {} {} {} {}\n", motors[0], motors[1], motors[2], motors[3]).as_bytes());
+                    let motors = self.handle_manual_mode(
+                        combined_yprl.yaw,
+                        combined_yprl.pitch,
+                        combined_yprl.roll,
+                        combined_yprl.lift
+                    );
                     set_motors(motors);
-                    send_bytes(format!("YPRL values: {} {} {} {}\n\n", self.manual_mode_yprl.yaw, self.manual_mode_yprl.pitch, self.manual_mode_yprl.roll, self.manual_mode_yprl.lift).as_bytes());
+                    send_bytes(format!(
+                        "YPRL values: {} {} {} {}\n\n",
+                        combined_yprl.yaw,
+                        combined_yprl.pitch,
+                        combined_yprl.roll,
+                        combined_yprl.lift
+                    ).as_bytes());
                     self.last_message = message.clone();
                 }
             },
@@ -231,7 +249,8 @@ impl DroneMode {
             last_message: Message::new(),
             ypr_offset: YawPitchRoll {yaw: 0.0, pitch: 0.0, roll: 0.0},
             pressure_offset: 0,
-            manual_mode_yprl: YawPitchRollLift {yaw: 0, pitch: 0, roll: 0, lift: 0},
+            joystick_yprl: YawPitchRollLift {yaw: 0, pitch: 0, roll: 0, lift: 0},
+            keyboard_trim_yprl: YawPitchRollLift {yaw: 0, pitch: 0, roll: 0, lift: 0},
         }
     }
 
@@ -259,10 +278,12 @@ impl DroneMode {
         motors
     }
 
-    pub fn handle_safe_mode(&self) {
+    pub fn handle_safe_mode(&mut self) {
         if self.current_mode == States::Safe {
             Green.toggle();
             set_motors([0, 0, 0, 0]);
+            self.joystick_yprl = YawPitchRollLift {yaw: 0, pitch: 0, roll: 0, lift: 0};
+            self.keyboard_trim_yprl = YawPitchRollLift {yaw: 0, pitch: 0, roll: 0, lift: 0};
             //send_bytes(b"In safe mode\n");
         }
     }
@@ -435,8 +456,4 @@ fn adjust_input(value: i16) -> i16 {
 
 fn adjust_throttle(value: i16) -> i16 {
     value.clamp(0, 800)
-}
-
-fn keyboard_trim_input() -> (i16, i16, i16, i16) {
-    (0, 0, 0, 0) // todo: need to be tested
 }

@@ -18,6 +18,13 @@ pub struct JoystickState {
 impl JoystickState {
     /// Maps joystick inputs to numeric drone commands and updates the current command.
     fn map_to_command(&mut self) {
+
+        // If any button is pressed, we use the EXIT command.
+        if self.buttons.values().any(|&v| v == 1.0) {
+            self.current_command = Some(EXIT);
+            return;
+        }
+        
         let is_initial_position =
             self.axes.values().all(|&v| v.abs() < 0.1) && self.buttons.values().all(|&v| v == 0.0);
 
@@ -28,10 +35,10 @@ impl JoystickState {
 
         // Pitch: RightStickY (forward/backward)
         if let Some(pitch) = self.axes.get(&Axis::LeftStickY) {
-            if *pitch > 0.5 {
+            if *pitch > 0.4 {
                 self.current_command = Some(PITCH_UP);
                 return;
-            } else if *pitch < -0.5 {
+            } else if *pitch < -0.4 {
                 self.current_command = Some(PITCH_DOWN);
                 return;
             }
@@ -39,11 +46,22 @@ impl JoystickState {
 
         // Roll: LeftStickX (left/right)
         if let Some(roll) = self.axes.get(&Axis::LeftStickX) {
-            if *roll > 0.5 {
+            if *roll > 0.4 {
                 self.current_command = Some(ROLL_RIGHT);
                 return;
-            } else if *roll < -0.5 {
+            } else if *roll < -0.4 {
                 self.current_command = Some(ROLL_LEFT);
+                return;
+            }
+        }
+
+        // Yaw: RightZ (twist clockwise/counter-clockwise)
+        if let Some(yaw) = self.axes.get(&Axis::RightZ) {
+            if *yaw > 0.4 {
+                self.current_command = Some(YAW_RIGHT);
+                return;
+            } else if *yaw < -0.4 {
+                self.current_command = Some(YAW_LEFT);
                 return;
             }
         }
@@ -53,27 +71,7 @@ impl JoystickState {
             if *throttle > -0.85 {
                 self.current_command = Some(LIFT_UP);
                 return;
-            } else {
-                self.current_command = Some(NEUTRAL);
-                return;
-            }
-        }
-
-        // Yaw: RightZ (twist clockwise/counter-clockwise)
-        if let Some(yaw) = self.axes.get(&Axis::RightZ) {
-            if *yaw > 0.5 {
-                self.current_command = Some(YAW_RIGHT);
-                return;
-            } else if *yaw < -0.5 {
-                self.current_command = Some(YAW_LEFT);
-                return;
-            }
-        }
-
-        // If any button is pressed, we use the EXIT command.
-        if self.buttons.values().any(|&v| v == 1.0) {
-            self.current_command = Some(EXIT);
-            return;
+            } 
         }
 
         self.current_command = Some(NEUTRAL);
@@ -82,7 +80,6 @@ impl JoystickState {
     /// Converts the current joystick state into a Message.
     pub fn to_message(&self) -> Option<Message> {
         if let Some(command) = self.current_command {
-            let scale = 400.0; // Scale for roll, pitch, and yaw
             let value: i16 = match command {
                 LIFT_UP => {
                     // Throttle ranges from -1 to 1, but we want NEUTRAL at -1 and LIFT_UP above -0.85
@@ -97,30 +94,52 @@ impl JoystickState {
                     } else {
                         0
                     }
-                }
+                },
                 ROLL_RIGHT | ROLL_LEFT => self
                     .axes
                     .get(&Axis::LeftStickX)
-                    .map(|&v| (v * scale) as i16)
+                    .map(|&v| {
+                        if v >= 0.0 {
+                            (((v - 0.4) / 0.6) * 400.0) as i16
+                        } else {
+                            -(((-v - 0.4) / 0.6) * 400.0) as i16
+                        }
+                    })
                     .unwrap_or(0),
+    
                 PITCH_DOWN | PITCH_UP => self
                     .axes
                     .get(&Axis::LeftStickY)
-                    .map(|&v| (v * scale) as i16)
+                    .map(|&v| {
+                        if v >= 0.0 {
+                            (((v - 0.4) / 0.6) * 400.0) as i16
+                        } else {
+                            -(((-v - 0.4) / 0.6) * 400.0) as i16
+                        }
+                    })
                     .unwrap_or(0),
+    
                 YAW_RIGHT | YAW_LEFT => self
                     .axes
                     .get(&Axis::RightZ)
-                    .map(|&v| (v * scale) as i16)
+                    .map(|&v| {
+                        if v >= 0.0 {
+                            (((v - 0.4) / 0.6) * 400.0) as i16
+                        } else {
+                            -(((-v - 0.4) / 0.6) * 400.0) as i16
+                        }
+                    })
                     .unwrap_or(0),
+    
                 EXIT | NEUTRAL => 0,
                 _ => 0,
             };
+    
             Some(Message { command, value })
         } else {
             None
         }
-    }
+    }    
 }
 
 /// Function to get the command name from the command ID
@@ -144,6 +163,7 @@ fn is_joystick_connected(gilrs: &Mutex<Gilrs>) -> bool {
     gilrs.lock().unwrap().gamepads().next().is_some()
 }
 
+
 /// Reads joystick events, converts state to a Message, serializes it,
 /// and sends it over the provided serial connection.
 pub fn read_joystick_ui(
@@ -159,7 +179,7 @@ pub fn read_joystick_ui(
     let command_interval = Duration::from_millis(10); // Send commands every 10 ms
 
     // let mut last_acknowledge_time = Instant::now();
-    // let acknowledge_interval = Duration::from_millis(150); // Send acknowledge message every 50 ms
+    // let acknowledge_interval = Duration::from_millis(700); // Send acknowledge message every 700 ms
 
     loop {
         // Check joystick connection periodically
@@ -237,9 +257,8 @@ pub fn read_joystick_ui(
             last_command_time = Instant::now();
         }
 
-        // // Send acknowledge message every 50 ms
+        // // Send acknowledge message every 700 ms
         // if last_acknowledge_time.elapsed() >= acknowledge_interval {
-
         //     let acknowledge_message = Message {
         //         command: ACKNOWLEDGE_MESSAGE,
         //         value: 0,
