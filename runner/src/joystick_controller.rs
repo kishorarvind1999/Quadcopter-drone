@@ -1,4 +1,4 @@
-use crate::constants::{LIFT_UP, LIFT_DOWN, ROLL_RIGHT, ROLL_LEFT, PITCH_DOWN, PITCH_UP, YAW_RIGHT, YAW_LEFT, EXIT, NEUTRAL};
+use crate::constants::{LIFT_UP, ROLL_RIGHT, ROLL_LEFT, PITCH_UP, PITCH_DOWN, YAW_RIGHT, YAW_LEFT, EXIT, NEUTRAL, ACKNOWLEDGE_MESSAGE, NO_JOYSTICK_CONNECTED};
 use crate::comms::{serialize_message, Message};
 use gilrs::{Axis, Button, Event as GilrsEvent, EventType, Gilrs};
 use std::collections::HashMap;
@@ -25,23 +25,12 @@ impl JoystickState {
             return;
         }
 
-        // Throttle: LeftStickY (up/down)
-        if let Some(throttle) = self.axes.get(&Axis::LeftStickY) {
-            if *throttle > 0.05 {
-                self.current_command = Some(LIFT_UP);
-                return;
-            } else if *throttle < -0.05 {
-                self.current_command = Some(LIFT_DOWN);
-                return;
-            }
-        }
-
         // Roll: LeftStickX (left/right)
         if let Some(roll) = self.axes.get(&Axis::RightStickX) {
-            if *roll > 0.5 {
+            if *roll > 0.4 {
                 self.current_command = Some(ROLL_RIGHT);
                 return;
-            } else if *roll < -0.5 {
+            } else if *roll < -0.4 {
                 self.current_command = Some(ROLL_LEFT);
                 return;
             }
@@ -49,22 +38,30 @@ impl JoystickState {
 
         // Pitch: RightStickY (forward/backward)
         if let Some(pitch) = self.axes.get(&Axis::RightStickY) {
-            if *pitch > 0.5 {
-                self.current_command = Some(PITCH_DOWN);
-                return;
-            } else if *pitch < -0.5 {
+            if *pitch > 0.4 {
                 self.current_command = Some(PITCH_UP);
+                return;
+            } else if *pitch < -0.4 {
+                self.current_command = Some(PITCH_DOWN);
                 return;
             }
         }
 
         // Yaw: RightStickX (twist clockwise/counter-clockwise)
         if let Some(yaw) = self.axes.get(&Axis::LeftStickX) {
-            if *yaw > 0.5 {
+            if *yaw > 0.4 {
                 self.current_command = Some(YAW_RIGHT);
                 return;
-            } else if *yaw < -0.5 {
+            } else if *yaw < -0.4 {
                 self.current_command = Some(YAW_LEFT);
+                return;
+            }
+        }
+
+        // Throttle: LeftStickY (up/down)
+        if let Some(throttle) = self.axes.get(&Axis::LeftStickY) {
+            if *throttle > 0.3 {
+                self.current_command = Some(LIFT_UP);
                 return;
             }
         }
@@ -78,46 +75,63 @@ impl JoystickState {
         self.current_command = Some(NEUTRAL);
     }
 
-    /// Converts the current joystick state into a Message.
+/// Converts the current joystick state into a Message.
     pub fn to_message(&self) -> Option<Message> {
         if let Some(command) = self.current_command {
-            let scale = 200.0;
             let value: i16 = match command {
-                LIFT_UP | LIFT_DOWN => self
-                    .axes
-                    .get(&Axis::LeftStickY)
-                    .map(|&v| ((v+1.0) * scale/2.0) as i16)
+                // For lift, input from 0.3 to 1.0 maps linearly to 0 to 800.
+                LIFT_UP => self.axes.get(&Axis::LeftStickY)
+                    .map(|&v| (((v - 0.3) / 0.7) * 800.0) as i16)
                     .unwrap_or(0),
-                ROLL_RIGHT | ROLL_LEFT => self
-                    .axes
-                    .get(&Axis::RightStickX)
-                    .map(|&v| (v * scale) as i16)
+
+                // For non-lift axes, positive values: 0.4 -> 0, 1.0 -> 400.
+                // Negative values: -0.4 -> 0, -1.0 -> -400.
+                ROLL_RIGHT | ROLL_LEFT => self.axes.get(&Axis::RightStickX)
+                    .map(|&v| {
+                        if v >= 0.0 {
+                            (((v - 0.4) / 0.6) * 400.0) as i16
+                        } else {
+                            -(((-v - 0.4) / 0.6) * 400.0) as i16
+                        }
+                    })
                     .unwrap_or(0),
-                PITCH_DOWN | PITCH_UP => self
-                    .axes
-                    .get(&Axis::RightStickY)
-                    .map(|&v| (v * scale) as i16)
+
+                PITCH_DOWN | PITCH_UP => self.axes.get(&Axis::RightStickY)
+                    .map(|&v| {
+                        if v >= 0.0 {
+                            (((v - 0.4) / 0.6) * 400.0) as i16
+                        } else {
+                            -(((-v - 0.4) / 0.6) * 400.0) as i16
+                        }
+                    })
                     .unwrap_or(0),
-                YAW_RIGHT | YAW_LEFT => self
-                    .axes
-                    .get(&Axis::LeftStickX)
-                    .map(|&v| (v * scale) as i16)
+
+                YAW_RIGHT | YAW_LEFT => self.axes.get(&Axis::LeftStickX)
+                    .map(|&v| {
+                        if v >= 0.0 {
+                            (((v - 0.4) / 0.6) * 400.0) as i16
+                        } else {
+                            -(((-v - 0.4) / 0.6) * 400.0) as i16
+                        }
+                    })
                     .unwrap_or(0),
+
                 EXIT | NEUTRAL => 0,
                 _ => 0,
             };
+
             Some(Message { command, value })
         } else {
             None
         }
     }
+    
 }
 
 /// Function to get the command name from the command ID
 pub(crate) fn get_command_name(command: i16) -> &'static str {
     match command {
         LIFT_UP => "LIFT_UP",
-        LIFT_DOWN => "LIFT_DOWN",
         ROLL_RIGHT => "ROLL_RIGHT",
         ROLL_LEFT => "ROLL_LEFT",
         PITCH_DOWN => "PITCH_DOWN",
@@ -132,15 +146,67 @@ pub(crate) fn get_command_name(command: i16) -> &'static str {
 
 /// Reads joystick events, converts state to a Message, serializes it,
 /// and sends it over the provided serial connection.
+use std::time::{Duration, Instant};
+
+
+/// Checks if any joystick is connected.
+fn is_joystick_connected(gilrs: &Mutex<Gilrs>) -> bool {
+    gilrs.lock().unwrap().gamepads().next().is_some()
+}
+
+/// Reads joystick events, converts state to a Message, serializes it,
+/// and sends it over the provided serial connection.
 pub fn read_joystick_ui(
     gilrs: Arc<Mutex<Gilrs>>,
     mut serial: impl Write,
     shared_state: Arc<Mutex<JoystickState>>,
 ) {
+    let mut last_check_time = Instant::now();
+    let check_interval = Duration::from_secs(1); // Check joystick connection every second
+
+    let mut joystick_was_connected = true; // Track if the joystick was previously connected
+    let mut last_command_time = Instant::now();
+    let command_interval = Duration::from_millis(10); // Send commands every 10 ms
+
+    // let mut last_acknowledge_time = Instant::now();
+    // let acknowledge_interval = Duration::from_millis(700); // Send acknowledge message every 700 ms
+
     loop {
+        // Check joystick connection periodically
+        if last_check_time.elapsed() >= check_interval {
+            let is_joystick_connected = is_joystick_connected(&gilrs);
+
+            if !is_joystick_connected && joystick_was_connected {
+                // Joystick was disconnected
+                let no_joystick_message = Message {
+                    command: NO_JOYSTICK_CONNECTED,
+                    value: 0,
+                };
+                let serialized = serialize_message(&no_joystick_message);
+                println!("No Joystick Connected: {:?}", serialized);
+                serial.write_all(&serialized).unwrap();
+
+                // Reset the joystick state
+                let mut state = shared_state.lock().unwrap();
+                state.buttons.clear();
+                state.axes.clear();
+                state.current_command = None;
+                state.last_message = None;
+
+                joystick_was_connected = false; // Update connection state
+            } else if is_joystick_connected && !joystick_was_connected {
+                // Joystick was reconnected
+                joystick_was_connected = true; // Update connection state
+            }
+
+            last_check_time = Instant::now();
+        }
+
+        // Lock the gilrs context for event polling.
         let mut gilrs = gilrs.lock().unwrap();
         while let Some(GilrsEvent { event, .. }) = gilrs.next_event() {
             {
+                // Update the shared joystick state.
                 let mut state = shared_state.lock().unwrap();
                 match event {
                     EventType::ButtonPressed(button, _) => {
@@ -155,28 +221,43 @@ pub fn read_joystick_ui(
                     _ => {}
                 }
                 state.map_to_command();
-
-                if let Some(new_message) = state.to_message() {
-                    if state.last_message.as_ref() != Some(&new_message) {
-                        let command_name = get_command_name(new_message.command);
-
-
-                        println!(
-                            "[Joystick] Sending Command: {}, Value: {}",
-                            command_name, new_message.value
-                        );
-
-                        let serialized = serialize_message(&new_message);
-
-
-                        println!("[Joystick] Sending bytes: {:?}\n", serialized);
-
-                        serial.write_all(&serialized).unwrap();
-                        state.last_message = Some(new_message);
-                    }
-                }
             }
         }
+        // Release gilrs lock before next iteration.
         drop(gilrs);
+
+        // Send joystick commands every 10 ms
+        if joystick_was_connected && last_command_time.elapsed() >= command_interval {
+            let mut state = shared_state.lock().unwrap();
+            if let Some(new_message) = state.to_message() {
+                // Compare with the last sent message.
+                if state.last_message.as_ref() != Some(&new_message) {
+                    let command_name = get_command_name(new_message.command);
+                    println!(
+                        "Sending Command: {}, Value: {}",
+                        command_name, new_message.value
+                    );
+                    let serialized = serialize_message(&new_message);
+                    //println!("Sending bytes to drone: {:?}\n", serialized);
+                    serial.write_all(&serialized).unwrap();
+                    // Update the last_message with the new one.
+                    state.last_message = Some(new_message);
+                }
+            }
+            last_command_time = Instant::now();
+        }
+
+        // // Send acknowledge message every 700 ms
+        // if last_acknowledge_time.elapsed() >= acknowledge_interval {
+        //     let acknowledge_message = Message {
+        //         command: ACKNOWLEDGE_MESSAGE,
+        //         value: 0,
+        //     };
+        //     let serialized_acknowledge = serialize_message(&acknowledge_message);
+        //     if let Err(e) = serial.write_all(&serialized_acknowledge) {
+        //         eprintln!("Failed to send acknowledge message: {:?}", e);
+        //     }
+        //     last_acknowledge_time = Instant::now();
+        // }
     }
 }

@@ -1,6 +1,6 @@
 // Command mappings for joystick
 pub const LIFT_UP: i16 = 0;
-pub const LIFT_DOWN: i16 = 1;
+// pub const LIFT_DOWN: i16 = 1;
 pub const ROLL_RIGHT: i16 = 2;
 pub const ROLL_LEFT: i16 = 3;
 pub const PITCH_DOWN: i16 = 4;
@@ -34,7 +34,6 @@ pub const CALIBRATION_MODE: i16 = 27;
 pub const YAW_CONTROLLED_MODE: i16 = 28;
 pub const FULL_CONTROL_MODE: i16 = 29;
 
-// Add a new command constant for no joystick connected
+// Add a new command constant for no joystick connected or connection is not working
 pub const NO_JOYSTICK_CONNECTED: i16 = 30;
-
 pub const ACKNOWLEDGE_MESSAGE: i16 = 31;

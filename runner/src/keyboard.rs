@@ -44,11 +44,16 @@ impl KeyboardState {
     pub fn to_message(&mut self, key: KeyCode) -> Option<Message> {
         // Mark the key as pressed.
         self.keys.insert(key, true);
-        self.map_to_command(key).map(|command| Message {
-            command,
-            value: 50, // Fixed intensity for keys.
-        })
+
+        let value = match key {
+            KeyCode::Char('a') | KeyCode::Right | KeyCode::Up | KeyCode::Char('w') => 75,  // Up and Right are positive
+            KeyCode::Char('z') | KeyCode::Left | KeyCode::Down | KeyCode::Char('q') => -75, // Down and Left are negative
+            _ => 0,
+        };
+
+        self.map_to_command(key).map(|command| Message { command, value })
     }
+
 
     /// Resets the state of the key after processing.
     pub fn reset_key_state(&mut self, key: KeyCode) {

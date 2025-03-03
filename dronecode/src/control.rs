@@ -29,6 +29,7 @@ pub fn control_loop() -> ! {
 
     for i in 0.. {
         let bat = read_battery();
+
         // if bat < 11 {
         //     send_bytes("Battery voltage is too low, cannot operate drone\n".to_string().as_bytes());
         //     if drone.current_mode != States::Safe {
@@ -36,11 +37,12 @@ pub fn control_loop() -> ! {
         //     }
         //     continue
         // }
+
         let _ = Blue.toggle();
         let now = Instant::now();
         let dt = now.duration_since(last);
         last = now;
-        ack += 1;
+        // ack += 1;
 
         let motors = get_motors();
         let quaternion = block!(read_dmp_bytes()).unwrap();
@@ -54,16 +56,18 @@ pub fn control_loop() -> ! {
             send_bytes(format!("\nReceived command: {}\tReceived value: {}\n", m.command, m.value).as_bytes());
             message = m;
         }
+
         joystick.set_joystick_value(&message); //store joystick value for future
         drone.process_input(&message, &joystick, &ypr, &mut pid); //change the state based on input
 
-        if message.command > 9 {
+        // If we do not have the seond part it means that joystick command will be lost when using the UI ...
+        if message.command > 9 && ![26, 27, 28, 29, 30, 31].contains(&message.command) {
             message.command = 9; //setting keyboard inputs back to neutral after it is processed
         }
 
         //set drone to panic mode if no acknowledge message from runner
-        if message.command == ACKNOWLEDGE_MESSAGE { ack = 0; send_bytes("acck received".to_string().as_bytes());}
-        if ack > 10 { drone.current_mode == States::Panic; }
+        // if message.command == ACKNOWLEDGE_MESSAGE { ack = 0; send_bytes("acck received".to_string().as_bytes());}
+        // if ack > 10 { drone.current_mode == States::Panic; }
 
 
         if i % 100 == 0 {
@@ -73,10 +77,9 @@ pub fn control_loop() -> ! {
             send_bytes(format!("ACC {} {} {}\n", accel.x, accel.y, accel.z).as_bytes());
             send_bytes(format!("BAT {bat}\n").as_bytes());
             send_bytes(format!("BAR {pres}\n").as_bytes());
-            send_bytes(format!("Yaw error: {}\n",drone.ypr_offset.yaw - ypr.yaw).as_bytes());
+            send_bytes(format!("Yaw error: {}\n",drone.ypr_setpoint.yaw - ypr.yaw).as_bytes());
             send_bytes(format!("State: {:?}\n", state).as_bytes());
             send_bytes("\n".as_bytes());
-
         }
 
         // wait until the timer interrupt goes off again
