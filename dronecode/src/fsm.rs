@@ -112,7 +112,7 @@ impl Joystick {
     }
 
     pub fn check_joystick(&self) -> bool {
-        if self.command == NEUTRAL { false }
+        if self.command == NEUTRAL || self.command == LIFT_NEUTRAL{ false }
         else { true }
     }
 }
@@ -348,26 +348,55 @@ impl DroneMode {
     }
 }
 
+// fn compute_motor_values(yaw: i16, pitch: i16, roll: i16, lift: i16) -> [u16; 4] {
+//     const OFFSET: u16 = 0;
+//     let mut motors = [0; 4];
+
+//     let lift =adjust_throttle(lift);
+//     let ypr_max = lift - 200;
+
+//     let pitch =adjust_input(pitch, ypr_max);
+//     let yaw =adjust_input(yaw, ypr_max);
+//     let roll =adjust_input(roll, ypr_max);
+
+//     if lift >= 200 {
+//         motors[0] = (lift + pitch - yaw + OFFSET as i16).max(200) as u16;
+//         motors[1] = (lift - roll + yaw + OFFSET as i16).max(200) as u16;
+//         motors[2] = (lift - pitch - yaw + OFFSET as i16).max(200) as u16;
+//         motors[3] = (lift + roll + yaw + OFFSET as i16).max(200) as u16;
+//     }
+
+//     motors
+// }
+
 fn compute_motor_values(yaw: i16, pitch: i16, roll: i16, lift: i16) -> [u16; 4] {
     const OFFSET: u16 = 0;
     let mut motors = [0; 4];
 
     let lift =adjust_throttle(lift);
-    let ypr_max = lift - 200;
+    let mut ypr_max = 0;
+    if lift > 300 {
+        ypr_max = 400 - lift;
+
+    } else {
+        ypr_max = lift - 200;
+    }
 
     let pitch =adjust_input(pitch, ypr_max);
     let yaw =adjust_input(yaw, ypr_max);
     let roll =adjust_input(roll, ypr_max);
 
     if lift >= 200 {
-        motors[0] = (lift + pitch - yaw + OFFSET as i16).max(200) as u16;
-        motors[1] = (lift - roll + yaw + OFFSET as i16).max(200) as u16;
-        motors[2] = (lift - pitch - yaw + OFFSET as i16).max(200) as u16;
-        motors[3] = (lift + roll + yaw + OFFSET as i16).max(200) as u16;
+        motors[0] = (lift + pitch - yaw + OFFSET as i16).max(0) as u16;
+        motors[1] = (lift - roll + yaw + OFFSET as i16).max(0) as u16;
+        motors[2] = (lift - pitch - yaw + OFFSET as i16).max(0) as u16;
+        motors[3] = (lift + roll + yaw + OFFSET as i16).max(0) as u16;
     }
+
 
     motors
 }
+
 
 fn format_uart_status(yaw: i16, pitch: i16, roll: i16, lift: i16, motors: [u16; 4]) -> [u8; 64] {
     let mut buffer = [0u8; 64];
@@ -403,7 +432,16 @@ impl<'a> Write for FmtBuffer<'a> {
     }
 }
 
+// fn adjust_input(value: i16, max: i16) -> i16 {
+//     value.clamp(-max, max)
+// }
+
+// fn adjust_throttle(value: i16) -> i16 {
+//     value.clamp(0, 400)
+// }
+
 fn adjust_input(value: i16, max: i16) -> i16 {
+    let max = max.abs();
     value.clamp(-max, max)
 }
 
