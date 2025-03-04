@@ -74,6 +74,7 @@ pub struct DroneMode {
     pub pressure_setpoint: u32,
     pub joystick_yprl: YawPitchRollLift,
     pub keyboard_trim_yprl: YawPitchRollLift,
+    pub ack: i16,
 }
 
 #[derive(Debug)]
@@ -127,6 +128,7 @@ impl DroneMode {
             pressure_setpoint: 0,
             joystick_yprl: YawPitchRollLift {yaw: 0, pitch: 0, roll: 0, lift: 0},
             keyboard_trim_yprl: YawPitchRollLift {yaw: 0, pitch: 0, roll: 0, lift: 0},
+            ack: 0,
         }
     }
 
@@ -305,6 +307,8 @@ impl DroneMode {
 
     pub fn handle_safe_mode(&mut self) {
         if self.current_mode == States::Safe {
+            // send_bytes(b"Entering Safe Mode\n");
+
             Green.toggle();
             set_motors([0, 0, 0, 0]);
             self.joystick_yprl = YawPitchRollLift {yaw: 0, pitch: 0, roll: 0, lift: 0};
@@ -314,9 +318,11 @@ impl DroneMode {
     }
 
     pub fn handle_panic_mode(&mut self, message: &Message) {
-        if self.last_message != *message && (message.command == KB_PANIC_MODE || message.command == EXIT)  {
-            send_bytes(b"Entering Panic Mode\n");
+        // send_bytes(b"Entering Panic Mode\n");
 
+        // doesnt go into this loop
+        if self.last_message != *message || self.ack>100 {
+            send_bytes(b"Entering Panic Mode\n");
             //equalize and ramp down motors in ~1sec
             let motors = get_motors();
             let mut min = motors[0]; //find the motor with the least rpm

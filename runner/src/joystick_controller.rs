@@ -169,8 +169,8 @@ pub fn read_joystick_ui(
     let mut last_command_time = Instant::now();
     let command_interval = Duration::from_millis(10); // Send commands every 10 ms
 
-    // let mut last_acknowledge_time = Instant::now();
-    // let acknowledge_interval = Duration::from_millis(700); // Send acknowledge message every 700 ms
+    let mut last_acknowledge_time = Instant::now();
+    let acknowledge_interval = Duration::from_millis(500); // Send acknowledge message every 700 ms
 
     loop {
         // Check joystick connection periodically
@@ -248,17 +248,17 @@ pub fn read_joystick_ui(
             last_command_time = Instant::now();
         }
 
-        // // Send acknowledge message every 700 ms
-        // if last_acknowledge_time.elapsed() >= acknowledge_interval {
-        //     let acknowledge_message = Message {
-        //         command: ACKNOWLEDGE_MESSAGE,
-        //         value: 0,
-        //     };
-        //     let serialized_acknowledge = serialize_message(&acknowledge_message);
-        //     if let Err(e) = serial.write_all(&serialized_acknowledge) {
-        //         eprintln!("Failed to send acknowledge message: {:?}", e);
-        //     }
-        //     last_acknowledge_time = Instant::now();
-        // }
+        // Send acknowledge message every 700 ms
+        if last_acknowledge_time.elapsed() >= acknowledge_interval {
+            let acknowledge_message = Message {
+                command: ACKNOWLEDGE_MESSAGE,
+                value: 0,
+            };
+            let serialized_acknowledge = serialize_message(&acknowledge_message);
+            if let Err(e) = serial.write_all(&serialized_acknowledge) {
+                eprintln!("Failed to send acknowledge message: {:?}", e);
+            }
+            last_acknowledge_time = Instant::now();
+        }
     }
 }

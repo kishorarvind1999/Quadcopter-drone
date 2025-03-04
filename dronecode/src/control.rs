@@ -24,7 +24,7 @@ pub fn control_loop() -> ! {
     let mut joystick = Joystick::new();
     let mut pid = PID::new(1.0, 1.0,1.0);
 
-    let mut ack = 0;
+    // let mut ack = 0;
 
     for i in 0.. {
         let bat = read_battery();
@@ -41,7 +41,11 @@ pub fn control_loop() -> ! {
         let now = Instant::now();
         let dt = now.duration_since(last);
         last = now;
-        // ack += 1;
+        drone.ack += 1;
+        // if message.command == ACKNOWLEDGE_MESSAGE { 
+        //     ack = 0; 
+        //     send_bytes("acck received".to_string().as_bytes());
+        // }
 
         let motors = get_motors();
         let quaternion = block!(read_dmp_bytes()).unwrap();
@@ -54,19 +58,29 @@ pub fn control_loop() -> ! {
         if let Some(m) = comms::check_for_input() {
             send_bytes(format!("\nReceived command: {}\tReceived value: {}\n", m.command, m.value).as_bytes());
             message = m;
+            if message.command == ACKNOWLEDGE_MESSAGE {
+                send_bytes(format!("ACK correct {}\n",message.command).as_bytes());
+                drone.ack=0;
+            }
+
+
         }
 
         joystick.set_joystick_value(&message); //store joystick value for future
         drone.process_input(&message, &joystick, &ypr, &mut pid); //change the state based on input
 
         // If we do not have the seond part it means that joystick command will be lost when using the UI ...
-        if message.command > 9 && ![26, 27, 28, 29, 30, 31].contains(&message.command) {
+        if message.command > 9 && ![26, 27, 28, 29, 30].contains(&message.command) {
             message.command = 9; //setting keyboard inputs back to neutral after it is processed
         }
 
         //set drone to panic mode if no acknowledge message from runner
-        // if message.command == ACKNOWLEDGE_MESSAGE { ack = 0; send_bytes("acck received".to_string().as_bytes());}
-        // if ack > 10 { drone.current_mode == States::Panic; }
+
+        if drone.ack > 100 { 
+        send_bytes(format!("ack {}", drone.ack).as_bytes());
+
+            drone.handle_panic_mode(&message); 
+        }
 
 
         if i % 100 == 0 {
