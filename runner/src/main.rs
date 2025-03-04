@@ -1,5 +1,5 @@
 use eframe::egui;
-mod comms;
+use egui::{ProgressBar, Vec2, Layout, Align};
 
 use crate::constants::*;
 use crate::comms::Message;
@@ -16,129 +16,214 @@ use tudelft_serial_upload::{upload_file_or_stop, PortSelector};
 mod joystick_controller;
 mod keyboard;
 mod constants;
+mod comms;
 
 use crate::joystick_controller::{get_command_name, read_joystick_ui, JoystickState};
 use crate::keyboard::{read_keyboard_ui, KeyboardState};
 use crate::comms::{serialize_message, send_mode_command};
 
-/// Our UI application
-struct MyApp {
-    joystick_state: Arc<Mutex<JoystickState>>,
-    keyboard_state: Arc<Mutex<KeyboardState>>,
-    serial_data: Arc<Mutex<SerialData>>,
+/// Application window types.
+#[derive(Debug, Clone)]
+enum AppWindow {
+    Safe,
+    Manual,
+    Calibration,
+    YawControlled,
+    FullControl,
 }
 
+impl AppWindow {
+    fn as_str(&self) -> &str {
+        match self {
+            AppWindow::Safe => "Safe",
+            AppWindow::Manual => "Manual",
+            AppWindow::Calibration => "Calibration",
+            AppWindow::YawControlled => "YawControlled",
+            AppWindow::FullControl => "FullControl",
+        }
+    }
+}
+
+/// Shared serial data read from the drone.
 #[derive(Default, Debug)]
 struct SerialData {
-    dtt: Option<String>,      // Delta time
-    mtr: Option<[i32; 4]>,   // Motor speeds
+    dtt: Option<String>,   // Delta time
+    mtr: Option<[i32; 4]>,   // Motor speeds (0 to 400)
     ypr: Option<[f32; 3]>,   // Yaw, Pitch, Roll
-    acc: Option<[i32; 3]>,    // Accelerometer data
-    bat: Option<i32>,         // Battery level
-    bar: Option<i32>,         // Barometer data
-    state: Option<String>,    // State (e.g., "Safe")
+    acc: Option<[i32; 3]>,   // Accelerometer data
+    bat: Option<i32>,      // Battery level (0 to 1250)
+    bar: Option<i32>,      // Barometer data
+    state: Option<String>, // State string (e.g., "Safe")
+}
+
+/// Our UI application.
+struct MyApp {
+    joystick_state: Arc<Mutex<JoystickState>>,
+    serial_data: Arc<Mutex<SerialData>>,
+    current_window: AppWindow,
 }
 
 impl eframe::App for MyApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        let joystick = self.joystick_state.lock().unwrap();
-        let keyboard = self.keyboard_state.lock().unwrap();
-        let serial_data = self.serial_data.lock().unwrap();
+        // Update current window based on the parsed serial "State:" value.
+        {
+            let serial_data = self.serial_data.lock().unwrap();
+            if let Some(state_str) = &serial_data.state {
+                self.current_window = match state_str.as_str() {
+                    "Safe" => AppWindow::Safe,
+                    "Manual" => AppWindow::Manual,
+                    "Calibration" => AppWindow::Calibration,
+                    "YawControlled" => AppWindow::YawControlled,
+                    "FullControl" => AppWindow::FullControl,
+                    _ => self.current_window.clone(),
+                };
+            }
+        }
 
-        // Left panel for joystick state
-        egui::SidePanel::left("joystick_panel").show(ctx, |ui| {
-            ui.heading("🎮 Joystick State");
-            ui.separator();
+        // Top panel with current state  and joystick command with value.
+        egui::TopBottomPanel::top("top_panel").show(ctx, |ui| {
+            ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                // State Box with Bold Text
+                ui.label(egui::RichText::new(format!("🔹 Current State: {}", self.current_window.as_str()))
+                .strong());
 
-            ui.label("Buttons:");
-            ui.label(format!("{:?}", joystick.buttons));
+                let joystick = self.joystick_state.lock().unwrap();
+                let j_info = if let Some(ref msg) = joystick.last_message {
+                    format!("{} ({})", get_command_name(msg.command), msg.value)
+                } else {
+                    "Neutral (0)".to_string()
+                };
 
-            ui.label("Axes:");
-            ui.label(format!("{:?}", joystick.axes));
-
-            ui.separator();
-
-            let current_command_name = joystick
-                .current_command
-                .map(|cmd| get_command_name(cmd))
-                .unwrap_or("None");
-            ui.label(format!(" Current Command: {}", current_command_name));
-
-            ui.label(format!(" Last Message: {:?}", joystick.last_message));
+                // Display the command with its value
+                ui.label(format!("🎮 Joystick Command: {}", j_info));
+            });
         });
 
-        // Right panel for keyboard state
-        egui::SidePanel::right("keyboard_panel").show(ctx, |ui| {
-            ui.heading("⌨️ Keyboard State");
-            ui.separator();
+        // Swap between windows.
+        match self.current_window {
+            AppWindow::Safe => self.show_safe_window(ctx),
+            _ => self.show_other_window(ctx),
+        }
+        ctx.request_repaint();
+    }
+}
 
-            ui.label("🔑 Pressed Keys:");
-            ui.label(format!("{:?}", keyboard.keys));
-        });
-
-        // Central panel for mode transition buttons and serial data
+impl MyApp {
+    /// Safe window: displays mode buttons and serial data.
+    fn show_safe_window(&mut self, ctx: &egui::Context) {
         egui::CentralPanel::default().show(ctx, |ui| {
-            ui.heading("🚦 Mode Transitions");
-            ui.separator();
+            ui.vertical_centered(|ui| {
+                ui.add_space(10.0);
+                ui.heading("🚦 Mode Transitions");
+                ui.separator();
 
-            // Mode transition buttons
-            egui::Grid::new("mode_buttons_grid")
-                .num_columns(2)
-                .spacing([40.0, 10.0])
-                .show(ui, |ui| {
+                // Centered mode buttons.
+                ui.horizontal(|ui| {
                     if ui.button("🛠️ Manual Mode").clicked() {
                         send_mode_command(MANUAL_MODE);
                     }
                     if ui.button("🔧 Calibration Mode").clicked() {
                         send_mode_command(CALIBRATION_MODE);
                     }
-                    ui.end_row();
-
                     if ui.button("🌀 Yaw-Controlled Mode").clicked() {
                         send_mode_command(YAW_CONTROLLED_MODE);
                     }
                     if ui.button("🚀 Full-Control Mode").clicked() {
                         send_mode_command(FULL_CONTROL_MODE);
                     }
-                    ui.end_row();
                 });
 
-            ui.add_space(20.0);
+                ui.add_space(20.0);
+                self.show_serial_data_section(ui);
+            });
+        });
+    }
 
-            // Serial data display
-            ui.heading("📡 Serial Data");
-            ui.separator();
+    /// Other windows: show a "Return to Safe" button and serial data.
+    fn show_other_window(&mut self, ctx: &egui::Context) {
+        egui::CentralPanel::default().show(ctx, |ui| {
+            ui.vertical_centered(|ui| {
+                ui.add_space(20.0);
+                if ui.button("Return to Safe State").clicked() {
+                    send_mode_command(EXIT);
+                }
+                ui.add_space(20.0);
+                self.show_serial_data_section(ui);
+            });
+        });
+    }
 
-            if let Some(dtt) = &serial_data.dtt {
-                ui.label(format!("🕒 Delta Time: {} ms", dtt));
-            }
-            if let Some(mtr) = &serial_data.mtr {
-                ui.label("🚀 Motor Speeds:");
-                ui.label(format!("M1: {}, M2: {}, M3: {}, M4: {}", mtr[0], mtr[1], mtr[2], mtr[3]));
-            }
-            if let Some(ypr) = &serial_data.ypr {
+    /// Serial data section with improved alignment.
+    fn show_serial_data_section(&self, ui: &mut egui::Ui) {
+        ui.heading("📡 Serial Data");
+        ui.separator();
+
+        let serial_data = self.serial_data.lock().unwrap();
+
+        if let Some(dtt) = &serial_data.dtt {
+            ui.label(format!("🕒 Delta Time: {}", dtt));
+        }
+
+        // Motor speeds arranged in four columns with reduced spacing.
+        if let Some(mtr) = &serial_data.mtr {
+            ui.label("🚀 Motor Speeds:");
+            ui.columns(4, |cols| {
+                for (i, col) in cols.iter_mut().enumerate() {
+                    let speed = mtr[i];
+                    let progress = (speed as f32 / 400.0).clamp(0.0, 1.0);
+                    col.vertical_centered(|ui| {
+                        ui.label(format!("M{}", i + 1));
+                        ui.add(ProgressBar::new(progress).desired_width(80.0));
+                        ui.label(format!("{}", speed));
+                    });
+                }
+            });
+        }
+
+        // Yaw, Pitch, Roll displayed with label above the values.
+        if let Some(ypr) = &serial_data.ypr {
+            ui.vertical_centered(|ui| {
                 ui.label("🧭 Yaw, Pitch, Roll:");
-                ui.label(format!("Yaw: {:.2}, Pitch: {:.2}, Roll: {:.2}", ypr[0], ypr[1], ypr[2]));
-            }
-            if let Some(acc) = &serial_data.acc {
+        
+                ui.horizontal(|ui| { 
+                    ui.centered_and_justified(|ui| {
+                        ui.label(format!("Yaw: {:.5}", ypr[0]));
+                        ui.label(format!("Pitch: {:.5}", ypr[1]));
+                        ui.label(format!("Roll: {:.5}", ypr[2]));
+                    });
+                });
+            });
+        }
+
+        // Accelerometer data.
+        if let Some(acc) = &serial_data.acc {
+            ui.vertical_centered(|ui| {
                 ui.label("📈 Accelerometer:");
-                ui.label(format!("X: {}, Y: {}, Z: {}", acc[0], acc[1], acc[2]));
-            }
-            if let Some(bat) = &serial_data.bat {
+                ui.horizontal(|ui| {
+                    ui.label(format!("X: {}", acc[0]));
+                    ui.label(format!("Y: {}", acc[1]));
+                    ui.label(format!("Z: {}", acc[2]));
+                });
+            });
+        }
+
+        // Battery level.
+        if let Some(bat) = serial_data.bat {
+            ui.vertical_centered(|ui| {
                 ui.label("🔋 Battery Level:");
+                let battery_progress = (bat as f32 / 1250.0).clamp(0.0, 1.0);
+                ui.add(ProgressBar::new(battery_progress).desired_width(150.0));
                 ui.label(format!("{}", bat));
-            }
-            if let Some(bar) = &serial_data.bar {
+            });
+        }
+
+        // Barometer reading.
+        if let Some(bar) = serial_data.bar {
+            ui.vertical_centered(|ui| {
                 ui.label("🌡️ Barometer:");
                 ui.label(format!("{} Pa", bar));
-            }
-            if let Some(state) = &serial_data.state {
-                ui.label("🛡️ State:");
-                ui.label(state);
-            }
-        });
-
-        ctx.request_repaint();
+            });
+        }
     }
 }
 
@@ -150,8 +235,8 @@ fn main() {
     let gilrs = Arc::new(Mutex::new(Gilrs::new().unwrap()));
 
     // Create shared state for joystick, keyboard, and serial data.
-    let joystick_state = Arc::new(Mutex::new(joystick_controller::JoystickState::default()));
-    let keyboard_state = Arc::new(Mutex::new(keyboard::KeyboardState::default()));
+    let joystick_state = Arc::new(Mutex::new(JoystickState::default()));
+    let keyboard_state = Arc::new(Mutex::new(KeyboardState::default()));
     let serial_data = Arc::new(Mutex::new(SerialData::default()));
 
     // Spawn a thread to read serial data.
@@ -179,17 +264,18 @@ fn main() {
     });
 
     // Launch the UI.
-      let app = MyApp {
+    let app = MyApp {
         joystick_state,
-        keyboard_state,
+        // keyboard_state, // Commented out for now.
         serial_data,
+        current_window: AppWindow::Safe,
     };
     let native_options = eframe::NativeOptions::default();
     eframe::run_native(
-        "Joystick and Keyboard State",
+        "Drone UI",
         native_options,
         Box::new(|cc| {
-            customize_style(&cc.egui_ctx); // Apply custom style
+            customize_style(&cc.egui_ctx);
             Ok(Box::new(app))
         }),
     )
@@ -205,9 +291,9 @@ fn read_serial_data(port: PathBuf, serial_data: Arc<Mutex<SerialData>>) {
         match serial.read(&mut buf) {
             Ok(num) if num > 0 => {
                 let data = String::from_utf8_lossy(&buf[..num]);
-                println!("{}", data); // Print to console for debugging
+                println!("{}", data); // Debug output.
 
-                // Parse the data and update the shared state
+                // Parse the data and update the shared state.
                 let mut serial_data = serial_data.lock().unwrap();
                 for line in data.lines() {
                     if line.starts_with("DTT:") {
@@ -255,11 +341,9 @@ fn read_serial_data(port: PathBuf, serial_data: Arc<Mutex<SerialData>>) {
     }
 }
 
-/// Customize the UI style
+/// Customize the UI style.
 fn customize_style(ctx: &egui::Context) {
     let mut style = (*ctx.style()).clone();
-
-    // Customize fonts
     style.text_styles.insert(
         egui::TextStyle::Heading,
         egui::FontId::new(24.0, egui::FontFamily::Proportional),
@@ -268,11 +352,7 @@ fn customize_style(ctx: &egui::Context) {
         egui::TextStyle::Body,
         egui::FontId::new(16.0, egui::FontFamily::Proportional),
     );
-
-    // Customize spacing
-    style.spacing.item_spacing = egui::Vec2::new(10.0, 10.0);
-    style.spacing.button_padding = egui::Vec2::new(10.0, 5.0);
-
-    // Apply the custom style
+    style.spacing.item_spacing = Vec2::new(10.0, 10.0);
+    style.spacing.button_padding = Vec2::new(10.0, 5.0);
     ctx.set_style(style);
 }
