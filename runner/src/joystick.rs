@@ -194,39 +194,39 @@ pub fn read_joystick_ui(
     let mut last_command_time = Instant::now();
     let command_interval = Duration::from_millis(10); // Send commands every 10 ms
 
-    // let mut last_acknowledge_time = Instant::now();
-    // let acknowledge_interval = Duration::from_millis(300); 
+    let mut last_acknowledge_time = Instant::now();
+    let acknowledge_interval = Duration::from_millis(360);
 
     loop {
         // Check joystick connection periodically
-        if last_check_time.elapsed() >= check_interval {
-            let is_joystick_connected = is_joystick_connected(&gilrs);
+        // if last_check_time.elapsed() >= check_interval {
+            // let is_joystick_connected = is_joystick_connected(&gilrs);
 
-            if !is_joystick_connected && joystick_was_connected {
-                // Joystick was disconnected
-                let no_joystick_message = Message {
-                    command: NO_JOYSTICK_CONNECTED,
-                    value: 0,
-                };
-                let serialized = serialize_message(&no_joystick_message);
-                println!("No Joystick Connected: {:?}", serialized);
-                serial.write_all(&serialized).unwrap();
-
-                // Reset the joystick state
-                let mut state = shared_state.lock().unwrap();
-                state.buttons.clear();
-                state.axes.clear();
-                state.current_command = None;
-                state.last_message = None;
-
-                joystick_was_connected = false; // Update connection state
-            } else if is_joystick_connected && !joystick_was_connected {
-                // Joystick was reconnected
-                joystick_was_connected = true; // Update connection state
-            }
-
-            last_check_time = Instant::now();
-        }
+            // if !is_joystick_connected && joystick_was_connected {
+            //     // Joystick was disconnected
+            //     let no_joystick_message = Message {
+            //         command: NO_JOYSTICK_CONNECTED,
+            //         value: 0,
+            //     };
+            //     let serialized = serialize_message(&no_joystick_message);
+            //     println!("No Joystick Connected: {:?}", serialized);
+            //     serial.write_all(&serialized).unwrap();
+            //
+            //     // Reset the joystick state
+            //     let mut state = shared_state.lock().unwrap();
+            //     state.buttons.clear();
+            //     state.axes.clear();
+            //     state.current_command = None;
+            //     state.last_message = None;
+            //
+            //     joystick_was_connected = false; // Update connection state
+            // } else if is_joystick_connected && !joystick_was_connected {
+            //     // Joystick was reconnected
+            //     joystick_was_connected = true; // Update connection state
+            // }
+            //
+            // last_check_time = Instant::now();
+        // }
 
         // Lock the gilrs context for event polling.
         let mut gilrs = gilrs.lock().unwrap();
@@ -273,17 +273,17 @@ pub fn read_joystick_ui(
             last_command_time = Instant::now();
         }
 
-        // // Send acknowledge message every 500 ms
-        // if last_acknowledge_time.elapsed() >= acknowledge_interval {
-        //     let acknowledge_message = Message {
-        //         command: ACKNOWLEDGE_MESSAGE,
-        //         value: 0,
-        //     };
-        //     let serialized_acknowledge = serialize_message(&acknowledge_message);
-        //     if let Err(e) = serial.write_all(&serialized_acknowledge) {
-        //         eprintln!("Failed to send acknowledge message: {:?}", e);
-        //     }
-        //     last_acknowledge_time = Instant::now();
-        // }
+        // Send acknowledge message every 350 ms
+        if last_acknowledge_time.elapsed() >= acknowledge_interval {
+            let acknowledge_message = Message {
+                command: ACKNOWLEDGE_MESSAGE,
+                value: 0,
+            };
+            let serialized_acknowledge = serialize_message(&acknowledge_message);
+            if let Err(e) = serial.write_all(&serialized_acknowledge) {
+                eprintln!("Failed to send acknowledge message: {:?}", e);
+            }
+            last_acknowledge_time = Instant::now();
+        }
     }
 }

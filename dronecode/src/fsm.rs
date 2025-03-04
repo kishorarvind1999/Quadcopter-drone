@@ -322,10 +322,7 @@ impl DroneMode {
     }
 
     pub fn handle_panic_mode(&mut self, message: &Message) {
-        // send_bytes(b"Entering Panic Mode\n");
-
-        // doesnt go into this loop
-        if self.last_message != *message || self.ack>100 {
+        if self.last_message != *message || self.ack>60 {
             send_bytes(b"Entering Panic Mode\n");
             //equalize and ramp down motors in ~1sec
             let motors = get_motors();
