@@ -74,6 +74,7 @@ pub struct DroneMode {
     pub pressure_setpoint: u32,
     pub joystick_yprl: YawPitchRollLift,
     pub keyboard_trim_yprl: YawPitchRollLift,
+    pub ack: i16,
 }
 
 #[derive(Debug)]
@@ -127,6 +128,7 @@ impl DroneMode {
             pressure_setpoint: 0,
             joystick_yprl: YawPitchRollLift {yaw: 0, pitch: 0, roll: 0, lift: 0},
             keyboard_trim_yprl: YawPitchRollLift {yaw: 0, pitch: 0, roll: 0, lift: 0},
+            ack: 0,
         }
     }
 
@@ -139,6 +141,8 @@ impl DroneMode {
                 KB_SAFE_MODE => States::Safe,
                 CALIBRATION_MODE => States::Calibration,
                 YAW_CONTROLLED_MODE => States::YawControl,
+                FULL_CONTROL_MODE => States::FullControl,
+
                 _ => States::Manual,
             }
         }
@@ -169,6 +173,17 @@ impl DroneMode {
                         States::YawControl
                     }
                 }
+                FULL_CONTROL_MODE => {
+                    let flag = joystick.check_joystick(); //checks if joystick is in neutral
+                    if flag {
+                        send_bytes("Cannot switch to full control mode as joystick is not in neutral\n".to_string().as_bytes());
+                        States::Safe
+                    }
+                    else {
+                        send_bytes(format!("Switching to full control mode: {}\n", joystick.command).as_bytes());
+                        States::FullControl
+                    }
+                }
                 _ => States::Safe
             }
         }
@@ -191,9 +206,18 @@ impl DroneMode {
             }
         }
 
-        if message.command == NO_JOYSTICK_CONNECTED {
-            self.current_mode = States::Panic;
+        else if self.current_mode == States::FullControl {
+            self.current_mode = match message.command {
+                EXIT | KB_PANIC_MODE => States::Panic,
+                KB_SAFE_MODE => States::Safe,
+                MANUAL_MODE => States::Manual,
+                _ => States::FullControl,
+            }
         }
+
+        // if message.command == NO_JOYSTICK_CONNECTED {
+        //     self.current_mode = States::Panic;
+        // }
 
         self.process_state(message, ypr, pid);
 
@@ -213,6 +237,8 @@ impl DroneMode {
             },
             States::Calibration => self.handle_calibration_mode(message, ypr),
             States::YawControl => self.handle_yaw_control_mode(&message, &ypr, pid),
+            States::FullControl => self.handle_full_control_mode(&message, &ypr, pid),
+
             _ => {}
         }
     }
@@ -282,6 +308,8 @@ impl DroneMode {
 
     pub fn handle_safe_mode(&mut self) {
         if self.current_mode == States::Safe {
+            // send_bytes(b"Entering Safe Mode\n");
+
             Green.toggle();
             set_motors([0, 0, 0, 0]);
             self.joystick_yprl = YawPitchRollLift {yaw: 0, pitch: 0, roll: 0, lift: 0};
@@ -291,9 +319,11 @@ impl DroneMode {
     }
 
     pub fn handle_panic_mode(&mut self, message: &Message) {
-        if self.last_message != *message  {
-            send_bytes(b"Entering Panic Mode\n");
+        // send_bytes(b"Entering Panic Mode\n");
 
+        // doesnt go into this loop
+        if self.last_message != *message || self.ack>100 {
+            send_bytes(b"Entering Panic Mode\n");
             //equalize and ramp down motors in ~1sec
             let motors = get_motors();
             let mut min = motors[0]; //find the motor with the least rpm
@@ -323,7 +353,7 @@ impl DroneMode {
             self.ypr_setpoint = *ypr;
             self.pressure_setpoint = pressure;
 
-            send_bytes(format!("Setpoints saved - YPRL: {} {} {} {}\n", self.ypr_setpoint.yaw, self.ypr_setpoint.pitch, self.ypr_setpoint.roll, self.pressure_setpoint).as_bytes());
+            send_bytes(format!("Setpoints saved - Pressure, YPRL: {} {} {} {} {}\n", self.pressure_setpoint,self.ypr_setpoint.yaw, self.ypr_setpoint.pitch, self.ypr_setpoint.roll, self.pressure_setpoint).as_bytes());
 
             // Todo: Check if we need to switch to safe mode after calibration
             send_bytes(b"Calibration done!\n");
@@ -334,6 +364,7 @@ impl DroneMode {
 
     pub fn handle_yaw_control_mode(&mut self, message: &Message, ypr: &YawPitchRoll, pid: &mut PID){
         //calculate motor values from joystick input - same as manual mode
+
         let mut motors = self.handle_manual_mode(message);
 
         //get the correction value from PID controller and add that to the motor values
@@ -346,6 +377,27 @@ impl DroneMode {
 
         set_motors(motors)
     }
+
+    pub fn handle_full_control_mode(&mut self, message: &Message, ypr: &YawPitchRoll, pid: &mut PID){
+
+        //calculate motor values from joystick input - same as manual mode
+        let mut motors = self.handle_manual_mode(message);
+
+        //get the correction value from PID controller and add that to the motor values
+        let yaw_correction = pid.pid_correction(self.ypr_setpoint.yaw as i32, ypr.yaw as i32).clamp(-100, 100);
+        let pitch_correction = pid.pid_correction(self.ypr_setpoint.pitch as i32, ypr.pitch as i32).clamp(-100, 100);
+        let roll_correction = pid.pid_correction(self.ypr_setpoint.roll as i32, ypr.roll as i32).clamp(-100, 100);
+
+        motors[0] = (motors[0] as i32 - yaw_correction + pitch_correction).max(0) as u16;
+        motors[1] = (motors[1] as i32 + yaw_correction - roll_correction).max(0) as u16;
+        motors[2] = (motors[2] as i32 - yaw_correction - pitch_correction).max(0) as u16;
+        motors[3] = (motors[3] as i32 + yaw_correction + roll_correction).max(0) as u16;
+        send_bytes(format!("Yaw correction, Pitch correction, Roll correction: {} {} {}\n", yaw_correction, pitch_correction, roll_correction).as_bytes());
+
+        set_motors(motors)
+    }
+
+
 }
 
 // fn compute_motor_values(yaw: i16, pitch: i16, roll: i16, lift: i16) -> [u16; 4] {

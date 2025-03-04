@@ -15,6 +15,7 @@ use tudelft_quadrupel::time::{set_tick_frequency, wait_for_next_tick, Instant};
 use tudelft_quadrupel::uart::send_bytes;
 use crate::pid::PID;
 
+
 pub fn control_loop() -> ! {
     set_tick_frequency(100);
     let mut last = Instant::now();
@@ -25,15 +26,19 @@ pub fn control_loop() -> ! {
     let mut pid = PID::new(1.0, 1.0,1.0);
     let mut flag = false;
 
-    let mut ack = 0;
+    // let mut ack = 0;
 
+    for _ in 0..100 {
+        wait_for_next_tick();
+    }
+    
     for i in 0.. {
         let bat = read_battery();
 
-        // if bat < 11 {
+        // if bat < 1100 {
         //     send_bytes("Battery voltage is too low, cannot operate drone\n".to_string().as_bytes());
         //     if drone.current_mode != States::Safe {
-        //         drone.handle_panic_mode();
+        //         drone.handle_panic_mode(&message); 
         //     }
         //     continue
         // }
@@ -42,9 +47,11 @@ pub fn control_loop() -> ! {
         let now = Instant::now();
         let dt = now.duration_since(last);
         last = now;
-        ack += 1;
-
-        // send_bytes(format!("ack = {}", ack).as_bytes());
+        drone.ack += 1;
+        // if message.command == ACKNOWLEDGE_MESSAGE { 
+        //     ack = 0; 
+        //     send_bytes("acck received".to_string().as_bytes());
+        // }
 
         let motors = get_motors();
         let quaternion = block!(read_dmp_bytes()).unwrap();
@@ -57,6 +64,8 @@ pub fn control_loop() -> ! {
         if let Some(m) = comms::check_for_input() {
             send_bytes(format!("\nReceived command: {}\tReceived value: {}\n", m.command, m.value).as_bytes());
             message = m;
+            // send_bytes(format!("ACK correct {}\n",message.command).as_bytes());
+            drone.ack = 0;
         }
 
         joystick.set_joystick_value(&message); //store joystick value for future
@@ -68,18 +77,12 @@ pub fn control_loop() -> ! {
         }
 
         //set drone to panic mode if no acknowledge message from runner
-        // if message.command == ACKNOWLEDGE_MESSAGE { 
-        //     ack = 0;
-        //     flag = false;
-        //     send_bytes(format!("messgage = {}", message.command).as_bytes());
-        // }
-        
-        // if ack > 100 { 
-        //     send_bytes(format!("messgage = {}", message.command).as_bytes());
-        //     drone.current_mode == States::Panic; 
-        //     flag = true;
-        //     drone.handle_panic_mode(&message);
-        // }
+
+        if drone.ack > 60 { 
+        send_bytes(format!("ack {}", drone.ack).as_bytes());
+
+            drone.handle_panic_mode(&message); 
+        }
 
 
         if i % 100 == 0 {
