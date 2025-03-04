@@ -23,6 +23,7 @@ pub fn control_loop() -> ! {
     let mut message = Message::new();
     let mut joystick = Joystick::new();
     let mut pid = PID::new(1.0, 1.0,1.0);
+    let mut flag = false;
 
     let mut ack = 0;
 
@@ -41,7 +42,9 @@ pub fn control_loop() -> ! {
         let now = Instant::now();
         let dt = now.duration_since(last);
         last = now;
-        // ack += 1;
+        ack += 1;
+
+        // send_bytes(format!("ack = {}", ack).as_bytes());
 
         let motors = get_motors();
         let quaternion = block!(read_dmp_bytes()).unwrap();
@@ -60,13 +63,23 @@ pub fn control_loop() -> ! {
         drone.process_input(&message, &joystick, &ypr, &mut pid); //change the state based on input
 
         // If we do not have the seond part it means that joystick command will be lost when using the UI ...
-        if message.command > 9 && ![26, 27, 28, 29, 30, 31].contains(&message.command) {
+        if message.command > 9 && ![26, 27, 28, 29, 30].contains(&message.command) {
             message.command = 9; //setting keyboard inputs back to neutral after it is processed
         }
 
         //set drone to panic mode if no acknowledge message from runner
-        // if message.command == ACKNOWLEDGE_MESSAGE { ack = 0; send_bytes("acck received".to_string().as_bytes());}
-        // if ack > 10 { drone.current_mode == States::Panic; }
+        // if message.command == ACKNOWLEDGE_MESSAGE { 
+        //     ack = 0;
+        //     flag = false;
+        //     send_bytes(format!("messgage = {}", message.command).as_bytes());
+        // }
+        
+        // if ack > 100 { 
+        //     send_bytes(format!("messgage = {}", message.command).as_bytes());
+        //     drone.current_mode == States::Panic; 
+        //     flag = true;
+        //     drone.handle_panic_mode(&message);
+        // }
 
 
         if i % 100 == 0 {
