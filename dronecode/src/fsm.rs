@@ -353,9 +353,12 @@ fn compute_motor_values(yaw: i16, pitch: i16, roll: i16, lift: i16) -> [u16; 4] 
     let mut motors = [0; 4];
 
     let lift =adjust_throttle(lift);
-    let pitch =adjust_input(pitch);
-    let yaw =adjust_input(yaw);
-    let roll =adjust_input(roll);
+    let ypr_max = lift - 200;
+
+    let pitch =adjust_input(pitch, ypr_max);
+    let yaw =adjust_input(yaw, ypr_max);
+    let roll =adjust_input(roll, ypr_max);
+
     if lift >= 200 {
         motors[0] = (lift + pitch - yaw + OFFSET as i16).max(200) as u16;
         motors[1] = (lift - roll + yaw + OFFSET as i16).max(200) as u16;
@@ -400,12 +403,12 @@ impl<'a> Write for FmtBuffer<'a> {
     }
 }
 
-fn adjust_input(value: i16) -> i16 {
-    value.clamp(-400, 400)
+fn adjust_input(value: i16, max: i16) -> i16 {
+    value.clamp(-max, max)
 }
 
 fn adjust_throttle(value: i16) -> i16 {
-    value.clamp(0, 800)
+    value.clamp(0, 400)
 }
 
 
