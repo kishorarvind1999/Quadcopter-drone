@@ -78,11 +78,11 @@ pub fn control_loop() -> ! {
 
         //set drone to panic mode if no acknowledge message from runner
 
-        if drone.ack > 60 { 
-            send_bytes(format!("ack {}", drone.ack).as_bytes());
+        // if drone.ack > 60 { 
+        //     send_bytes(format!("ack {}", drone.ack).as_bytes());
 
-            drone.handle_panic_mode(&message); 
-        }
+        //     drone.handle_panic_mode(&message); 
+        // }
 
 
         if i % 100 == 0 {
