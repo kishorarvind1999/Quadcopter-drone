@@ -1,6 +1,6 @@
 // Command mappings for joystick
 pub const LIFT_UP: i16 = 0;
-// pub const LIFT_DOWN: i16 = 1;
+pub const LIFT_NEUTRAL: i16 = 1;
 pub const ROLL_RIGHT: i16 = 2;
 pub const ROLL_LEFT: i16 = 3;
 pub const PITCH_DOWN: i16 = 4;

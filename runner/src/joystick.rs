@@ -1,4 +1,4 @@
-use crate::constants::{LIFT_UP, ROLL_RIGHT, ROLL_LEFT, PITCH_DOWN, PITCH_UP, YAW_RIGHT, YAW_LEFT, EXIT, NEUTRAL, NO_JOYSTICK_CONNECTED, ACKNOWLEDGE_MESSAGE};
+use crate::constants::{LIFT_UP, LIFT_NEUTRAL, ROLL_RIGHT, ROLL_LEFT, PITCH_DOWN, PITCH_UP, YAW_RIGHT, YAW_LEFT, EXIT, NEUTRAL, NO_JOYSTICK_CONNECTED, ACKNOWLEDGE_MESSAGE};
 use crate::comms::{serialize_message, Message};
 use gilrs::{Axis, Button, Event as GilrsEvent, EventType, Gilrs};
 use std::collections::HashMap;
@@ -17,7 +17,6 @@ pub struct JoystickState {
 
 impl JoystickState {
     /// Maps joystick inputs to numeric drone commands and updates the current command.
-    /// Maps joystick inputs to numeric drone commands and updates the current command.
     fn map_to_command(&mut self) {
         // If any button is pressed, use the EXIT command.
         if self.buttons.values().any(|&v| v == 1.0) {
@@ -25,65 +24,75 @@ impl JoystickState {
             return;
         }
         
-        // Check that all axes (except throttle) and buttons are in their deadzones.
-        let is_initial_position =
-            self.axes.iter()
-                .filter(|(axis, _)| **axis != Axis::Unknown) // ignore throttle axis
-                .all(|(_, &v)| v.abs() < 0.1)
+        // Check that all non-throttle axes and buttons are in their deadzones.
+        let others_neutral = self.axes.iter()
+            .filter(|(axis, _)| **axis != Axis::Unknown) // ignore throttle axis
+            .all(|(_, &v)| v.abs() < 0.1)
             && self.buttons.values().all(|&v| v == 0.0);
 
-        if is_initial_position && !self.axes.contains_key(&Axis::Unknown) {
+        // If all non-throttle inputs are neutral and throttle is not even present,
+        // then the overall state is NEUTRAL.
+        if others_neutral && !self.axes.contains_key(&Axis::Unknown) {
             self.current_command = Some(NEUTRAL);
             return;
         }
 
+        // Process non-throttle axes first.
+
         // Pitch: LeftStickY (forward/backward)
-        if let Some(pitch) = self.axes.get(&Axis::LeftStickY) {
-            if *pitch > 0.4 {
+        if let Some(&pitch) = self.axes.get(&Axis::LeftStickY) {
+            if pitch > 0.4 {
                 self.current_command = Some(PITCH_UP);
                 return;
-            } else if *pitch < -0.4 {
+            } else if pitch < -0.4 {
                 self.current_command = Some(PITCH_DOWN);
                 return;
             }
         }
 
         // Roll: LeftStickX (left/right)
-        if let Some(roll) = self.axes.get(&Axis::LeftStickX) {
-            if *roll > 0.4 {
+        if let Some(&roll) = self.axes.get(&Axis::LeftStickX) {
+            if roll > 0.4 {
                 self.current_command = Some(ROLL_RIGHT);
                 return;
-            } else if *roll < -0.4 {
+            } else if roll < -0.4 {
                 self.current_command = Some(ROLL_LEFT);
                 return;
             }
         }
 
         // Yaw: RightZ (twist clockwise/counter-clockwise)
-        if let Some(yaw) = self.axes.get(&Axis::RightZ) {
-            if *yaw > 0.4 {
+        if let Some(&yaw) = self.axes.get(&Axis::RightZ) {
+            if yaw > 0.4 {
                 self.current_command = Some(YAW_RIGHT);
                 return;
-            } else if *yaw < -0.4 {
+            } else if yaw < -0.4 {
                 self.current_command = Some(YAW_LEFT);
                 return;
             }
         }
 
-        // Throttle: Always use throttle value if present,
-        // even if it’s in the middle.
+        // Now, if none of the non-throttle axes are active,
+        // process throttle (Axis::Unknown) input.
         if let Some(&throttle) = self.axes.get(&Axis::Unknown) {
-            // If the throttle's raw value is between 0.85 and 1.0, set the command to NEUTRAL.
-            if throttle >= 0.85 && throttle <= 1.0 {
-                self.current_command = Some(NEUTRAL);
-            } else {
-                self.current_command = Some(LIFT_UP);
+            // Only use throttle if pitch, roll, and yaw are in their deadzones.
+            let pitch_neutral = self.axes.get(&Axis::LeftStickY).map(|&v| v.abs() < 0.1).unwrap_or(true);
+            let roll_neutral  = self.axes.get(&Axis::LeftStickX).map(|&v| v.abs() < 0.1).unwrap_or(true);
+            let yaw_neutral   = self.axes.get(&Axis::RightZ).map(|&v| v.abs() < 0.1).unwrap_or(true);
+            if pitch_neutral && roll_neutral && yaw_neutral {
+                // When moving the lift axis to its "zero" region,
+                // send LIFT_NEUTRAL. Otherwise, send LIFT_UP.
+                if throttle >= 0.85 && throttle <= 1.0 {
+                    self.current_command = Some(LIFT_NEUTRAL);
+                } else {
+                    self.current_command = Some(LIFT_UP);
+                }
+                return;
             }
-            return;
         }
-        
+
+        // If no condition matches, default to NEUTRAL.
         self.current_command = Some(NEUTRAL);
-        
     }
 
     /// Converts the current joystick state into a Message.

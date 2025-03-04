@@ -17,7 +17,7 @@ use crate::yaw_pitch_roll::YawPitchRoll;
 
 //Command mappings for joystick and keyboard input
 pub const LIFT_UP: i16 = 0;
-pub const LIFT_DOWN: i16 = 1;
+pub const LIFT_NEUTRAL: i16 = 1;
 pub const ROLL_RIGHT: i16 = 2;
 pub const ROLL_LEFT: i16 = 3;
 pub const PITCH_DOWN: i16 = 4;
@@ -221,19 +221,19 @@ impl DroneMode {
         // Problem with this technique is when we drop the joystick fast to the neutral possition this will not work and probeblmy create many problems
         match message.command {
             // Joystick commands
-            LIFT_UP => {
+            LIFT_UP | LIFT_NEUTRAL=> {
                 let lift = message.value as i16;
-                self.joystick_yprl.lift = if lift.abs() < 200 { 0 } else { lift };
+                self.joystick_yprl.lift = if  lift.abs() < 200 { 0 } else { lift };
             },
-            PITCH_UP | PITCH_DOWN => {
+            PITCH_UP | PITCH_DOWN | NEUTRAL=> {
                 let pitch = message.value as i16;
                 self.joystick_yprl.pitch = if pitch.abs() < 200 { 0 } else if pitch > 0 {pitch - 200} else {pitch + 200};
             },
-            ROLL_LEFT | ROLL_RIGHT => {
+            ROLL_LEFT | ROLL_RIGHT | NEUTRAL=> {
                 let roll = message.value as i16;
                 self.joystick_yprl.roll = if roll.abs() < 200 { 0 } else if roll > 0 {roll - 200} else {roll + 200};
             },
-            YAW_LEFT | YAW_RIGHT => {
+            YAW_LEFT | YAW_RIGHT | NEUTRAL=> {
                 let yaw = message.value as i16;
                 self.joystick_yprl.yaw = if yaw.abs() < 200 { 0 } else if yaw > 0 {yaw - 200} else { yaw + 200};
             },
