@@ -72,14 +72,14 @@ pub fn control_loop() -> ! {
         drone.process_input(&message, &joystick, &ypr, &mut pid); //change the state based on input
 
         // If we do not have the seond part it means that joystick command will be lost when using the UI ...
-        if message.command > 9 && ![26, 27, 28, 29, 30].contains(&message.command) {
+        if message.command > 9 && ![26, 27, 28, 29, 30, 31].contains(&message.command) {
             message.command = 9; //setting keyboard inputs back to neutral after it is processed
         }
 
         //set drone to panic mode if no acknowledge message from runner
 
         if drone.ack > 60 { 
-        send_bytes(format!("ack {}", drone.ack).as_bytes());
+            send_bytes(format!("ack {}", drone.ack).as_bytes());
 
             drone.handle_panic_mode(&message); 
         }

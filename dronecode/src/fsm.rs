@@ -113,7 +113,10 @@ impl Joystick {
     }
 
     pub fn check_joystick(&self) -> bool {
-        if self.command == NEUTRAL || self.command == LIFT_NEUTRAL{ false }
+        if self.command == NEUTRAL || self.command == LIFT_NEUTRAL{ 
+            send_bytes(format!("the command in check_joystick {}", self.command).as_bytes());
+            false 
+        }
         else { true }
     }
 }
