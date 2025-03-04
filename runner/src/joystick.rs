@@ -195,9 +195,9 @@ pub fn read_joystick_ui(
     let command_interval = Duration::from_millis(10); // Send commands every 10 ms
 
     let mut last_acknowledge_time = Instant::now();
-    let acknowledge_interval = Duration::from_millis(100);
+    let acknowledge_interval = Duration::from_millis(100); //Send ack every 100ms
 
-    std::thread::sleep(Duration::from_secs(1));
+    std::thread::sleep(Duration::from_secs(1)); //wait for 1s before sending commands over uart
 
 
     loop {

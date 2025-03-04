@@ -26,6 +26,7 @@ pub fn control_loop() -> ! {
     let mut pid = PID::new(1.0, 1.0,1.0);
     let mut flag = false;
 
+    //wait 1s before sending messages over uart
     for _ in 0..100 {
         wait_for_next_tick();
     }
@@ -56,7 +57,9 @@ pub fn control_loop() -> ! {
 
         //check for input message (joystick/keyboard) and change the state
         if let Some(m) = comms::check_for_input() {
-            send_bytes(format!("\nReceived command: {}\tReceived value: {}\n", m.command, m.value).as_bytes());
+            if message.command != ACKNOWLEDGE_MESSAGE {
+                send_bytes(format!("\nReceived command: {}\tReceived value: {}\n", m.command, m.value).as_bytes());
+            }
             message = m;
             drone.ack = 0;
             flag = false;
