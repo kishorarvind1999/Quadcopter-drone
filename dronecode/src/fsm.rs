@@ -254,15 +254,20 @@ impl DroneMode {
                 let lift = message.value as i16;
                 self.joystick_yprl.lift = if  lift.abs() < 200 { 0 } else { lift };
             },
-            PITCH_UP | PITCH_DOWN | NEUTRAL=> {
+            NEUTRAL => {
+                self.joystick_yprl.yaw = 0;
+                self.joystick_yprl.pitch = 0;
+                self.joystick_yprl.roll = 0;
+            }
+            PITCH_UP | PITCH_DOWN => {
                 let pitch = message.value as i16;
                 self.joystick_yprl.pitch = if pitch.abs() < 200 { 0 } else if pitch > 0 {pitch - 200} else {pitch + 200};
             },
-            ROLL_LEFT | ROLL_RIGHT | NEUTRAL=> {
+            ROLL_LEFT | ROLL_RIGHT => {
                 let roll = message.value as i16;
                 self.joystick_yprl.roll = if roll.abs() < 200 { 0 } else if roll > 0 {roll - 200} else {roll + 200};
             },
-            YAW_LEFT | YAW_RIGHT | NEUTRAL=> {
+            YAW_LEFT | YAW_RIGHT => {
                 let yaw = message.value as i16;
                 self.joystick_yprl.yaw = if yaw.abs() < 200 { 0 } else if yaw > 0 {yaw - 200} else { yaw + 200};
             },
