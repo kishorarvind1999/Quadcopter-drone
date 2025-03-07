@@ -21,16 +21,31 @@ impl PID {
         }
     }
 
-    pub fn pid_correction(&mut self, setpoint: i32, measured: i32) -> i32 {
+    pub fn pid_correction(&mut self, setpoint: f32, measured: f32) -> i32 {
+        let scale = 65536; // dividing with 2^16 to get the fractional part
+        let dt = 10; //assume the loop runs every 10ms
+
+        let current_err_f32 = setpoint - measured;
+
+        //convert to fixed point
+        let setpoint = (setpoint * scale as f32) as i32;
+        let measured = (measured * scale as f32) as i32;
+
         let current_err = setpoint - measured;
 
         // Compute PID terms - divide by 2^16 to get fractional part
-        let p_term = self.kp * (current_err - self.last_error) / 65536;
-        let i_term = self.ki * current_err / 65536;
-        let d_term = self.kd * (current_err - 2 * self.last_error + self.previous_error) / 65536;
+        // let p_term = self.kp * (current_err - self.last_error);
+        // let i_term = self.ki * current_err;
+        // let d_term = self.kd * (current_err - 2 * self.last_error + self.previous_error);
+
+        let p_term = self.kp * current_err;
+        let d_term = self.kd * ((current_err - self.last_error)/dt);
+        let i_term = self.ki * ((current_err + self.last_error + self.previous_error)/3) * dt;
 
         // Compute final output
-        let output = p_term + i_term + d_term;
+        let output = (p_term + i_term + d_term)/scale;
+
+        send_bytes(format!("Current error: {}\t Output: {}\n", current_err_f32, output).as_bytes());
 
         // Update error history
         self.previous_error = self.last_error;

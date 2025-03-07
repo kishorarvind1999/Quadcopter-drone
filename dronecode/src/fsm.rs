@@ -307,7 +307,7 @@ impl DroneMode {
             lift: self.joystick_yprl.lift + self.keyboard_trim_yprl.lift,
         };
 
-        send_bytes(format!("YPRL values: {} {} {} {}\n\n", combined_yprl.yaw, combined_yprl.pitch, combined_yprl.roll, combined_yprl.lift).as_bytes());
+        //send_bytes(format!("YPRL values: {} {} {} {}\n\n", combined_yprl.yaw, combined_yprl.pitch, combined_yprl.roll, combined_yprl.lift).as_bytes());
 
         let motors = compute_motor_values(combined_yprl.yaw, combined_yprl.pitch, combined_yprl.roll, combined_yprl.lift);
 
@@ -373,12 +373,12 @@ impl DroneMode {
         let mut motors = self.handle_manual_mode(message);
 
         //get the correction value from PID controller and add that to the motor values
-        let yaw_correction = pid.pid_correction(self.ypr_setpoint.yaw as i32, ypr.yaw as i32).clamp(-100, 100);
-        motors[0] = (motors[0] as i32 + yaw_correction).max(0) as u16;
-        motors[1] = (motors[1] as i32 - yaw_correction).max(0) as u16;
-        motors[2] = (motors[2] as i32 + yaw_correction).max(0) as u16;
-        motors[3] = (motors[3] as i32 - yaw_correction).max(0) as u16;
-        send_bytes(format!("Yaw correction: {}\n", yaw_correction).as_bytes());
+        let yaw_correction = pid.pid_correction(self.ypr_setpoint.yaw, ypr.yaw).clamp(-100, 100);
+        motors[0] = (motors[0] as i32 - yaw_correction).max(0) as u16;
+        motors[1] = (motors[1] as i32 + yaw_correction).max(0) as u16;
+        motors[2] = (motors[2] as i32 - yaw_correction).max(0) as u16;
+        motors[3] = (motors[3] as i32 + yaw_correction).max(0) as u16;
+        //send_bytes(format!("Yaw correction: {}\n", yaw_correction).as_bytes());
 
         set_motors(motors)
     }
@@ -389,9 +389,9 @@ impl DroneMode {
         let mut motors = self.handle_manual_mode(message);
 
         //get the correction value from PID controller and add that to the motor values
-        let yaw_correction = pid.pid_correction(self.ypr_setpoint.yaw as i32, ypr.yaw as i32).clamp(-100, 100);
-        let pitch_correction = pid.pid_correction(self.ypr_setpoint.pitch as i32, ypr.pitch as i32).clamp(-100, 100);
-        let roll_correction = pid.pid_correction(self.ypr_setpoint.roll as i32, ypr.roll as i32).clamp(-100, 100);
+        let yaw_correction = pid.pid_correction(self.ypr_setpoint.yaw, ypr.yaw).clamp(-100, 100);
+        let pitch_correction = pid.pid_correction(self.ypr_setpoint.pitch, ypr.pitch).clamp(-100, 100);
+        let roll_correction = pid.pid_correction(self.ypr_setpoint.roll, ypr.roll).clamp(-100, 100);
 
         motors[0] = (motors[0] as i32 - yaw_correction + pitch_correction).max(0) as u16;
         motors[1] = (motors[1] as i32 + yaw_correction - roll_correction).max(0) as u16;
