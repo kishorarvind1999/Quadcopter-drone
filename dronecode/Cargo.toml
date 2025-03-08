@@ -10,3 +10,4 @@ tudelft-quadrupel = "3"
 micromath = "2"
 serde = { version = "1.0.216", default-features = false, features = ["derive"] }
 postcard = { version = "1.0", default-features = false }
+fixed = "2.0.0-alpha.28.0"
