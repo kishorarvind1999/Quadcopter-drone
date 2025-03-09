@@ -380,7 +380,7 @@ impl DroneMode {
         motors[3] = (motors[3] as i32 + yaw_correction).max(0) as u16;
 
         let error = self.ypr_setpoint.yaw - ypr.yaw;
-        send_bytes(format!("Error: {}\tYaw correction: {}\n", error, yaw_correction).as_bytes());
+        // send_bytes(format!("Error: {}\tYaw correction: {}\n", error, yaw_correction).as_bytes());
 
         set_motors(motors)
     }

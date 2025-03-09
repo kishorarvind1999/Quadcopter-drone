@@ -75,7 +75,7 @@ impl eframe::App for MyApp {
                     "Safe" => AppWindow::Safe,
                     "Manual" => AppWindow::Manual,
                     "Calibration" => AppWindow::Calibration,
-                    "YawControlled" => AppWindow::YawControlled,
+                    "YawControl" => AppWindow::YawControlled,
                     "FullControl" => AppWindow::FullControl,
                     _ => self.current_window.clone(),
                 };
