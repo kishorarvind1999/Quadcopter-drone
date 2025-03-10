@@ -50,12 +50,13 @@ impl AppWindow {
 #[derive(Default, Debug)]
 struct SerialData {
     dtt: Option<String>,   // Delta time
-    mtr: Option<[i32; 4]>,   // Motor speeds (0 to 400)
-    ypr: Option<[f32; 3]>,   // Yaw, Pitch, Roll
-    acc: Option<[i32; 3]>,   // Accelerometer data
+    mtr: Option<[i32; 4]>, // Motor speeds (0 to 400)
+    ypr: Option<[f32; 3]>, // Yaw, Pitch, Roll
+    acc: Option<[i32; 3]>, // Accelerometer data
     bat: Option<i32>,      // Battery level (0 to 1250)
     bar: Option<i32>,      // Barometer data
     state: Option<String>, // State string (e.g., "Safe")
+    yaw_error: Option<f32>, // Yaw error
 }
 
 /// Our UI application.
@@ -159,13 +160,13 @@ impl MyApp {
     fn show_serial_data_section(&self, ui: &mut egui::Ui) {
         ui.heading("📡 Serial Data");
         ui.separator();
-
+    
         let serial_data = self.serial_data.lock().unwrap();
-
+    
         if let Some(dtt) = &serial_data.dtt {
             ui.label(format!("🕒 Delta Time: {}", dtt));
         }
-
+    
         // Motor speeds arranged in four columns with reduced spacing.
         if let Some(mtr) = &serial_data.mtr {
             ui.label("🚀 Motor Speeds:");
@@ -181,22 +182,27 @@ impl MyApp {
                 }
             });
         }
-
+    
         // Yaw, Pitch, Roll displayed with label above the values.
         if let Some(ypr) = &serial_data.ypr {
             ui.vertical_centered(|ui| {
                 ui.label("🧭 Yaw, Pitch, Roll:");
-        
-                ui.horizontal(|ui| { 
-                    ui.centered_and_justified(|ui| {
-                        ui.label(format!("Yaw: {:.5}", ypr[0]));
-                        ui.label(format!("Pitch: {:.5}", ypr[1]));
-                        ui.label(format!("Roll: {:.5}", ypr[2]));
-                    });
+                ui.horizontal(|ui| {
+                    ui.label(format!("Yaw: {:.5}", ypr[0]));
+                    ui.label(format!("Pitch: {:.5}", ypr[1]));
+                    ui.label(format!("Roll: {:.5}", ypr[2]));
                 });
             });
         }
-
+    
+        // Yaw error displayed.
+        if let Some(yaw_error) = serial_data.yaw_error {
+            ui.vertical_centered(|ui| {
+                ui.label("🔄 Yaw Error:");
+                ui.label(format!("{:.5}", yaw_error));
+            });
+        }
+    
         // Accelerometer data.
         if let Some(acc) = &serial_data.acc {
             ui.vertical_centered(|ui| {
@@ -208,7 +214,7 @@ impl MyApp {
                 });
             });
         }
-
+    
         // Battery level.
         if let Some(bat) = serial_data.bat {
             ui.vertical_centered(|ui| {
@@ -218,7 +224,7 @@ impl MyApp {
                 ui.label(format!("{}", bat));
             });
         }
-
+    
         // Barometer reading.
         if let Some(bar) = serial_data.bar {
             ui.vertical_centered(|ui| {
@@ -334,6 +340,10 @@ fn read_serial_data(port: PathBuf, serial_data: Arc<Mutex<SerialData>>) {
                         }
                     } else if line.starts_with("State:") {
                         serial_data.state = Some(line.replace("State:", "").trim().to_string());
+                    } else if line.starts_with("Yaw error:") {
+                        if let Ok(yaw_error) = line.replace("Yaw error:", "").trim().parse::<f32>() {
+                            serial_data.yaw_error = Some(yaw_error);
+                        }
                     }
                 }
             }

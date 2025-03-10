@@ -68,7 +68,7 @@ pub fn control_loop() -> ! {
         joystick.set_joystick_value(&message); //store joystick value for future
         drone.process_input(&message, &joystick, &ypr, &mut pid); //change the state based on input
 
-        if message.command > 9 && message.command < 26 {
+        if message.command > 9 && message.command < 26 || message.command == 27 {
             message.command = 9; //setting keyboard inputs back to neutral after it is processed
         }
 

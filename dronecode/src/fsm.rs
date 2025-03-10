@@ -218,9 +218,9 @@ impl DroneMode {
             }
         }
 
-        // if message.command == NO_JOYSTICK_CONNECTED {
-        //     self.current_mode = States::Panic;
-        // }
+        if message.command == NO_JOYSTICK_CONNECTED {
+            self.current_mode = States::Panic;
+        }
 
         self.process_state(message, ypr, pid);
 
@@ -352,7 +352,7 @@ impl DroneMode {
     }
 
     pub fn handle_calibration_mode(&mut self, message: &Message, ypr: &YawPitchRoll) {
-        if self.last_message != *message && message.command == CALIBRATION_MODE{
+        if  message.command == CALIBRATION_MODE{
             send_bytes(b"Entering Calibration Mode\n");
             let pressure = read_pressure();
             self.ypr_setpoint = *ypr;
