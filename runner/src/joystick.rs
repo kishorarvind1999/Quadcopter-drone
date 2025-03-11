@@ -6,7 +6,6 @@ use std::io::Write;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-
 /// current state of joystick buttons and axes.
 #[derive(Debug, Default)]
 pub struct JoystickState {
@@ -83,7 +82,7 @@ impl JoystickState {
             if pitch_neutral && roll_neutral && yaw_neutral {
                 // When moving the lift axis to its "zero" region,
                 // send LIFT_NEUTRAL. Otherwise, send LIFT_UP.
-                if throttle >= 0.90 && throttle <= 1.0 {
+                if throttle >= 0.85 && throttle <= 1.0 {
                     self.current_command = Some(LIFT_NEUTRAL);
                 } else {
                     self.current_command = Some(LIFT_UP);
@@ -100,56 +99,26 @@ impl JoystickState {
     pub fn to_message(&self) -> Option<Message> {
         if let Some(command) = self.current_command {
             let value: i16 = match command {
-                // LIFT_UP => {
-                //     if let Some(throttle) = self.axes.get(&Axis::Unknown) {
-                //         // Invert the throttle value by multiplying by -1
-                //         // if(throttle )
-
-
-                //         let inverted = -*throttle;
-                //         // send_bytes(format!("throttle value {}", throttle).as_bytes());
-                //         // Map from [-1, 1] to [0, 800]:
-                //         // -1 (inverted) => 0, 0 => 400, 1 (inverted) => 800.
-                //         let normalized = (inverted + 1.0) / 2.0; // normalize to [0, 1]
-                //         (normalized * 400.0) as i16
-                //     } else {
-                //         0
-                //     }
-                // },
-
                 LIFT_UP => {
                     if let Some(throttle) = self.axes.get(&Axis::Unknown) {
-                        let inverted = -*throttle; // Invert the throttle input
-                
-                        let normalized = if inverted <= -0.8 {
-                            0
-                        } else if inverted <= 0.2 {
-                            // Linearly map from [-0.4, 0.2] to [0, 200]
-                            let clamped = (inverted + 0.4).max(0.0).min(0.6); // Ensure within range
-                            ((clamped / 0.6) * 200.0) as i16
-                        } else if inverted <= 0.8 {
-                            // Linearly map from [0.2, 0.8] to [200, 400]
-                            let clamped = (inverted - 0.2).max(0.0).min(0.6); // Ensure within range
-                            (200.0 + (clamped / 0.6) * 200.0) as i16
-                        } else {
-                            400
-                        };
-                
-                        normalized.max(0) // Ensure the final output is never negative
+                        // Invert the throttle value by multiplying by -1
+                        let inverted = -*throttle;
+                        // Map from [-1, 1] to [0, 800]:
+                        // -1 (inverted) => 0, 0 => 400, 1 (inverted) => 800.
+                        let normalized = (inverted + 1.0) / 2.0; // normalize to [0, 1]
+                        (normalized * 500.0) as i16
                     } else {
                         0
                     }
                 },
-                
-                
                 ROLL_RIGHT | ROLL_LEFT => self
                     .axes
                     .get(&Axis::LeftStickX)
                     .map(|&v| {
                         if v >= 0.0 {
-                            (((v - 0.4) / 0.6) * 400.0) as i16
+                            (((v - 0.4) / 0.6) * 500.0) as i16
                         } else {
-                            -(((-v - 0.4) / 0.6) * 400.0) as i16
+                            -(((-v - 0.4) / 0.6) * 500.0) as i16
                         }
                     })
                     .unwrap_or(0),
@@ -159,9 +128,9 @@ impl JoystickState {
                     .get(&Axis::LeftStickY)
                     .map(|&v| {
                         if v >= 0.0 {
-                            (((v - 0.4) / 0.6) * 400.0) as i16
+                            -(((v - 0.4) / 0.6) * 500.0) as i16
                         } else {
-                            -(((-v - 0.4) / 0.6) * 400.0) as i16
+                            (((-v - 0.4) / 0.6) * 500.0) as i16
                         }
                     })
                     .unwrap_or(0),
@@ -171,9 +140,9 @@ impl JoystickState {
                     .get(&Axis::RightZ)
                     .map(|&v| {
                         if v >= 0.0 {
-                            (((v - 0.4) / 0.6) * 400.0) as i16
+                            (((v - 0.4) / 0.6) * 500.0) as i16
                         } else {
-                            -(((-v - 0.4) / 0.6) * 400.0) as i16
+                            -(((-v - 0.4) / 0.6) * 500.0) as i16
                         }
                     })
                     .unwrap_or(0),

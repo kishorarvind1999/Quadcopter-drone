@@ -299,7 +299,7 @@ impl MyApp {
             ui.columns(4, |cols| {
                 for (i, col) in cols.iter_mut().enumerate() {
                     let speed = mtr[i];
-                    let progress = (speed as f32 / 400.0).clamp(0.0, 1.0);
+                    let progress = (speed as f32 / 500.0).clamp(0.0, 1.0);
                     col.vertical_centered(|ui| {
                         ui.label(format!("M{}", i + 1));
                         ui.add(ProgressBar::new(progress).desired_width(80.0));

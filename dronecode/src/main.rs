@@ -13,7 +13,7 @@ use core::ptr::addr_of_mut;
 use serde::{Deserialize, Serialize};
 use tudelft_quadrupel::initialize::initialize;
 use tudelft_quadrupel::led::Led::{Green, Red, Yellow};
-use tudelft_quadrupel::motor::set_motors;
+use tudelft_quadrupel::motor::{set_motor_max, set_motors};
 use tudelft_quadrupel::time::assembly_delay;
 use tudelft_quadrupel::uart::send_bytes;
 use tudelft_quadrupel::{entry, uart};
@@ -46,7 +46,6 @@ fn main() -> ! {
             initialize(addr_of_mut!(HEAP_MEMORY), true);
         }
     }
-
     control_loop()
 }
 

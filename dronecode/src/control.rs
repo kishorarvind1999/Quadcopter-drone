@@ -9,7 +9,7 @@ use tudelft_quadrupel::barometer::read_pressure;
 use tudelft_quadrupel::battery::read_battery;
 use tudelft_quadrupel::block;
 use tudelft_quadrupel::led::Led::Blue;
-use tudelft_quadrupel::motor::get_motors;
+use tudelft_quadrupel::motor::{get_motors, set_motor_max};
 use tudelft_quadrupel::mpu::{read_dmp_bytes, read_raw};
 use tudelft_quadrupel::time::{set_tick_frequency, wait_for_next_tick, Instant};
 use tudelft_quadrupel::uart::send_bytes;
@@ -18,6 +18,7 @@ use crate::pid::PID;
 
 pub fn control_loop() -> ! {
     set_tick_frequency(100);
+    set_motor_max(500);
     let mut last = Instant::now();
 
     let mut drone = DroneMode::new(); //start drone in safe mode
