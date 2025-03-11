@@ -232,12 +232,12 @@ impl DroneMode {
                     States::YawControl
                 }
                 KI_CONST_PLUS => {
-                    pid.kp += I32F6::from_num(1);
+                    pid.ki += I32F6::from_num(1);
                     States::YawControl
                 }
                 KI_CONST_MINUS => {
-                    if pid.kp > 0 {
-                        pid.kp -= I32F6::from_num(1);
+                    if pid.ki > 0 {
+                        pid.ki -= I32F6::from_num(1);
                     }
                     States::YawControl
                 }
@@ -459,7 +459,7 @@ fn compute_motor_values(yaw: i16, pitch: i16, roll: i16, lift: i16) -> [u16; 4] 
 
     let lift =adjust_throttle(lift);
     let mut ypr_max = 0;
-    if lift > 300 {
+    if lift > 290 {
         ypr_max = 400 - lift;
 
     } else {
@@ -470,7 +470,7 @@ fn compute_motor_values(yaw: i16, pitch: i16, roll: i16, lift: i16) -> [u16; 4] 
     let yaw =adjust_input(yaw, ypr_max);
     let roll =adjust_input(roll, ypr_max);
 
-    if lift >= 200 {
+    if lift >= 180 {
         motors[0] = (lift + pitch - yaw + OFFSET as i16).max(0) as u16;
         motors[1] = (lift - roll + yaw + OFFSET as i16).max(0) as u16;
         motors[2] = (lift - pitch - yaw + OFFSET as i16).max(0) as u16;
