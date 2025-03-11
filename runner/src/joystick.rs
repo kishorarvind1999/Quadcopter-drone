@@ -42,10 +42,10 @@ impl JoystickState {
         // Pitch: LeftStickY (forward/backward)
         if let Some(&pitch) = self.axes.get(&Axis::LeftStickY) {
             if pitch > 0.4 {
-                self.current_command = Some(PITCH_UP);
+                self.current_command = Some(PITCH_DOWN);
                 return;
             } else if pitch < -0.4 {
-                self.current_command = Some(PITCH_DOWN);
+                self.current_command = Some(PITCH_UP);
                 return;
             }
         }
