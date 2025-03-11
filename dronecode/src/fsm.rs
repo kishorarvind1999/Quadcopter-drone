@@ -14,6 +14,9 @@ use tudelft_quadrupel::uart::send_bytes;
 use tudelft_quadrupel::barometer::read_pressure;
 use crate::pid::PID;
 use crate::yaw_pitch_roll::YawPitchRoll;
+use tudelft_quadrupel::mpu::{read_dmp_bytes, read_raw};
+use tudelft_quadrupel::time::{set_tick_frequency, wait_for_next_tick, Instant};
+
 
 //Command mappings for joystick and keyboard input
 pub const LIFT_UP: i16 = 0;
@@ -396,23 +399,61 @@ impl DroneMode {
         set_motors(motors)
     }
 
-    pub fn handle_full_control_mode(&mut self, message: &Message, ypr: &YawPitchRoll, pid: &mut PID){
+    // pub fn handle_full_control_mode(&mut self, message: &Message, ypr: &YawPitchRoll, pid: &mut PID){
 
-        //calculate motor values from joystick input - same as manual mode
-        let mut motors = self.handle_manual_mode(message);
+    //     //calculate motor values from joystick input - same as manual mode
+    //     let mut motors = self.handle_manual_mode(message);
 
-        //get the correction value from PID controller and add that to the motor values
-        let yaw_correction = pid.pid_correction(self.ypr_setpoint.yaw, ypr.yaw).clamp(-100, 100);
-        let pitch_correction = pid.pid_correction(self.ypr_setpoint.pitch, ypr.pitch).clamp(-100, 100);
-        let roll_correction = pid.pid_correction(self.ypr_setpoint.roll, ypr.roll).clamp(-100, 100);
+    //     //get the correction value from PID controller and add that to the motor values
+    //     let yaw_correction = pid.pid_correction(self.ypr_setpoint.yaw, ypr.yaw).clamp(-100, 100);
+    //     let pitch_correction = pid.pid_correction(self.ypr_setpoint.pitch, ypr.pitch).clamp(-100, 100);
+    //     let roll_correction = pid.pid_correction(self.ypr_setpoint.roll, ypr.roll).clamp(-100, 100);
 
-        motors[0] = (motors[0] as i32 - yaw_correction + pitch_correction).max(0) as u16;
-        motors[1] = (motors[1] as i32 + yaw_correction - roll_correction).max(0) as u16;
-        motors[2] = (motors[2] as i32 - yaw_correction - pitch_correction).max(0) as u16;
-        motors[3] = (motors[3] as i32 + yaw_correction + roll_correction).max(0) as u16;
-        send_bytes(format!("Yaw correction, Pitch correction, Roll correction: {} {} {}\n", yaw_correction, pitch_correction, roll_correction).as_bytes());
+    //     motors[0] = (motors[0] as i32 - yaw_correction + pitch_correction).max(0) as u16;
+    //     motors[1] = (motors[1] as i32 + yaw_correction - roll_correction).max(0) as u16;
+    //     motors[2] = (motors[2] as i32 - yaw_correction - pitch_correction).max(0) as u16;
+    //     motors[3] = (motors[3] as i32 + yaw_correction + roll_correction).max(0) as u16;
+    //     send_bytes(format!("Yaw correction, Pitch correction, Roll correction: {} {} {}\n", yaw_correction, pitch_correction, roll_correction).as_bytes());
 
-        set_motors(motors)
+    //     set_motors(motors)
+    // }
+
+    pub fn handle_full_control_mode(
+        // pub fn handle_raw_sensing_mode(
+        &mut self,
+        message: &Message,
+        ypr: &YawPitchRoll,
+        pid: &mut PID,
+    ) {        
+        
+        send_bytes(b"Raw Mode\n");
+
+        let mut last_val = Instant::now();
+        let (accel, gyro) = read_raw().unwrap();
+
+        let yaw_acc = accel.z;
+        let pitch_acc = accel.x;
+        let roll_acc = accel.y;
+
+        let yaw_angle: f32 = pid
+        .pid_correction(self.ypr_setpoint.yaw, ypr.yaw).clamp(-100,100) as f32;
+        let pitch_angle: f32 = pid
+        .pid_correction(self.ypr_setpoint.pitch, ypr.pitch).clamp(-100,100) as f32;
+        let roll_angle: f32 = pid
+        .pid_correction(self.ypr_setpoint.roll, ypr.roll).clamp(-100,100) as f32;
+
+        let now_val = Instant::now();
+        let dt = now_val.duration_since(last_val);
+        last_val = now_val;
+        send_bytes(
+            format!(
+                "YPR Angles, dt {} {} {} {:?}\n",
+                yaw_angle, pitch_angle, roll_angle, dt
+            )
+            .as_bytes());
+
+
+        // Todo: fix dt from loop
     }
 
 }
