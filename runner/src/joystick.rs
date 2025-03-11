@@ -179,7 +179,6 @@ fn is_joystick_connected(gilrs: &Mutex<Gilrs>) -> bool {
     gilrs.lock().unwrap().gamepads().next().is_some()
 }
 
-
 // Reads joystick events, converts state to a Message, serializes it,
 /// and sends it over the provided serial connection.
 pub fn read_joystick_ui(
@@ -195,41 +194,41 @@ pub fn read_joystick_ui(
     let command_interval = Duration::from_millis(10); // Send commands every 10 ms
 
     let mut last_acknowledge_time = Instant::now();
-    let acknowledge_interval = Duration::from_millis(100); //Send ack every 100ms
+    let acknowledge_interval = Duration::from_millis(290); //Send ack every 150 ms
 
     std::thread::sleep(Duration::from_secs(1)); //wait for 1s before sending commands over uart
 
 
     loop {
         // Check joystick connection periodically
-        // if last_check_time.elapsed() >= check_interval {
-            // let is_joystick_connected = is_joystick_connected(&gilrs);
+        if last_check_time.elapsed() >= check_interval {
+            let is_joystick_connected = is_joystick_connected(&gilrs);
 
-            // if !is_joystick_connected && joystick_was_connected {
-            //     // Joystick was disconnected
-            //     let no_joystick_message = Message {
-            //         command: NO_JOYSTICK_CONNECTED,
-            //         value: 0,
-            //     };
-            //     let serialized = serialize_message(&no_joystick_message);
-            //     println!("No Joystick Connected: {:?}", serialized);
-            //     serial.write_all(&serialized).unwrap();
-            //
-            //     // Reset the joystick state
-            //     let mut state = shared_state.lock().unwrap();
-            //     state.buttons.clear();
-            //     state.axes.clear();
-            //     state.current_command = None;
-            //     state.last_message = None;
-            //
-            //     joystick_was_connected = false; // Update connection state
-            // } else if is_joystick_connected && !joystick_was_connected {
-            //     // Joystick was reconnected
-            //     joystick_was_connected = true; // Update connection state
-            // }
-            //
-            // last_check_time = Instant::now();
-        // }
+            if !is_joystick_connected && joystick_was_connected {
+                // Joystick was disconnected
+                let no_joystick_message = Message {
+                    command: NO_JOYSTICK_CONNECTED,
+                    value: 0,
+                };
+                let serialized = serialize_message(&no_joystick_message);
+                println!("No Joystick Connected: {:?}", serialized);
+                serial.write_all(&serialized).unwrap();
+            
+                // Reset the joystick state
+                let mut state = shared_state.lock().unwrap();
+                state.buttons.clear();
+                state.axes.clear();
+                state.current_command = None;
+                state.last_message = None;
+            
+                joystick_was_connected = false; // Update connection state
+            } else if is_joystick_connected && !joystick_was_connected {
+                // Joystick was reconnected
+                joystick_was_connected = true; // Update connection state
+            }
+            
+            last_check_time = Instant::now();
+        }
 
         // Lock the gilrs context for event polling.
         let mut gilrs = gilrs.lock().unwrap();
@@ -276,7 +275,7 @@ pub fn read_joystick_ui(
             last_command_time = Instant::now();
         }
 
-        // Send acknowledge message every 350 ms
+        // Send acknowledge message every 150 ms
         if last_acknowledge_time.elapsed() >= acknowledge_interval {
             let acknowledge_message = Message {
                 command: ACKNOWLEDGE_MESSAGE,
