@@ -104,8 +104,6 @@ impl JoystickState {
                 //     if let Some(throttle) = self.axes.get(&Axis::Unknown) {
                 //         // Invert the throttle value by multiplying by -1
                 //         // if(throttle )
-
-
                 //         let inverted = -*throttle;
                 //         // send_bytes(format!("throttle value {}", throttle).as_bytes());
                 //         // Map from [-1, 1] to [0, 800]:
@@ -116,30 +114,25 @@ impl JoystickState {
                 //         0
                 //     }
                 // },
-
-                LIFT_UP => {
-                    if let Some(throttle) = self.axes.get(&Axis::Unknown) {
-                        let inverted = -*throttle; // Invert the throttle input
-                
-                        let normalized = if inverted <= -0.8 {
-                            0
-                        } else if inverted <= 0.2 {
-                            // Linearly map from [-0.4, 0.2] to [0, 200]
-                            let clamped = (inverted + 0.4).max(0.0).min(0.6); // Ensure within range
-                            ((clamped / 0.6) * 200.0) as i16
-                        } else if inverted <= 0.8 {
-                            // Linearly map from [0.2, 0.8] to [200, 400]
-                            let clamped = (inverted - 0.2).max(0.0).min(0.6); // Ensure within range
-                            (200.0 + (clamped / 0.6) * 200.0) as i16
+                    LIFT_UP => {
+                        if let Some(throttle) = self.axes.get(&Axis::Unknown) {
+                            let inverted = -*throttle;
+                            let normalized = (inverted + 1.0) / 2.0; // Normalize to [0,1]
+                    
+                            let throttle_value = if normalized < 0.2 {
+                                200.0 * (normalized / 0.2) // Reach 200 faster
+                            } else {
+                                200.0 + (normalized - 0.2) / 0.80 * 200.0 // Spread 200-400 over remaining range
+                            };
+                    
+                            throttle_value as i16
                         } else {
-                            400
-                        };
+                            0
+                        }
+                    },
+                    
                 
-                        normalized.max(0) // Ensure the final output is never negative
-                    } else {
-                        0
-                    }
-                },
+                
                 
                 
                 ROLL_RIGHT | ROLL_LEFT => self
