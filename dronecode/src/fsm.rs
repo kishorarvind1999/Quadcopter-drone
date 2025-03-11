@@ -81,6 +81,7 @@ pub struct DroneMode {
     pub joystick_yprl: YawPitchRollLift,
     pub keyboard_trim_yprl: YawPitchRollLift,
     pub ack: i16,
+    pub last_yaw: f32,
 }
 
 #[derive(Debug)]
@@ -119,7 +120,7 @@ impl Joystick {
     }
 
     pub fn check_joystick(&self) -> bool {
-        if self.command == LIFT_NEUTRAL{
+        if self.command == LIFT_NEUTRAL || self.command == NEUTRAL{
             send_bytes(format!("the command in check_joystick {}", self.command).as_bytes());
             false 
         }
@@ -138,6 +139,7 @@ impl DroneMode {
             joystick_yprl: YawPitchRollLift {yaw: 0, pitch: 0, roll: 0, lift: 0},
             keyboard_trim_yprl: YawPitchRollLift {yaw: 0, pitch: 0, roll: 0, lift: 0},
             ack: 0,
+            last_yaw: 0.0,
         }
     }
 
@@ -404,20 +406,17 @@ impl DroneMode {
 
 
     pub fn handle_yaw_control_mode(&mut self, message: &Message, ypr: &YawPitchRoll, pid: &mut PID){
-        //calculate motor values from joystick input - same as manual mode
+        //calculate motor values from joystick input and set joystick_yprl values in drone struct - same as manual mode
         let mut motors = self.handle_manual_mode(message);
 
-        let mut ypr_max = 0; //ensure motor values are between 200-400
-        if self.joystick_yprl.lift > 340 {
-            ypr_max = 500 - self.joystick_yprl.lift;
+        let current_yaw_rate = (self.get_yaw_rate(ypr) * 10000.0) as i16; //multiply with scale to get it in range -20/20
+        let desired_yaw_rate = self.joystick_yprl.yaw / 10; //scale yaw values from -200/200 -> -20/20
 
-        } else {
-            ypr_max = self.joystick_yprl.lift - 180;
-        }
+        // send_bytes(format!("Current Yaw rate: {}\tDesired Yaw rate: {}\n", current_yaw_rate, desired_yaw_rate).as_bytes());
 
-        //get the correction value from PID controller and add that to the motor values
-        let yaw_correction = pid.pid_correction(self.ypr_setpoint.yaw, self.joystick_yprl.yaw as f32);
-        let yaw_correction = adjust_input(yaw_correction as i16, ypr_max);
+        //get the correction value from PID controller and add that to the motor values + ensure motor values are between 180-500
+        let yaw_correction = pid.pid_correction(desired_yaw_rate as f32, current_yaw_rate as f32);
+        let yaw_correction = adjust_input(yaw_correction as i16, get_ypr_max(self.joystick_yprl.lift));
 
         if self.joystick_yprl.lift >= 180 {
             motors[0] = (motors[0] as i16 - yaw_correction).max(0) as u16;
@@ -426,10 +425,9 @@ impl DroneMode {
             motors[3] = (motors[3] as i16 + yaw_correction).max(0) as u16;
         }
 
-        let error = self.ypr_setpoint.yaw - self.joystick_yprl.yaw as f32;
+        let error = desired_yaw_rate - current_yaw_rate;
         send_bytes(format!("Error: {}\tYaw correction: {}\n", error, yaw_correction).as_bytes());
         
-        self.ypr_setpoint.yaw = self.joystick_yprl.yaw as f32;
         set_motors(motors)
     }
 
@@ -438,13 +436,7 @@ impl DroneMode {
         //calculate motor values from joystick input - same as manual mode
         let mut motors = self.handle_manual_mode(message);
 
-        let mut ypr_max = 0; //ensure motor values are between 200-400
-        if self.joystick_yprl.lift > 340 {
-            ypr_max = 500 - self.joystick_yprl.lift;
-
-        } else {
-            ypr_max = self.joystick_yprl.lift - 180;
-        }
+        let ypr_max = get_ypr_max(self.joystick_yprl.lift);
 
         //get the correction value from PID controller and add that to the motor values
         //let yaw_correction = pid.pid_correction(self.ypr_setpoint.yaw, ypr.yaw);
@@ -460,6 +452,13 @@ impl DroneMode {
         set_motors(motors)
     }
 
+    pub fn get_yaw_rate(&mut self, ypr: &YawPitchRoll) -> f32 {
+        let dt= 10.0;
+        let yaw_rate = (ypr.yaw - self.last_yaw)/dt;
+        self.last_yaw = ypr.yaw;
+        yaw_rate
+    }
+
 }
 
 fn compute_motor_values(yaw: i16, pitch: i16, roll: i16, lift: i16) -> [u16; 4] {
@@ -467,13 +466,7 @@ fn compute_motor_values(yaw: i16, pitch: i16, roll: i16, lift: i16) -> [u16; 4] 
     let mut motors = [0; 4];
 
     let lift =adjust_throttle(lift);
-    let mut ypr_max = 0;
-    if lift > 340 {
-        ypr_max = 500 - lift;
-
-    } else {
-        ypr_max = lift - 180;
-    }
+    let ypr_max = get_ypr_max(lift);
 
     let pitch = adjust_input(pitch, ypr_max);
     let yaw =adjust_input(yaw, ypr_max);
@@ -497,6 +490,17 @@ fn adjust_input(value: i16, max: i16) -> i16 {
 
 fn adjust_throttle(value: i16) -> i16 {
     value.clamp(0, 500)
+}
+
+fn get_ypr_max(lift: i16) -> i16 {
+    let mut ypr_max = 0; //ensure motor values are between 200-400
+    if lift > 340 {
+        ypr_max = 500 - lift;
+
+    } else {
+        ypr_max = lift - 180;
+    }
+    ypr_max
 }
 
 
