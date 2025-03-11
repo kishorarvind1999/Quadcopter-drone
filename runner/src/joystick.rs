@@ -6,6 +6,7 @@ use std::io::Write;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+
 /// current state of joystick buttons and axes.
 #[derive(Debug, Default)]
 pub struct JoystickState {
@@ -82,7 +83,7 @@ impl JoystickState {
             if pitch_neutral && roll_neutral && yaw_neutral {
                 // When moving the lift axis to its "zero" region,
                 // send LIFT_NEUTRAL. Otherwise, send LIFT_UP.
-                if throttle >= 0.85 && throttle <= 1.0 {
+                if throttle >= 0.90 && throttle <= 1.0 {
                     self.current_command = Some(LIFT_NEUTRAL);
                 } else {
                     self.current_command = Some(LIFT_UP);
@@ -99,18 +100,53 @@ impl JoystickState {
     pub fn to_message(&self) -> Option<Message> {
         if let Some(command) = self.current_command {
             let value: i16 = match command {
+                // LIFT_UP => {
+                //     if let Some(throttle) = self.axes.get(&Axis::Unknown) {
+                //         // Invert the throttle value by multiplying by -1
+                //         // if(throttle )
+
+
+                //         let inverted = -*throttle;
+                //         // send_bytes(format!("throttle value {}", throttle).as_bytes());
+                //         // Map from [-1, 1] to [0, 800]:
+                //         // -1 (inverted) => 0, 0 => 400, 1 (inverted) => 800.
+                //         let normalized = (inverted + 1.0) / 2.0; // normalize to [0, 1]
+                //         (normalized * 400.0) as i16
+                //     } else {
+                //         0
+                //     }
+                // },
+
                 LIFT_UP => {
                     if let Some(throttle) = self.axes.get(&Axis::Unknown) {
                         // Invert the throttle value by multiplying by -1
+                        // if(throttle )
+
                         let inverted = -*throttle;
+                        // send_bytes(format!("throttle value {}", throttle).as_bytes());
+
+                        let normalized:f32 = if inverted <= -0.8 {
+                            0.0
+                        } else if inverted <= 0.2 {
+                            (((inverted + 0.4) / 0.6) * 200.0) 
+                        } else if inverted <= 0.8 {
+
+                            (200.0 + ((inverted - 0.2) / 0.6) * 200.0) 
+                        } else {
+                            400.0
+                        };
+                        // println!("throttle value {}", inverted);
                         // Map from [-1, 1] to [0, 800]:
-                        // -1 (inverted) => 0, 0 => 400, 1 (inverted) => 800.
-                        let normalized = (inverted + 1.0) / 2.0; // normalize to [0, 1]
-                        (normalized * 400.0) as i16
+                        // // -1 (inverted) => 0, 0 => 400, 1 (inverted) => 800.
+                        // let normalized = (inverted + 1.0) / 2.0; // normalize to [0, 1]
+                        // // send_bytes(format!("final value {}", (normalized * 400.0) as i16).as_bytes());
+                        // println!("final value {}", (normalized * 400.0) as i16);
+                        // println!("normalized value {}", normalized);
+                        normalized as i16
                     } else {
                         0
                     }
-                },
+                }
                 ROLL_RIGHT | ROLL_LEFT => self
                     .axes
                     .get(&Axis::LeftStickX)
