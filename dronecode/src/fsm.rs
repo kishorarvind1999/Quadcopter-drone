@@ -12,7 +12,7 @@ use tudelft_quadrupel::motor::{get_motors, set_motors};
 use tudelft_quadrupel::time::assembly_delay;
 use tudelft_quadrupel::uart::send_bytes;
 use tudelft_quadrupel::barometer::read_pressure;
-use crate::pid::PID;
+use crate::pid::{I32F6, PID};
 use crate::yaw_pitch_roll::YawPitchRoll;
 
 //Command mappings for joystick and keyboard input
@@ -48,6 +48,12 @@ pub const YAW_CONTROLLED_MODE: i16 = 28;
 pub const FULL_CONTROL_MODE: i16 = 29;
 pub const NO_JOYSTICK_CONNECTED: i16 = 30;
 pub const ACKNOWLEDGE_MESSAGE: i16 = 31;
+pub const KP_CONST_PLUS: i16 = 32;
+pub const KP_CONST_MINUS: i16 = 33;
+pub const KD_CONST_PLUS: i16 = 34;
+pub const KD_CONST_MINUS: i16 = 35;
+pub const KI_CONST_PLUS: i16 = 36;
+pub const KI_CONST_MINUS: i16 = 37;
 
 
 #[derive(Debug)]
@@ -205,6 +211,36 @@ impl DroneMode {
                 EXIT | KB_PANIC_MODE => States::Panic,
                 KB_SAFE_MODE => States::Safe,
                 MANUAL_MODE => States::Manual,
+                KP_CONST_PLUS => {
+                    pid.kp += I32F6::from_num(1);
+                    States::YawControl
+                }
+                KP_CONST_MINUS => {
+                    if pid.kp > 0 {
+                        pid.kp -= I32F6::from_num(1);
+                    }
+                    States::YawControl
+                }
+                KD_CONST_PLUS => {
+                    pid.kd += I32F6::from_num(1);
+                    States::YawControl
+                }
+                KD_CONST_MINUS => {
+                    if pid.kd > 0 {
+                        pid.kd -= I32F6::from_num(1);
+                    }
+                    States::YawControl
+                }
+                KI_CONST_PLUS => {
+                    pid.kp += I32F6::from_num(1);
+                    States::YawControl
+                }
+                KI_CONST_MINUS => {
+                    if pid.kp > 0 {
+                        pid.kp -= I32F6::from_num(1);
+                    }
+                    States::YawControl
+                }
                 _ => States::YawControl,
             }
         }
@@ -371,7 +407,7 @@ impl DroneMode {
         //calculate motor values from joystick input - same as manual mode
         let mut motors = self.handle_manual_mode(message);
 
-        let mut ypr_max = 0;
+        let mut ypr_max = 0; //ensure motor values are between 200-400
         if self.joystick_yprl.lift > 300 {
             ypr_max = 400 - self.joystick_yprl.lift;
 
@@ -430,7 +466,7 @@ fn compute_motor_values(yaw: i16, pitch: i16, roll: i16, lift: i16) -> [u16; 4] 
         ypr_max = lift - 200;
     }
 
-    let pitch =adjust_input(pitch, ypr_max);
+    let pitch = adjust_input(pitch, ypr_max);
     let yaw =adjust_input(yaw, ypr_max);
     let roll =adjust_input(roll, ypr_max);
 
