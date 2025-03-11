@@ -16,6 +16,7 @@ use crate::pid::PID;
 use crate::yaw_pitch_roll::YawPitchRoll;
 use tudelft_quadrupel::mpu::{read_dmp_bytes, read_raw};
 use tudelft_quadrupel::time::{set_tick_frequency, wait_for_next_tick, Instant};
+use crate::kalman_filter::KalmanFilter;
 
 
 //Command mappings for joystick and keyboard input
@@ -435,6 +436,10 @@ impl DroneMode {
         let pitch_acc = accel.x;
         let roll_acc = accel.y;
 
+        let yaw_g = gyro.z;
+        let pitch_g = gyro.x;
+        let roll_g = gyro.y;
+
         let yaw_angle: f32 = pid
         .pid_correction(self.ypr_setpoint.yaw, ypr.yaw).clamp(-100,100) as f32;
         let pitch_angle: f32 = pid
@@ -442,16 +447,51 @@ impl DroneMode {
         let roll_angle: f32 = pid
         .pid_correction(self.ypr_setpoint.roll, ypr.roll).clamp(-100,100) as f32;
 
-        let now_val = Instant::now();
-        let dt = now_val.duration_since(last_val);
-        last_val = now_val;
-        send_bytes(
-            format!(
-                "YPR Angles, dt {} {} {} {:?}\n",
-                yaw_angle, pitch_angle, roll_angle, dt
-            )
-            .as_bytes());
+        // let now_val = Instant::now();
+        // let dt = now_val.duration_since(last_val);
+        // last_val = now_val;
 
+        let dt=10;
+
+
+
+        // send_bytes(
+        //     format!(
+        //         "YPR Angles, dt {} {} {} {:?}\n",
+        //         yaw_g, pitch_g, roll_g, dt
+        //     )
+        //     .as_bytes());
+            let mut yaw_kf=KalmanFilter::new();
+            let mut pitch_kf=KalmanFilter::new();
+            let mut roll_kf=KalmanFilter::new();
+            // send_bytes(
+            //     format!(
+            //         "YPR kf, dt {:?} {:?} {:?} \n",
+            //         yaw_kf, pitch_kf, roll_kf
+            //     )
+            //     .as_bytes());
+            yaw_kf.update(yaw_angle, yaw_g as f32, dt as f32);
+            pitch_kf.update(pitch_angle, pitch_g as f32, dt as f32);
+            roll_kf.update(roll_angle, roll_g as f32, dt as f32);
+            
+            // send_bytes(
+            //     format!(
+            //         "yaw kf, dt  {:?}\n",
+            //         yaw_kf, 
+            //     )
+            //     .as_bytes());
+            send_bytes(
+                format!(
+                    "pitch kf, dt  {:?}\n",
+                    pitch_kf, 
+                )
+                .as_bytes());
+            send_bytes(
+                format!(
+                    "roll kf, dt  {:?}\n",
+                    roll_kf, 
+                )
+                .as_bytes());
 
         // Todo: fix dt from loop
     }
