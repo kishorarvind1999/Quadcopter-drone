@@ -119,7 +119,7 @@ impl Joystick {
     }
 
     pub fn check_joystick(&self) -> bool {
-        if self.command == NEUTRAL || self.command == LIFT_NEUTRAL{ 
+        if self.command == LIFT_NEUTRAL{ 
             send_bytes(format!("the command in check_joystick {}", self.command).as_bytes());
             false 
         }
@@ -232,12 +232,12 @@ impl DroneMode {
                     States::YawControl
                 }
                 KI_CONST_PLUS => {
-                    pid.kp += I32F6::from_num(1);
+                    pid.ki += I32F6::from_num(1);
                     States::YawControl
                 }
                 KI_CONST_MINUS => {
-                    if pid.kp > 0 {
-                        pid.kp -= I32F6::from_num(1);
+                    if pid.ki > 0 {
+                        pid.ki -= I32F6::from_num(1);
                     }
                     States::YawControl
                 }
@@ -427,7 +427,7 @@ impl DroneMode {
         }
 
         //let error = self.ypr_setpoint.yaw - ypr.yaw;
-        // send_bytes(format!("Error: {}\tYaw correction: {}\n", error, yaw_correction).as_bytes());
+        send_bytes(format!("\tYaw correction: {}\n", yaw_correction).as_bytes());
 
         set_motors(motors)
     }

@@ -1,6 +1,6 @@
 use crate::comms;
 use crate::comms::Message;
-use crate::fsm::{DroneMode, Joystick, States, ACKNOWLEDGE_MESSAGE, NEUTRAL};
+use crate::fsm::{DroneMode, Joystick, States, ACKNOWLEDGE_MESSAGE, NEUTRAL, YAW_CONTROLLED_MODE};
 use crate::yaw_pitch_roll::YawPitchRoll;
 use alloc::fmt::format;
 use alloc::format;
@@ -68,7 +68,7 @@ pub fn control_loop() -> ! {
         joystick.set_joystick_value(&message); //store joystick value for future
         drone.process_input(&message, &joystick, &ypr, &mut pid); //change the state based on input
 
-        if message.command > 9 && message.command < 26 || message.command == 27 {
+        if message.command > 9 && message.command < 26 || message.command == 27 || message.command >= 32 {
             message.command = 9; //setting keyboard inputs back to neutral after it is processed
         }
 
@@ -88,6 +88,12 @@ pub fn control_loop() -> ! {
             send_bytes(format!("BAR {pres}\n").as_bytes());
             send_bytes(format!("Yaw error: {}\n",drone.ypr_setpoint.yaw - ypr.yaw).as_bytes());
             send_bytes(format!("State: {:?}\n", state).as_bytes());
+            if drone.current_mode == States::YawControl {
+                send_bytes(format!("kp: {:?}\n", pid.kp).as_bytes());
+                send_bytes(format!("ki: {:?}\n", pid.ki).as_bytes());
+                send_bytes(format!("kd: {:?}\n", pid.kd).as_bytes());
+            }
+
             send_bytes("\n".as_bytes());
         }
 
