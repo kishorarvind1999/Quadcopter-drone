@@ -129,10 +129,6 @@ impl JoystickState {
                             0
                         }
                     },
-                    
-                
-                
-                
                 
                 ROLL_RIGHT | ROLL_LEFT => self
                     .axes
