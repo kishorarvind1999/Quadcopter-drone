@@ -99,18 +99,41 @@ impl JoystickState {
     pub fn to_message(&self) -> Option<Message> {
         if let Some(command) = self.current_command {
             let value: i16 = match command {
-                LIFT_UP => {
-                    if let Some(throttle) = self.axes.get(&Axis::Unknown) {
-                        // Invert the throttle value by multiplying by -1
-                        let inverted = -*throttle;
-                        // Map from [-1, 1] to [0, 800]:
-                        // -1 (inverted) => 0, 0 => 400, 1 (inverted) => 800.
-                        let normalized = (inverted + 1.0) / 2.0; // normalize to [0, 1]
-                        (normalized * 500.0) as i16
-                    } else {
-                        0
-                    }
-                },
+                // LIFT_UP => {
+                //     if let Some(throttle) = self.axes.get(&Axis::Unknown) {
+                //         // Invert the throttle value by multiplying by -1
+                //         // if(throttle )
+                //         let inverted = -*throttle;
+                //         // send_bytes(format!("throttle value {}", throttle).as_bytes());
+                //         // Map from [-1, 1] to [0, 800]:
+                //         // -1 (inverted) => 0, 0 => 400, 1 (inverted) => 800.
+                //         let normalized = (inverted + 1.0) / 2.0; // normalize to [0, 1]
+                //         (normalized * 400.0) as i16
+                //     } else {
+                //         0
+                //     }
+                // },
+                    LIFT_UP => {
+                        if let Some(throttle) = self.axes.get(&Axis::Unknown) {
+                            let inverted = -*throttle;
+                            let normalized = (inverted + 1.0) / 2.0; // Normalize to [0,1]
+                    
+                            let throttle_value = if normalized < 0.2 {
+                                200.0 * (normalized / 0.2) // Reach 200 faster
+                            } else {
+                                200.0 + (normalized - 0.2) / 0.80 * 300.0 // Spread 200-400 over remaining range
+                            };
+                    
+                            throttle_value as i16
+                        } else {
+                            0
+                        }
+                    },
+                    
+                
+                
+                
+                
                 ROLL_RIGHT | ROLL_LEFT => self
                     .axes
                     .get(&Axis::LeftStickX)
