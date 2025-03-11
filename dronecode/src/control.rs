@@ -24,7 +24,7 @@ pub fn control_loop() -> ! {
     let mut drone = DroneMode::new(); //start drone in safe mode
     let mut message = Message::new();
     let mut joystick = Joystick::new();
-    let mut pid = PID::new(1.0, 1.0,1.0);
+    let mut pid = PID::new(1.0, 0.0,0.0);
     let mut flag = false;
 
     //wait 1s before sending messages over uart

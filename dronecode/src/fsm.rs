@@ -408,24 +408,25 @@ impl DroneMode {
         let mut motors = self.handle_manual_mode(message);
 
         let mut ypr_max = 0; //ensure motor values are between 200-400
-        if self.joystick_yprl.lift > 300 {
-            ypr_max = 400 - self.joystick_yprl.lift;
+        if self.joystick_yprl.lift > 340 {
+            ypr_max = 500 - self.joystick_yprl.lift;
 
         } else {
-            ypr_max = self.joystick_yprl.lift - 200;
+            ypr_max = self.joystick_yprl.lift - 180;
         }
 
         //get the correction value from PID controller and add that to the motor values
-        let yaw_correction = pid.pid_correction(self.ypr_setpoint.yaw, ypr.yaw);
+        let yaw_correction = pid.pid_correction(self.ypr_setpoint.yaw, self.joystick_yprl.yaw as f32);
         let yaw_correction = adjust_input(yaw_correction as i16, ypr_max);
 
-        if self.joystick_yprl.lift >= 200 {
+        if self.joystick_yprl.lift >= 180 {
             motors[0] = (motors[0] as i16 - yaw_correction).max(0) as u16;
             motors[1] = (motors[1] as i16 + yaw_correction).max(0) as u16;
             motors[2] = (motors[2] as i16 - yaw_correction).max(0) as u16;
             motors[3] = (motors[3] as i16 + yaw_correction).max(0) as u16;
         }
 
+        self.ypr_setpoint.yaw = self.joystick_yprl.yaw as f32;
         //let error = self.ypr_setpoint.yaw - ypr.yaw;
         // send_bytes(format!("Error: {}\tYaw correction: {}\n", error, yaw_correction).as_bytes());
 
@@ -437,17 +438,25 @@ impl DroneMode {
         //calculate motor values from joystick input - same as manual mode
         let mut motors = self.handle_manual_mode(message);
 
+        let mut ypr_max = 0; //ensure motor values are between 200-400
+        if self.joystick_yprl.lift > 340 {
+            ypr_max = 500 - self.joystick_yprl.lift;
+
+        } else {
+            ypr_max = self.joystick_yprl.lift - 180;
+        }
+
         //get the correction value from PID controller and add that to the motor values
-        let yaw_correction = pid.pid_correction(self.ypr_setpoint.yaw, ypr.yaw).clamp(-100, 100);
-        let pitch_correction = pid.pid_correction(self.ypr_setpoint.pitch, ypr.pitch).clamp(-100, 100);
-        let roll_correction = pid.pid_correction(self.ypr_setpoint.roll, ypr.roll).clamp(-100, 100);
-
-        motors[0] = (motors[0] as i32 - yaw_correction + pitch_correction).max(0) as u16;
-        motors[1] = (motors[1] as i32 + yaw_correction - roll_correction).max(0) as u16;
-        motors[2] = (motors[2] as i32 - yaw_correction - pitch_correction).max(0) as u16;
-        motors[3] = (motors[3] as i32 + yaw_correction + roll_correction).max(0) as u16;
-        send_bytes(format!("Yaw correction, Pitch correction, Roll correction: {} {} {}\n", yaw_correction, pitch_correction, roll_correction).as_bytes());
-
+        //let yaw_correction = pid.pid_correction(self.ypr_setpoint.yaw, ypr.yaw);
+        let pitch_correction = pid.pid_correction(self.ypr_setpoint.pitch, ypr.pitch);
+        let roll_correction = pid.pid_correction(self.ypr_setpoint.roll, ypr.roll);
+        if self.joystick_yprl.lift > 180 {
+            motors[0] = (motors[0] as i32 + pitch_correction).max(0) as u16;
+            motors[1] = (motors[1] as i32 - roll_correction).max(0) as u16;
+            motors[2] = (motors[2] as i32 - pitch_correction).max(0) as u16;
+            motors[3] = (motors[3] as i32 + roll_correction).max(0) as u16;
+            send_bytes(format!("Yaw correction, Pitch correction, Roll correction: {} {}\n", pitch_correction, roll_correction).as_bytes());
+        }
         set_motors(motors)
     }
 
