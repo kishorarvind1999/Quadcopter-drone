@@ -37,6 +37,8 @@ pub const FULL_CONTROL_MODE: i16 = 29;
 // Add a new command constant for no joystick connected or connection is not working
 pub const NO_JOYSTICK_CONNECTED: i16 = 30;
 pub const ACKNOWLEDGE_MESSAGE: i16 = 31;
+
+// Command mappings for yaw control tuning (for UI buttons)
 pub const KP_CONST_PLUS: i16 = 32;
 pub const KP_CONST_MINUS: i16 = 33;
 pub const KD_CONST_PLUS: i16 = 34;

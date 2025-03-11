@@ -42,10 +42,10 @@ impl JoystickState {
         // Pitch: LeftStickY (forward/backward)
         if let Some(&pitch) = self.axes.get(&Axis::LeftStickY) {
             if pitch > 0.4 {
-                self.current_command = Some(PITCH_UP);
+                self.current_command = Some(PITCH_DOWN);
                 return;
             } else if pitch < -0.4 {
-                self.current_command = Some(PITCH_DOWN);
+                self.current_command = Some(PITCH_UP);
                 return;
             }
         }
@@ -106,7 +106,7 @@ impl JoystickState {
                         // Map from [-1, 1] to [0, 800]:
                         // -1 (inverted) => 0, 0 => 400, 1 (inverted) => 800.
                         let normalized = (inverted + 1.0) / 2.0; // normalize to [0, 1]
-                        (normalized * 400.0) as i16
+                        (normalized * 500.0) as i16
                     } else {
                         0
                     }
@@ -116,9 +116,9 @@ impl JoystickState {
                     .get(&Axis::LeftStickX)
                     .map(|&v| {
                         if v >= 0.0 {
-                            (((v - 0.4) / 0.6) * 400.0) as i16
+                            (((v - 0.4) / 0.6) * 500.0) as i16
                         } else {
-                            -(((-v - 0.4) / 0.6) * 400.0) as i16
+                            -(((-v - 0.4) / 0.6) * 500.0) as i16
                         }
                     })
                     .unwrap_or(0),
@@ -128,9 +128,9 @@ impl JoystickState {
                     .get(&Axis::LeftStickY)
                     .map(|&v| {
                         if v >= 0.0 {
-                            (((v - 0.4) / 0.6) * 400.0) as i16
+                            -(((v - 0.4) / 0.6) * 500.0) as i16
                         } else {
-                            -(((-v - 0.4) / 0.6) * 400.0) as i16
+                            (((-v - 0.4) / 0.6) * 500.0) as i16
                         }
                     })
                     .unwrap_or(0),
@@ -140,9 +140,9 @@ impl JoystickState {
                     .get(&Axis::RightZ)
                     .map(|&v| {
                         if v >= 0.0 {
-                            (((v - 0.4) / 0.6) * 400.0) as i16
+                            (((v - 0.4) / 0.6) * 500.0) as i16
                         } else {
-                            -(((-v - 0.4) / 0.6) * 400.0) as i16
+                            -(((-v - 0.4) / 0.6) * 500.0) as i16
                         }
                     })
                     .unwrap_or(0),

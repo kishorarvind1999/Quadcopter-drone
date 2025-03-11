@@ -119,7 +119,7 @@ impl Joystick {
     }
 
     pub fn check_joystick(&self) -> bool {
-        if self.command == NEUTRAL || self.command == LIFT_NEUTRAL{ 
+        if self.command == LIFT_NEUTRAL{
             send_bytes(format!("the command in check_joystick {}", self.command).as_bytes());
             false 
         }
@@ -288,7 +288,7 @@ impl DroneMode {
             // Joystick commands
             LIFT_UP | LIFT_NEUTRAL=> {
                 let lift = message.value as i16;
-                self.joystick_yprl.lift = if  lift.abs() < 200 { 0 } else { lift };
+                self.joystick_yprl.lift = if  lift.abs() < 180 { 0 } else { lift };
             },
             NEUTRAL => {
                 self.joystick_yprl.yaw = 0;
@@ -297,15 +297,15 @@ impl DroneMode {
             }
             PITCH_UP | PITCH_DOWN => {
                 let pitch = message.value as i16;
-                self.joystick_yprl.pitch = if pitch.abs() < 200 { 0 } else if pitch > 0 {pitch - 200} else {pitch + 200};
+                self.joystick_yprl.pitch = if pitch.abs() < 180 { 0 } else if pitch > 0 {pitch + 180} else {pitch - 180};
             },
             ROLL_LEFT | ROLL_RIGHT => {
                 let roll = message.value as i16;
-                self.joystick_yprl.roll = if roll.abs() < 200 { 0 } else if roll > 0 {roll - 200} else {roll + 200};
+                self.joystick_yprl.roll = if roll.abs() < 180 { 0 } else if roll > 0 {roll - 180} else {roll + 180};
             },
             YAW_LEFT | YAW_RIGHT => {
                 let yaw = message.value as i16;
-                self.joystick_yprl.yaw = if yaw.abs() < 200 { 0 } else if yaw > 0 {yaw - 200} else { yaw + 200};
+                self.joystick_yprl.yaw = if yaw.abs() < 180 { 0 } else if yaw > 0 {yaw - 180} else { yaw + 180};
             },
 
             // Keyboard commands: add the value to the existing stored value.
@@ -459,11 +459,11 @@ fn compute_motor_values(yaw: i16, pitch: i16, roll: i16, lift: i16) -> [u16; 4] 
 
     let lift =adjust_throttle(lift);
     let mut ypr_max = 0;
-    if lift > 290 {
-        ypr_max = 400 - lift;
+    if lift > 340 {
+        ypr_max = 500 - lift;
 
     } else {
-        ypr_max = lift - 200;
+        ypr_max = lift - 180;
     }
 
     let pitch = adjust_input(pitch, ypr_max);
@@ -487,7 +487,7 @@ fn adjust_input(value: i16, max: i16) -> i16 {
 }
 
 fn adjust_throttle(value: i16) -> i16 {
-    value.clamp(0, 400)
+    value.clamp(0, 500)
 }
 
 

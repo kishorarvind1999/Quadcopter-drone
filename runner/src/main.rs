@@ -13,19 +13,17 @@ use std::time::Duration;
 use tudelft_serial_upload::serial2::SerialPort;
 use tudelft_serial_upload::{upload_file_or_stop, PortSelector};
 
-// mod joystick_controller;
 mod joystick;
 mod keyboard;
 mod constants;
 mod comms;
 
-// use crate::joystick_controller::{get_command_name, read_joystick_ui, JoystickState};
 use crate::joystick::{get_command_name, read_joystick_ui, JoystickState};
 use crate::keyboard::{read_keyboard_ui, KeyboardState};
 use crate::comms::{serialize_message, send_mode_command};
 
 /// Application window types.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 enum AppWindow {
     Safe,
     Manual,
@@ -49,14 +47,14 @@ impl AppWindow {
 /// Shared serial data read from the drone.
 #[derive(Default, Debug)]
 struct SerialData {
-    dtt: Option<String>,   // Delta time
-    mtr: Option<[i32; 4]>, // Motor speeds (0 to 400)
-    ypr: Option<[f32; 3]>, // Yaw, Pitch, Roll
-    acc: Option<[i32; 3]>, // Accelerometer data
-    bat: Option<i32>,      // Battery level (0 to 1250)
-    bar: Option<i32>,      // Barometer data
-    state: Option<String>, // State string (e.g., "Safe")
-    yaw_error: Option<f32>, // Yaw error
+    dtt: Option<String>,    // Delta time
+    mtr: Option<[i32; 4]>,    // Motor speeds (0 to 400)
+    ypr: Option<[f32; 3]>,    // Yaw, Pitch, Roll
+    acc: Option<[i32; 3]>,    // Accelerometer data
+    bat: Option<i32>,         // Battery level (0 to 1250)
+    bar: Option<i32>,         // Barometer data
+    state: Option<String>,    // State string (e.g., "Safe")
+    yaw_error: Option<f32>,   // Yaw error
 }
 
 /// Our UI application.
@@ -68,6 +66,9 @@ struct MyApp {
 
 impl eframe::App for MyApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        // Handle keyboard input using the updated API.
+        self.handle_keyboard_input(ctx);
+
         // Update current window based on the parsed serial "State:" value.
         {
             let serial_data = self.serial_data.lock().unwrap();
@@ -83,12 +84,14 @@ impl eframe::App for MyApp {
             }
         }
 
-        // Top panel with current state  and joystick command with value.
+        // Top panel with current state and joystick command with value.
         egui::TopBottomPanel::top("top_panel").show(ctx, |ui| {
             ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
                 // State Box with Bold Text
-                ui.label(egui::RichText::new(format!("🔹 Current State: {}", self.current_window.as_str()))
-                .strong());
+                ui.label(
+                    egui::RichText::new(format!("🔹 Current State: {}", self.current_window.as_str()))
+                        .strong(),
+                );
 
                 let joystick = self.joystick_state.lock().unwrap();
                 let j_info = if let Some(ref msg) = joystick.last_message {
@@ -97,7 +100,7 @@ impl eframe::App for MyApp {
                     "Neutral (0)".to_string()
                 };
 
-                // Display the command with its value
+                // Display the command with its value.
                 ui.label(format!("🎮 Joystick Command: {}", j_info));
             });
         });
@@ -112,6 +115,69 @@ impl eframe::App for MyApp {
 }
 
 impl MyApp {
+    /// Handle keyboard input from the UI.
+    fn handle_keyboard_input(&mut self, ctx: &egui::Context) {
+        // Updated call: use a closure to obtain the current input state.
+        let input = ctx.input(|state| state.clone());
+        // Process key events from the input events.
+        for event in &input.events {
+            if let egui::Event::Key {
+                key,
+                pressed,
+                modifiers: _,
+                physical_key: _,
+                repeat: _,
+            } = event
+            {
+                if *pressed {
+                    let command = match key {
+                        egui::Key::Escape | egui::Key::Space => Some(KB_PANIC_MODE),
+                        egui::Key::Num0 => Some(KB_SAFE_MODE),
+                        egui::Key::Num1 => Some(KB_PANIC_MODE),
+                        egui::Key::A => Some(KB_TRIM_THROTTLE_UP),
+                        egui::Key::Z => Some(KB_TRIM_THROTTLE_DOWN),
+                        egui::Key::ArrowLeft => Some(KB_TRIM_ROLL_LEFT),
+                        egui::Key::ArrowRight => Some(KB_TRIM_ROLL_RIGHT),
+                        egui::Key::ArrowUp => Some(KB_TRIM_PITCH_UP),
+                        egui::Key::ArrowDown => Some(KB_TRIM_PITCH_DOWN),
+                        egui::Key::Q => Some(KB_TRIM_YAW_LEFT),
+                        egui::Key::W => Some(KB_TRIM_YAW_RIGHT),
+                        egui::Key::U => Some(KB_TRIM_YAW_CONTROL_P_UP),
+                        egui::Key::J => Some(KB_TRIM_YAW_CONTROL_P_DOWN),
+                        egui::Key::I => Some(KB_TRIM_ROLL_PITCH_CONTROL_P_UP),
+                        egui::Key::K => Some(KB_TRIM_ROLL_PITCH_CONTROL_P_DOWN),
+                        egui::Key::O => Some(KB_TRIM_ROLL_PITCH_CONTROL_D_UP),
+                        egui::Key::L => Some(KB_TRIM_ROLL_PITCH_CONTROL_D_DOWN),
+                        egui::Key::M => Some(MANUAL_MODE),
+                        _ => None,
+                    };
+
+                    if let Some(command) = command {
+                        let value = match key {
+                            egui::Key::A
+                            | egui::Key::ArrowRight
+                            | egui::Key::ArrowUp
+                            | egui::Key::W => 75,
+                            egui::Key::Z
+                            | egui::Key::ArrowLeft
+                            | egui::Key::ArrowDown
+                            | egui::Key::Q => -75,
+                            _ => 0,
+                        };
+
+                        let message = Message { command, value };
+                        send_mode_command(command); // Send the command to the drone.
+                        println!(
+                            "Sending Command: {}, Value: {}",
+                            get_command_name(command),
+                            value
+                        );
+                    }
+                }
+            }
+        }
+    }
+
     /// Safe window: displays mode buttons and serial data.
     fn show_safe_window(&mut self, ctx: &egui::Context) {
         egui::CentralPanel::default().show(ctx, |ui| {
@@ -124,15 +190,19 @@ impl MyApp {
                 ui.horizontal(|ui| {
                     if ui.button("🛠️ Manual Mode").clicked() {
                         send_mode_command(MANUAL_MODE);
+                        println!("Sending Command: {} with value: 0", get_command_name(MANUAL_MODE));
                     }
                     if ui.button("🔧 Calibration Mode").clicked() {
                         send_mode_command(CALIBRATION_MODE);
+                        println!("Sending Command: {} with value: 0", get_command_name(CALIBRATION_MODE));
                     }
                     if ui.button("🌀 Yaw-Controlled Mode").clicked() {
                         send_mode_command(YAW_CONTROLLED_MODE);
+                        println!("Sending Command: {} with value: 0", get_command_name(YAW_CONTROLLED_MODE));
                     }
                     if ui.button("🚀 Full-Control Mode").clicked() {
                         send_mode_command(FULL_CONTROL_MODE);
+                        println!("Sending Command: {} with value: 0", get_command_name(FULL_CONTROL_MODE));
                     }
                 });
 
@@ -142,13 +212,69 @@ impl MyApp {
         });
     }
 
-    /// Other windows: show a "Return to Safe" button and serial data.
+    /// Other windows: show a "Return to Safe" button, yaw control tuning (if applicable), and serial data.
     fn show_other_window(&mut self, ctx: &egui::Context) {
         egui::CentralPanel::default().show(ctx, |ui| {
             ui.vertical_centered(|ui| {
                 ui.add_space(20.0);
                 if ui.button("Return to Safe State").clicked() {
                     send_mode_command(EXIT);
+                    println!("Sending Command: {} with value: 0", get_command_name(EXIT));
+                }
+                // Only show yaw tuning controls when in YawControlled mode.
+                if self.current_window == AppWindow::YawControlled {
+                    ui.separator();
+                    ui.heading("⚙️ Yaw Control Tuning");
+                    ui.horizontal(|ui| {
+                        if ui.button("KP +").clicked() {
+                            send_mode_command(KP_CONST_PLUS);
+                            println!(
+                                "Sending Command: {} with value: {}",
+                                get_command_name(KP_CONST_PLUS),
+                                1
+                            );
+                        }
+                        if ui.button("KP -").clicked() {
+                            send_mode_command(KP_CONST_MINUS);
+                            println!(
+                                "Sending Command: {} with value: {}",
+                                get_command_name(KP_CONST_MINUS),
+                                -1
+                            );
+                        }
+                        if ui.button("KI +").clicked() {
+                            send_mode_command(KI_CONST_PLUS);
+                            println!(
+                                "Sending Command: {} with value: {}",
+                                get_command_name(KI_CONST_PLUS),
+                                1
+                            );
+                        }
+                        if ui.button("KI -").clicked() {
+                            send_mode_command(KI_CONST_MINUS);
+                            println!(
+                                "Sending Command: {} with value: {}",
+                                get_command_name(KI_CONST_MINUS),
+                                -1
+                            );
+                        }
+                        if ui.button("KD +").clicked() {
+                            send_mode_command(KD_CONST_PLUS);
+                            println!(
+                                "Sending Command: {} with value: {}",
+                                get_command_name(KD_CONST_PLUS),
+                                1
+                            );
+                        }
+                        if ui.button("KD -").clicked() {
+                            send_mode_command(KD_CONST_MINUS);
+                            println!(
+                                "Sending Command: {} with value: {}",
+                                get_command_name(KD_CONST_MINUS),
+                                -1
+                            );
+                        }
+                    });
                 }
                 ui.add_space(20.0);
                 self.show_serial_data_section(ui);
@@ -160,20 +286,20 @@ impl MyApp {
     fn show_serial_data_section(&self, ui: &mut egui::Ui) {
         ui.heading("📡 Serial Data");
         ui.separator();
-    
+
         let serial_data = self.serial_data.lock().unwrap();
-    
+
         if let Some(dtt) = &serial_data.dtt {
             ui.label(format!("🕒 Delta Time: {}", dtt));
         }
-    
+
         // Motor speeds arranged in four columns with reduced spacing.
         if let Some(mtr) = &serial_data.mtr {
             ui.label("🚀 Motor Speeds:");
             ui.columns(4, |cols| {
                 for (i, col) in cols.iter_mut().enumerate() {
                     let speed = mtr[i];
-                    let progress = (speed as f32 / 400.0).clamp(0.0, 1.0);
+                    let progress = (speed as f32 / 500.0).clamp(0.0, 1.0);
                     col.vertical_centered(|ui| {
                         ui.label(format!("M{}", i + 1));
                         ui.add(ProgressBar::new(progress).desired_width(80.0));
@@ -182,7 +308,7 @@ impl MyApp {
                 }
             });
         }
-    
+
         // Yaw, Pitch, Roll displayed with label above the values.
         if let Some(ypr) = &serial_data.ypr {
             ui.vertical_centered(|ui| {
@@ -194,7 +320,7 @@ impl MyApp {
                 });
             });
         }
-    
+
         // Yaw error displayed.
         if let Some(yaw_error) = serial_data.yaw_error {
             ui.vertical_centered(|ui| {
@@ -202,7 +328,7 @@ impl MyApp {
                 ui.label(format!("{:.5}", yaw_error));
             });
         }
-    
+
         // Accelerometer data.
         if let Some(acc) = &serial_data.acc {
             ui.vertical_centered(|ui| {
@@ -214,7 +340,7 @@ impl MyApp {
                 });
             });
         }
-    
+
         // Battery level.
         if let Some(bat) = serial_data.bat {
             ui.vertical_centered(|ui| {
@@ -224,7 +350,7 @@ impl MyApp {
                 ui.label(format!("{}", bat));
             });
         }
-    
+
         // Barometer reading.
         if let Some(bar) = serial_data.bar {
             ui.vertical_centered(|ui| {
@@ -242,9 +368,8 @@ fn main() {
     // Initialize gilrs for joystick events.
     let gilrs = Arc::new(Mutex::new(Gilrs::new().unwrap()));
 
-    // Create shared state for joystick, keyboard, and serial data.
+    // Create shared state for joystick and serial data.
     let joystick_state = Arc::new(Mutex::new(JoystickState::default()));
-    let keyboard_state = Arc::new(Mutex::new(KeyboardState::default()));
     let serial_data = Arc::new(Mutex::new(SerialData::default()));
 
     // Spawn a thread to read serial data.
@@ -263,18 +388,9 @@ fn main() {
         read_joystick_ui(gilrs_clone, serial, js_state_clone);
     });
 
-    // Spawn a thread for keyboard events.
-    let kb_state_clone = Arc::clone(&keyboard_state);
-    let keyboard_port = port.clone();
-    thread::spawn(move || {
-        let serial = SerialPort::open(keyboard_port, 115200).unwrap();
-        keyboard::read_keyboard_ui(serial, kb_state_clone);
-    });
-
     // Launch the UI.
     let app = MyApp {
         joystick_state,
-        // keyboard_state, // Commented out for now.
         serial_data,
         current_window: AppWindow::Safe,
     };
@@ -312,7 +428,12 @@ fn read_serial_data(port: PathBuf, serial_data: Arc<Mutex<SerialData>>) {
                             .filter_map(|s| s.parse().ok())
                             .collect();
                         if mtr_values.len() == 4 {
-                            serial_data.mtr = Some([mtr_values[0], mtr_values[1], mtr_values[2], mtr_values[3]]);
+                            serial_data.mtr = Some([
+                                mtr_values[0],
+                                mtr_values[1],
+                                mtr_values[2],
+                                mtr_values[3],
+                            ]);
                         }
                     } else if line.starts_with("YPR") {
                         let ypr_values: Vec<f32> = line.replace("YPR", "")
