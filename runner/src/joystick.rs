@@ -119,34 +119,29 @@ impl JoystickState {
 
                 LIFT_UP => {
                     if let Some(throttle) = self.axes.get(&Axis::Unknown) {
-                        // Invert the throttle value by multiplying by -1
-                        // if(throttle )
-
-                        let inverted = -*throttle;
-                        // send_bytes(format!("throttle value {}", throttle).as_bytes());
-
-                        let normalized:f32 = if inverted <= -0.8 {
-                            0.0
+                        let inverted = -*throttle; // Invert the throttle input
+                
+                        let normalized = if inverted <= -0.8 {
+                            0
                         } else if inverted <= 0.2 {
-                            (((inverted + 0.4) / 0.6) * 200.0) 
+                            // Linearly map from [-0.4, 0.2] to [0, 200]
+                            let clamped = (inverted + 0.4).max(0.0).min(0.6); // Ensure within range
+                            ((clamped / 0.6) * 200.0) as i16
                         } else if inverted <= 0.8 {
-
-                            (200.0 + ((inverted - 0.2) / 0.6) * 200.0) 
+                            // Linearly map from [0.2, 0.8] to [200, 400]
+                            let clamped = (inverted - 0.2).max(0.0).min(0.6); // Ensure within range
+                            (200.0 + (clamped / 0.6) * 200.0) as i16
                         } else {
-                            400.0
+                            400
                         };
-                        // println!("throttle value {}", inverted);
-                        // Map from [-1, 1] to [0, 800]:
-                        // // -1 (inverted) => 0, 0 => 400, 1 (inverted) => 800.
-                        // let normalized = (inverted + 1.0) / 2.0; // normalize to [0, 1]
-                        // // send_bytes(format!("final value {}", (normalized * 400.0) as i16).as_bytes());
-                        // println!("final value {}", (normalized * 400.0) as i16);
-                        // println!("normalized value {}", normalized);
-                        normalized as i16
+                
+                        normalized.max(0) // Ensure the final output is never negative
                     } else {
                         0
                     }
-                }
+                },
+                
+                
                 ROLL_RIGHT | ROLL_LEFT => self
                     .axes
                     .get(&Axis::LeftStickX)
