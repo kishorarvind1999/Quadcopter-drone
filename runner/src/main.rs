@@ -224,9 +224,9 @@ impl MyApp {
                     println!("Sending Command: {} with value: 0", get_command_name(EXIT));
                 }
                 // Only show yaw tuning controls when in YawControlled mode.
-                if self.current_window == AppWindow::YawControlled {
+                if self.current_window == AppWindow::YawControlled || self.current_window == AppWindow::FullControl {
                     ui.separator();
-                    ui.heading("⚙️ Yaw Control Tuning");
+                    ui.heading("⚙️ Control Tuning");
                     ui.horizontal(|ui| {
                         if ui.button("KP +").clicked() {
                             send_mode_command(KP_CONST_PLUS);
