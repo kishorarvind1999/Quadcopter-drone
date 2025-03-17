@@ -15,7 +15,7 @@ use tudelft_quadrupel::barometer::read_pressure;
 use crate::pid::{I32F6, PID};
 use crate::yaw_pitch_roll::YawPitchRoll;
 
-//Command mappings for joystick and keyboard input
+// Command mappings for joystick
 pub const LIFT_UP: i16 = 0;
 pub const LIFT_NEUTRAL: i16 = 1;
 pub const ROLL_RIGHT: i16 = 2;
@@ -26,6 +26,8 @@ pub const YAW_RIGHT: i16 = 6;
 pub const YAW_LEFT: i16 = 7;
 pub const EXIT: i16 = 8;
 pub const NEUTRAL: i16 = 9;
+
+// Command mappings for keyboard
 pub const KB_SAFE_MODE: i16 = 10;
 pub const KB_PANIC_MODE: i16 = 11;
 pub const KB_TRIM_THROTTLE_UP: i16 = 12;
@@ -42,12 +44,18 @@ pub const KB_TRIM_ROLL_PITCH_CONTROL_P_UP: i16 = 22;
 pub const KB_TRIM_ROLL_PITCH_CONTROL_P_DOWN: i16 = 23;
 pub const KB_TRIM_ROLL_PITCH_CONTROL_D_UP: i16 = 24;
 pub const KB_TRIM_ROLL_PITCH_CONTROL_D_DOWN: i16 = 25;
+
+// Mode transition commands
 pub const MANUAL_MODE: i16 = 26;
 pub const CALIBRATION_MODE: i16 = 27;
 pub const YAW_CONTROLLED_MODE: i16 = 28;
 pub const FULL_CONTROL_MODE: i16 = 29;
+
+// Add a new command constant for no joystick connected or connection is not working
 pub const NO_JOYSTICK_CONNECTED: i16 = 30;
 pub const ACKNOWLEDGE_MESSAGE: i16 = 31;
+
+// Command mappings for yaw control tuning (for UI buttons)
 pub const KP_CONST_PLUS: i16 = 32;
 pub const KP_CONST_MINUS: i16 = 33;
 pub const KD_CONST_PLUS: i16 = 34;
@@ -318,7 +326,7 @@ impl DroneMode {
             // Joystick commands
             LIFT_UP | LIFT_NEUTRAL=> {
                 let lift = message.value as i16;
-                self.joystick_yprl.lift = if  lift.abs() < 180 { 0 } else { lift };
+                self.joystick_yprl.lift = if  lift.abs() < 50 { 0 } else { lift };
             },
             NEUTRAL => {
                 self.joystick_yprl.yaw = 0;
@@ -327,41 +335,30 @@ impl DroneMode {
             }
             PITCH_UP | PITCH_DOWN => {
                 let pitch = message.value as i16;
-                self.joystick_yprl.pitch = if pitch.abs() < 180 { 0 } else if pitch > 0 {pitch + 180} else {pitch - 180};
+                self.joystick_yprl.pitch = if pitch.abs() < 50 { 0 } else if pitch > 0 {pitch + 50} else {pitch - 50};
             },
             ROLL_LEFT | ROLL_RIGHT => {
                 let roll = message.value as i16;
-                self.joystick_yprl.roll = if roll.abs() < 180 { 0 } else if roll > 0 {roll - 180} else {roll + 180};
+                self.joystick_yprl.roll = if roll.abs() < 50 { 0 } else if roll > 0 {roll - 50} else {roll + 50};
             },
             YAW_LEFT | YAW_RIGHT => {
                 let yaw = message.value as i16;
-                self.joystick_yprl.yaw = if yaw.abs() < 180 { 0 } else if yaw > 0 {yaw - 180} else { yaw + 180};
+                self.joystick_yprl.yaw = if yaw.abs() < 50 { 0 } else if yaw > 0 {yaw - 50} else { yaw + 50};
             },
 
             // Keyboard commands: add the value to the existing stored value.
             KB_TRIM_THROTTLE_UP | KB_TRIM_THROTTLE_DOWN => {
-                let delta = message.value as i16;
-                if delta.abs() >= 50 {
-                    self.keyboard_trim_yprl.lift += delta;
-                }
+                self.keyboard_trim_yprl.lift += message.value;
             },
             KB_TRIM_PITCH_UP | KB_TRIM_PITCH_DOWN => {
-                let delta = message.value as i16;
-                if delta.abs() >= 50 {
-                    self.keyboard_trim_yprl.pitch += delta;
-                }
+                self.keyboard_trim_yprl.pitch += message.value;
+                
             },
             KB_TRIM_ROLL_LEFT | KB_TRIM_ROLL_RIGHT => {
-                let delta = message.value as i16;
-                if delta.abs() >= 50 {
-                    self.keyboard_trim_yprl.roll += delta;
-                }
+                self.keyboard_trim_yprl.roll += message.value;
             },
             KB_TRIM_YAW_LEFT | KB_TRIM_YAW_RIGHT => {
-                let delta = message.value as i16;
-                if delta.abs() >= 50 {
-                    self.keyboard_trim_yprl.yaw += delta;
-                }
+                self.keyboard_trim_yprl.yaw += message.value;
             },
             _ => {}
         }
@@ -454,7 +451,7 @@ impl DroneMode {
         }
 
         let error = desired_yaw_rate - current_yaw_rate as i16;
-        send_bytes(format!("Error: {}\tYaw correction: {}\n", error, yaw_correction).as_bytes());
+        // send_bytes(format!("Error: {}\tYaw correction: {}\n", error, yaw_correction).as_bytes());
         
         set_motors(motors)
     }

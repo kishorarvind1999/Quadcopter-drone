@@ -62,7 +62,7 @@ pub fn control_loop() -> ! {
 
         //check for input message (joystick/keyboard) and change the state
         if let Some(m) = comms::check_for_input() {
-            if message.command != ACKNOWLEDGE_MESSAGE {
+            if m.command != ACKNOWLEDGE_MESSAGE {
                 send_bytes(format!("\nReceived command: {}\tReceived value: {}\n", m.command, m.value).as_bytes());
             }
             message = m;
@@ -91,6 +91,10 @@ pub fn control_loop() -> ! {
             send_bytes(format!("ACC {} {} {}\n", accel.x, accel.y, accel.z).as_bytes());
             send_bytes(format!("BAT {bat}\n").as_bytes());
             send_bytes(format!("BAR {pres}\n").as_bytes());
+            if drone.current_mode == States::Manual {
+                send_bytes(format!("Keyboard yprl values: Y {}, P {}, R {}, L {}\n", drone.keyboard_trim_yprl.yaw, drone.keyboard_trim_yprl.pitch, drone.keyboard_trim_yprl.roll, drone.keyboard_trim_yprl.lift).as_bytes());
+            }
+
             if drone.current_mode == States::FullControl || drone.current_mode == States::YawControl || drone.current_mode == States::Calibration {
                 // send_bytes(format!("Yaw error: {}\n",yaw_error).as_bytes());
                 send_bytes(format!("Pitch error: {}\n",drone.ypr_setpoint.pitch - ypr.pitch).as_bytes());
