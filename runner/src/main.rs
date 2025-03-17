@@ -40,7 +40,7 @@ impl AppWindow {
             AppWindow::Safe => "Safe",
             AppWindow::Manual => "Manual",
             AppWindow::Calibration => "Calibration",
-            AppWindow::YawControlled => "YawControlled",
+            AppWindow::YawControlled => "YawControl", // state string received is "YawControl"
             AppWindow::FullControl => "FullControl",
         }
     }
@@ -49,14 +49,20 @@ impl AppWindow {
 /// Shared serial data read from the drone.
 #[derive(Default, Debug)]
 struct SerialData {
+    // Although we still parse DTT, we do not display it in the UI.
     dtt: Option<String>,    // Delta time
     mtr: Option<[i32; 4]>,    // Motor speeds (0 to 400)
     ypr: Option<[f32; 3]>,    // Yaw, Pitch, Roll
     acc: Option<[i32; 3]>,    // Accelerometer data
     bat: Option<i32>,         // Battery level (0 to 1250)
     bar: Option<i32>,         // Barometer data
-    state: Option<String>,    // State string (e.g., "Safe")
+    state: Option<String>,    // State string (e.g., "Safe", "YawControl", etc.)
     yaw_error: Option<f32>,   // Yaw error
+    pitch_error: Option<f32>, // Pitch error
+    roll_error: Option<f32>,  // Roll error
+    pid_kp: Option<f32>,      // PID kp value
+    pid_ki: Option<f32>,      // PID ki value
+    pid_kd: Option<f32>,      // PID kd value
 }
 
 /// Our UI application.
@@ -119,9 +125,9 @@ impl eframe::App for MyApp {
 impl MyApp {
     /// Handle keyboard input from the UI.
     fn handle_keyboard_input(&mut self, ctx: &egui::Context) {
-        // Updated call: use a closure to obtain the current input state.
+        // Use a closure to obtain the current input state.
         let input = ctx.input(|state| state.clone());
-        // Process key events from the input events.
+        // Process key events.
         for event in &input.events {
             if let egui::Event::Key {
                 key,
@@ -223,7 +229,7 @@ impl MyApp {
                     send_mode_command(EXIT);
                     println!("Sending Command: {} with value: 0", get_command_name(EXIT));
                 }
-                // Only show yaw tuning controls when in YawControlled mode.
+                // Only show yaw tuning controls when in YawControlled or FullControl mode.
                 if self.current_window == AppWindow::YawControlled || self.current_window == AppWindow::FullControl {
                     ui.separator();
                     ui.heading("⚙️ Control Tuning");
@@ -284,18 +290,16 @@ impl MyApp {
         });
     }
 
-    /// Serial data section with improved alignment.
+    /// Serial data section with improved alignment and new features.
     fn show_serial_data_section(&self, ui: &mut egui::Ui) {
         ui.heading("📡 Serial Data");
         ui.separator();
 
         let serial_data = self.serial_data.lock().unwrap();
 
-        if let Some(dtt) = &serial_data.dtt {
-            ui.label(format!("🕒 Delta Time: {}", dtt));
-        }
+        // Do not display DTT in the UI.
 
-        // Motor speeds arranged in four columns with reduced spacing.
+        // Display Motor speeds.
         if let Some(mtr) = &serial_data.mtr {
             ui.label("🚀 Motor Speeds:");
             ui.columns(4, |cols| {
@@ -311,7 +315,7 @@ impl MyApp {
             });
         }
 
-        // Yaw, Pitch, Roll displayed with label above the values.
+        // Display Yaw, Pitch, Roll.
         if let Some(ypr) = &serial_data.ypr {
             ui.vertical_centered(|ui| {
                 ui.label("🧭 Yaw, Pitch, Roll:");
@@ -323,15 +327,7 @@ impl MyApp {
             });
         }
 
-        // Yaw error displayed.
-        if let Some(yaw_error) = serial_data.yaw_error {
-            ui.vertical_centered(|ui| {
-                ui.label("🔄 Yaw Error:");
-                ui.label(format!("{:.5}", yaw_error));
-            });
-        }
-
-        // Accelerometer data.
+        // Display Accelerometer data.
         if let Some(acc) = &serial_data.acc {
             ui.vertical_centered(|ui| {
                 ui.label("📈 Accelerometer:");
@@ -343,7 +339,7 @@ impl MyApp {
             });
         }
 
-        // Battery level.
+        // Display Battery level.
         if let Some(bat) = serial_data.bat {
             ui.vertical_centered(|ui| {
                 ui.label("🔋 Battery Level:");
@@ -353,12 +349,45 @@ impl MyApp {
             });
         }
 
-        // Barometer reading.
+        // Display Barometer reading.
         if let Some(bar) = serial_data.bar {
             ui.vertical_centered(|ui| {
                 ui.label("🌡️ Barometer:");
                 ui.label(format!("{} Pa", bar));
             });
+        }
+
+        // Extra data: errors and PID values in FullControl, Calibration or YawControl modes.
+        if let Some(state) = &serial_data.state {
+            if state == "FullControl" || state == "Calibration" || state == "YawControl" {
+                if let Some(yaw_error) = serial_data.yaw_error {
+                    ui.vertical_centered(|ui| {
+                        ui.label("🔄 Yaw Error:");
+                        ui.label(format!("{:.5}", yaw_error));
+                    });
+                }
+                if let Some(pitch_error) = serial_data.pitch_error {
+                    ui.vertical_centered(|ui| {
+                        ui.label("🔄 Pitch Error:");
+                        ui.label(format!("{:.5}", pitch_error));
+                    });
+                }
+                if let Some(roll_error) = serial_data.roll_error {
+                    ui.vertical_centered(|ui| {
+                        ui.label("🔄 Roll Error:");
+                        ui.label(format!("{:.5}", roll_error));
+                    });
+                }
+                // Display PID constants for YawControl and FullControl modes.
+                if state == "YawControl" || state == "FullControl" {
+                    if let (Some(kp), Some(ki), Some(kd)) = (serial_data.pid_kp, serial_data.pid_ki, serial_data.pid_kd) {
+                        ui.vertical_centered(|ui| {
+                            ui.label("🛠️ PID Constants:");
+                            ui.label(format!("kp: {:.5}, ki: {:.5}, kd: {:.5}", kp, ki, kd));
+                        });
+                    }
+                }
+            }
         }
     }
 }
@@ -466,6 +495,31 @@ fn read_serial_data(port: PathBuf, serial_data: Arc<Mutex<SerialData>>) {
                     } else if line.starts_with("Yaw error:") {
                         if let Ok(yaw_error) = line.replace("Yaw error:", "").trim().parse::<f32>() {
                             serial_data.yaw_error = Some(yaw_error);
+                        }
+                    } else if line.starts_with("Pitch error:") {
+                        if let Ok(pitch_error) = line.replace("Pitch error:", "").trim().parse::<f32>() {
+                            serial_data.pitch_error = Some(pitch_error);
+                        }
+                    } else if line.starts_with("Roll error:") {
+                        if let Ok(roll_error) = line.replace("Roll error:", "").trim().parse::<f32>() {
+                            serial_data.roll_error = Some(roll_error);
+                        }
+                    } else if line.contains("kp:") {
+                        // Parse PID constants from a line that may contain kp, ki, kd.
+                        for token in line.split_whitespace() {
+                            if token.starts_with("kp:") {
+                                if let Ok(value) = token["kp:".len()..].trim().parse::<f32>() {
+                                    serial_data.pid_kp = Some(value);
+                                }
+                            } else if token.starts_with("ki:") {
+                                if let Ok(value) = token["ki:".len()..].trim().parse::<f32>() {
+                                    serial_data.pid_ki = Some(value);
+                                }
+                            } else if token.starts_with("kd:") {
+                                if let Ok(value) = token["kd:".len()..].trim().parse::<f32>() {
+                                    serial_data.pid_kd = Some(value);
+                                }
+                            }
                         }
                     }
                 }

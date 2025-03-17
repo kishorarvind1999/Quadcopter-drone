@@ -1,6 +1,6 @@
 use crate::comms;
 use crate::comms::Message;
-use crate::fsm::{DroneMode, Joystick, States, ACKNOWLEDGE_MESSAGE, NEUTRAL, YAW_CONTROLLED_MODE};
+use crate::fsm::{DroneMode, Joystick, StateError, States, ACKNOWLEDGE_MESSAGE, NEUTRAL, YAW_CONTROLLED_MODE};
 use crate::yaw_pitch_roll::YawPitchRoll;
 use alloc::fmt::format;
 use alloc::format;
@@ -56,9 +56,9 @@ pub fn control_loop() -> ! {
         let (accel, _) = read_raw().unwrap();
         let pres = read_pressure();
         let state = drone.current_mode;
-        let current_yaw_rate = drone.get_yaw_rate(&ypr) * 10000.0;
-        let desired_yaw_rate = drone.joystick_yprl.yaw / 10;
-        let yaw_error = desired_yaw_rate - current_yaw_rate as i16;
+        // let current_yaw_rate = drone.get_yaw_rate(&ypr) * 10000.0;
+        // let desired_yaw_rate = drone.joystick_yprl.yaw / 10;
+        // let yaw_error = desired_yaw_rate - current_yaw_rate as i16;
 
         //check for input message (joystick/keyboard) and change the state
         if let Some(m) = comms::check_for_input() {
@@ -91,9 +91,11 @@ pub fn control_loop() -> ! {
             send_bytes(format!("ACC {} {} {}\n", accel.x, accel.y, accel.z).as_bytes());
             send_bytes(format!("BAT {bat}\n").as_bytes());
             send_bytes(format!("BAR {pres}\n").as_bytes());
-            send_bytes(format!("Yaw error: {}\n",yaw_error).as_bytes());
-            send_bytes(format!("Pitch error: {}\n",drone.ypr_setpoint.pitch - ypr.pitch).as_bytes());
-            send_bytes(format!("Roll error: {}\n",drone.ypr_setpoint.roll - ypr.roll).as_bytes());
+            if drone.current_mode == States::FullControl || drone.current_mode == States::YawControl || drone.current_mode == States::Calibration {
+                // send_bytes(format!("Yaw error: {}\n",yaw_error).as_bytes());
+                send_bytes(format!("Pitch error: {}\n",drone.ypr_setpoint.pitch - ypr.pitch).as_bytes());
+                send_bytes(format!("Roll error: {}\n",drone.ypr_setpoint.roll - ypr.roll).as_bytes());
+            }
             send_bytes(format!("State: {:?}\n", state).as_bytes());
             if drone.current_mode == States::YawControl {
                 send_bytes(format!("kp: {:?}\t", pid_yaw.kp).as_bytes());

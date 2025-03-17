@@ -477,7 +477,7 @@ impl DroneMode {
             motors[1] = (motors[1] as i16 + yaw_correction - roll_correction).max(0) as u16;
             motors[2] = (motors[2] as i16 - yaw_correction - pitch_correction).max(0) as u16;
             motors[3] = (motors[3] as i16 + yaw_correction + roll_correction).max(0) as u16;
-            send_bytes(format!("Yaw correction, Pitch correction, Roll correction: {} {}\n", pitch_correction, roll_correction).as_bytes());
+            send_bytes(format!("Yaw correction, Pitch correction, Roll correction: {} {} {}\n", yaw_correction, pitch_correction, roll_correction).as_bytes());
         }
         set_motors(motors)
     }
