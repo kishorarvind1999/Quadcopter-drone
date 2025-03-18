@@ -309,11 +309,11 @@ impl DroneMode {
             States::YawControl => self.handle_yaw_control_mode(&message, &ypr, pid),
 
             // todo: fix switch
-            // States::FullControl => self.handle_full_control_mode(&message, &ypr, pid),
-            // States::RawSensing => self.handle_raw_sensing_mode(&message, &ypr, pid),
+            States::FullControl => self.handle_full_control_mode(&message, &ypr, pid),
+            States::RawSensing => self.handle_raw_sensing_mode(&message, &ypr, pid),
 
-            States::FullControl => self.handle_raw_sensing_mode(&message, &ypr, pid),
-            States::RawSensing => self.handle_full_control_mode(&message, &ypr, pid),
+            // States::FullControl => self.handle_raw_sensing_mode(&message, &ypr, pid),
+            // States::RawSensing => self.handle_full_control_mode(&message, &ypr, pid),
 
             _ => {}
         }
@@ -482,7 +482,6 @@ impl DroneMode {
                 .as_bytes(),
             );
 
-            // Todo: Check if we need to switch to safe mode after calibration
             send_bytes(b"Calibration done!\n");
             self.last_message = message.clone();
         }
@@ -567,7 +566,7 @@ impl DroneMode {
         let mut motors = self.handle_manual_mode(message);
 
         let now_val = Instant::now();
-        let dt = now_val.duration_since(self.last_update).as_secs_f32();
+        let dt = now_val.duration_since(self.last_update).as_millis() as f32;
         self.last_update = now_val; // Update timestamp
     
         // Read raw accelerometer and gyroscope data
@@ -591,12 +590,12 @@ impl DroneMode {
         let roll_correction = pid.pid_correction(self.ypr_setpoint.roll, roll_angle).clamp(-100, 100);
     
 
-        // send_bytes(
-        //     format!(
-        //         "pitch kf, dt  {:?}\n",
-        //         pitch_correction, 
-        //     )
-        //     .as_bytes());
+        send_bytes(
+            format!(
+                "pitch kf, dt  {:?}\n",
+                pitch_correction, 
+            )
+            .as_bytes());
 
 
         // send_bytes(

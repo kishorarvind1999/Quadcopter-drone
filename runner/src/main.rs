@@ -32,6 +32,7 @@ enum AppWindow {
     Calibration,
     YawControlled,
     FullControl,
+    RawSensing,
 }
 
 impl AppWindow {
@@ -42,6 +43,8 @@ impl AppWindow {
             AppWindow::Calibration => "Calibration",
             AppWindow::YawControlled => "YawControlled",
             AppWindow::FullControl => "FullControl",
+            AppWindow::RawSensing => "RawSensing",
+
         }
     }
 }
@@ -78,6 +81,8 @@ impl eframe::App for MyApp {
                     "Calibration" => AppWindow::Calibration,
                     "YawControl" => AppWindow::YawControlled,
                     "FullControl" => AppWindow::FullControl,
+                    "RawSensing" => AppWindow::RawSensing,
+
                     _ => self.current_window.clone(),
                 };
             }
@@ -133,6 +138,9 @@ impl MyApp {
                     }
                     if ui.button("🚀 Full-Control Mode").clicked() {
                         send_mode_command(FULL_CONTROL_MODE);
+                    }
+                    if ui.button("🚀 Raw-Sensing Mode").clicked() {
+                        send_mode_command(RAW_SENSING_MODE);
                     }
                 });
 
