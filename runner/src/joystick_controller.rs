@@ -148,7 +148,7 @@ impl JoystickState {
 }
 
 /// Function to get the command name from the command ID
-pub(crate) fn get_command_name(command: i16) -> &'static str {
+pub(crate) fn get_command_name_joystick(command: i16) -> &'static str {
     match command {
         LIFT_UP => "LIFT_UP",
         ROLL_RIGHT => "ROLL_RIGHT",
@@ -254,7 +254,7 @@ pub fn read_joystick_ui(
             if let Some(new_message) = state.to_message() {
                 // Compare with the last sent message.
                 if state.last_message.as_ref() != Some(&new_message) {
-                    let command_name = get_command_name(new_message.command);
+                    let command_name = get_command_name_joystick(new_message.command);
                     println!(
                         "Sending Command: {}, Value: {}",
                         command_name, new_message.value

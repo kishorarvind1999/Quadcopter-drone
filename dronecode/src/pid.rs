@@ -3,14 +3,14 @@ use tudelft_quadrupel::fixed::FixedI32;
 use tudelft_quadrupel::fixed::types::extra::U6;
 use tudelft_quadrupel::uart::send_bytes;
 
-type I32F6 = FixedI32<U6>;
+pub type I32F6 = FixedI32<U6>;
 
 pub struct PID {
-    kp: I32F6, // Proportional gain
-    ki: I32F6, // Integral gain
-    kd: I32F6, // Derivative gain
-    last_error: I32F6,
-    previous_error: I32F6,
+    pub kp: I32F6, // Proportional gain
+    pub ki: I32F6, // Integral gain
+    pub kd: I32F6, // Derivative gain
+    pub last_error: I32F6,
+    pub previous_error: I32F6,
 }
 
 impl PID {

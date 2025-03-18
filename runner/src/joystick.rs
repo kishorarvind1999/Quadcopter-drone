@@ -6,7 +6,6 @@ use std::io::Write;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-
 /// current state of joystick buttons and axes.
 #[derive(Debug, Default)]
 pub struct JoystickState {
@@ -83,7 +82,7 @@ impl JoystickState {
             if pitch_neutral && roll_neutral && yaw_neutral {
                 // When moving the lift axis to its "zero" region,
                 // send LIFT_NEUTRAL. Otherwise, send LIFT_UP.
-                if throttle >= 0.90 && throttle <= 1.0 {
+                if throttle >= 0.85 && throttle <= 1.0 {
                     self.current_command = Some(LIFT_NEUTRAL);
                 } else {
                     self.current_command = Some(LIFT_UP);
@@ -122,7 +121,7 @@ impl JoystickState {
                             let throttle_value = if normalized < 0.2 {
                                 200.0 * (normalized / 0.2) // Reach 200 faster
                             } else {
-                                200.0 + (normalized - 0.2) / 0.80 * 200.0 // Spread 200-400 over remaining range
+                                200.0 + (normalized - 0.2) / 0.80 * 300.0 // Spread 200-400 over remaining range
                             };
                     
                             throttle_value as i16
@@ -130,19 +129,15 @@ impl JoystickState {
                             0
                         }
                     },
-                    
-                
-                
-                
                 
                 ROLL_RIGHT | ROLL_LEFT => self
                     .axes
                     .get(&Axis::LeftStickX)
                     .map(|&v| {
                         if v >= 0.0 {
-                            (((v - 0.4) / 0.6) * 400.0) as i16
+                            (((v - 0.4) / 0.6) * 500.0) as i16
                         } else {
-                            -(((-v - 0.4) / 0.6) * 400.0) as i16
+                            -(((-v - 0.4) / 0.6) * 500.0) as i16
                         }
                     })
                     .unwrap_or(0),
@@ -152,9 +147,9 @@ impl JoystickState {
                     .get(&Axis::LeftStickY)
                     .map(|&v| {
                         if v >= 0.0 {
-                            (((v - 0.4) / 0.6) * 400.0) as i16
+                            -(((v - 0.4) / 0.6) * 500.0) as i16
                         } else {
-                            -(((-v - 0.4) / 0.6) * 400.0) as i16
+                            (((-v - 0.4) / 0.6) * 500.0) as i16
                         }
                     })
                     .unwrap_or(0),
@@ -164,9 +159,9 @@ impl JoystickState {
                     .get(&Axis::RightZ)
                     .map(|&v| {
                         if v >= 0.0 {
-                            (((v - 0.4) / 0.6) * 400.0) as i16
+                            (((v - 0.4) / 0.6) * 500.0) as i16
                         } else {
-                            -(((-v - 0.4) / 0.6) * 400.0) as i16
+                            -(((-v - 0.4) / 0.6) * 500.0) as i16
                         }
                     })
                     .unwrap_or(0),
@@ -183,7 +178,7 @@ impl JoystickState {
 }
 
 /// Function to get the command name from the command ID
-pub(crate) fn get_command_name(command: i16) -> &'static str {
+pub(crate) fn get_command_name_joystick(command: i16) -> &'static str {
     match command {
         LIFT_UP => "LIFT_UP",
         ROLL_RIGHT => "ROLL_RIGHT",
@@ -284,7 +279,7 @@ pub fn read_joystick_ui(
             if let Some(new_message) = state.to_message() {
                 // Compare with the last sent message.
                 if state.last_message.as_ref() != Some(&new_message) {
-                    let command_name = get_command_name(new_message.command);
+                    let command_name = get_command_name_joystick(new_message.command);
                     println!(
                         "Sending Command: {}, Value: {}",
                         command_name, new_message.value

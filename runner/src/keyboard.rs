@@ -62,7 +62,7 @@ impl KeyboardState {
 }
 
 /// Function to get the command name from the command ID
-fn get_command_name(command: i16) -> &'static str {
+pub fn get_command_name_keyboard(command: i16) -> &'static str {
     match command {
         KB_SAFE_MODE => "KB_SAFE_MODE",
         KB_PANIC_MODE => "KB_PANIC_MODE",
@@ -92,7 +92,7 @@ pub fn read_keyboard_ui(mut serial: impl Write, shared_state: Arc<Mutex<Keyboard
             if let Event::Key(key_event) = event::read().unwrap() {
                 let mut kb_state = shared_state.lock().unwrap();
                 if let Some(message) = kb_state.to_message(key_event.code) {
-                    let command_name = get_command_name(message.command);
+                    let command_name = get_command_name_keyboard(message.command);
                     println!(
                         "Sending Command: {}, Value: {}",
                         command_name, message.value

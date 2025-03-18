@@ -1,6 +1,6 @@
 use crate::comms;
 use crate::comms::Message;
-use crate::fsm::{DroneMode, Joystick, States, ACKNOWLEDGE_MESSAGE, NEUTRAL};
+use crate::fsm::{DroneMode, Joystick, StateError, States, ACKNOWLEDGE_MESSAGE, NEUTRAL, YAW_CONTROLLED_MODE};
 use crate::yaw_pitch_roll::YawPitchRoll;
 use alloc::fmt::format;
 use alloc::format;
@@ -9,7 +9,7 @@ use tudelft_quadrupel::barometer::read_pressure;
 use tudelft_quadrupel::battery::read_battery;
 use tudelft_quadrupel::block;
 use tudelft_quadrupel::led::Led::Blue;
-use tudelft_quadrupel::motor::get_motors;
+use tudelft_quadrupel::motor::{get_motors, set_motor_max};
 use tudelft_quadrupel::mpu::{read_dmp_bytes, read_raw};
 use tudelft_quadrupel::time::{set_tick_frequency, wait_for_next_tick, Instant};
 use tudelft_quadrupel::uart::send_bytes;
@@ -18,12 +18,14 @@ use crate::pid::PID;
 
 pub fn control_loop() -> ! {
     set_tick_frequency(100);
+    set_motor_max(500);
     let mut last = Instant::now();
 
     let mut drone = DroneMode::new(); //start drone in safe mode
     let mut message = Message::new();
     let mut joystick = Joystick::new();
-    let mut pid = PID::new(1.0, 1.0,1.0);
+    let mut pid_yaw = PID::new(1.0, 0.0,0.0);
+    let mut pid_full = PID::new(1.0, 1.0, 1.0);
     let mut flag = false;
 
     //wait 1s before sending messages over uart
@@ -36,8 +38,10 @@ pub fn control_loop() -> ! {
 
         if bat <= 1100 && bat >= 100 {
             send_bytes("Battery voltage is too low, cannot operate drone\n".to_string().as_bytes());
+            send_bytes(format!("BAT {bat}\n").as_bytes());
             if drone.current_mode != States::Safe {
                 drone.handle_panic_mode(&message); 
+
             }
             continue
         }
@@ -54,10 +58,13 @@ pub fn control_loop() -> ! {
         let (accel, _) = read_raw().unwrap();
         let pres = read_pressure();
         let state = drone.current_mode;
+        // let current_yaw_rate = drone.get_yaw_rate(&ypr) * 10000.0;
+        // let desired_yaw_rate = drone.joystick_yprl.yaw / 10;
+        // let yaw_error = desired_yaw_rate - current_yaw_rate as i16;
 
         //check for input message (joystick/keyboard) and change the state
         if let Some(m) = comms::check_for_input() {
-            if message.command != ACKNOWLEDGE_MESSAGE {
+            if m.command != ACKNOWLEDGE_MESSAGE {
                 send_bytes(format!("\nReceived command: {}\tReceived value: {}\n", m.command, m.value).as_bytes());
             }
             message = m;
@@ -66,9 +73,9 @@ pub fn control_loop() -> ! {
         }
 
         joystick.set_joystick_value(&message); //store joystick value for future
-        drone.process_input(&message, &joystick, &ypr, &mut pid); //change the state based on input
+        drone.process_input(&message, &joystick, &ypr, &mut pid_yaw, &mut pid_full); //change the state based on input
 
-        if message.command > 9 && message.command < 26 || message.command == 27 {
+        if message.command > 9 && message.command < 26 || message.command == 27 || message.command >= 32 {
             message.command = 9; //setting keyboard inputs back to neutral after it is processed
         }
 
@@ -86,8 +93,27 @@ pub fn control_loop() -> ! {
             send_bytes(format!("ACC {} {} {}\n", accel.x, accel.y, accel.z).as_bytes());
             send_bytes(format!("BAT {bat}\n").as_bytes());
             send_bytes(format!("BAR {pres}\n").as_bytes());
-            send_bytes(format!("Yaw error: {}\n",drone.ypr_setpoint.yaw - ypr.yaw).as_bytes());
+            if drone.current_mode == States::Manual {
+                send_bytes(format!("Keyboard yprl values: Y {}, P {}, R {}, L {}\n", drone.keyboard_trim_yprl.yaw, drone.keyboard_trim_yprl.pitch, drone.keyboard_trim_yprl.roll, drone.keyboard_trim_yprl.lift).as_bytes());
+            }
+
+            if drone.current_mode == States::FullControl || drone.current_mode == States::YawControl || drone.current_mode == States::Calibration {
+                // send_bytes(format!("Yaw error: {}\n",yaw_error).as_bytes());
+                send_bytes(format!("Pitch error: {}\n",drone.ypr_setpoint.pitch - ypr.pitch).as_bytes());
+                send_bytes(format!("Roll error: {}\n",drone.ypr_setpoint.roll - ypr.roll).as_bytes());
+            }
             send_bytes(format!("State: {:?}\n", state).as_bytes());
+            if drone.current_mode == States::YawControl {
+                send_bytes(format!("kp: {:?}\t", pid_yaw.kp).as_bytes());
+                send_bytes(format!("ki: {:?}\t", pid_yaw.ki).as_bytes());
+                send_bytes(format!("kd: {:?}\t", pid_yaw.kd).as_bytes());
+            }
+            else if drone.current_mode == States::FullControl {
+                send_bytes(format!("kp: {:?}\t", pid_full.kp).as_bytes());
+                send_bytes(format!("ki: {:?}\t", pid_full.ki).as_bytes());
+                send_bytes(format!("kd: {:?}\t", pid_full.kd).as_bytes());
+            }
+
             send_bytes("\n".as_bytes());
         }
 
