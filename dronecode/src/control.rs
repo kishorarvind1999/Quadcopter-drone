@@ -39,10 +39,13 @@ pub fn control_loop() -> ! {
             low_battery_counter += 1;
 
             if low_battery_counter >= 10 { // Only trigger panic if low voltage persists for 100ms
-                send_bytes("Battery voltage is too low, cannot operate drone\n".to_string().as_bytes());
+                // send_bytes("Battery voltage is too low, cannot operate drone {} \n".to_string().as_bytes());
+                send_bytes(format!("BAT {bat}\n").as_bytes());
+
                 if drone.current_mode != States::Safe {
                     drone.handle_panic_mode(&message);
                 }
+                continue;
             }
         } else {
             low_battery_counter = 0; // Reset counter if voltage recovers

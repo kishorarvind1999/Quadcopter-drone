@@ -41,10 +41,10 @@ impl JoystickState {
 
         // Pitch: LeftStickY (forward/backward)
         if let Some(&pitch) = self.axes.get(&Axis::LeftStickY) {
-            if pitch > 0.4 {
+            if pitch > 0.3 {
                 self.current_command = Some(PITCH_DOWN);
                 return;
-            } else if pitch < -0.4 {
+            } else if pitch < -0.3 {
                 self.current_command = Some(PITCH_UP);
                 return;
             }
@@ -52,10 +52,10 @@ impl JoystickState {
 
         // Roll: LeftStickX (left/right)
         if let Some(&roll) = self.axes.get(&Axis::LeftStickX) {
-            if roll > 0.4 {
+            if roll > 0.3 {
                 self.current_command = Some(ROLL_RIGHT);
                 return;
-            } else if roll < -0.4 {
+            } else if roll < -0.3 {
                 self.current_command = Some(ROLL_LEFT);
                 return;
             }
@@ -63,10 +63,10 @@ impl JoystickState {
 
         // Yaw: RightZ (twist clockwise/counter-clockwise)
         if let Some(&yaw) = self.axes.get(&Axis::RightZ) {
-            if yaw > 0.4 {
+            if yaw > 0.3 {
                 self.current_command = Some(YAW_RIGHT);
                 return;
-            } else if yaw < -0.4 {
+            } else if yaw < -0.3 {
                 self.current_command = Some(YAW_LEFT);
                 return;
             }
@@ -99,20 +99,6 @@ impl JoystickState {
     pub fn to_message(&self) -> Option<Message> {
         if let Some(command) = self.current_command {
             let value: i16 = match command {
-                // LIFT_UP => {
-                //     if let Some(throttle) = self.axes.get(&Axis::Unknown) {
-                //         // Invert the throttle value by multiplying by -1
-                //         // if(throttle )
-                //         let inverted = -*throttle;
-                //         // send_bytes(format!("throttle value {}", throttle).as_bytes());
-                //         // Map from [-1, 1] to [0, 800]:
-                //         // -1 (inverted) => 0, 0 => 400, 1 (inverted) => 800.
-                //         let normalized = (inverted + 1.0) / 2.0; // normalize to [0, 1]
-                //         (normalized * 400.0) as i16
-                //     } else {
-                //         0
-                //     }
-                // },
                     LIFT_UP => {
                         if let Some(throttle) = self.axes.get(&Axis::Unknown) {
                             let inverted = -*throttle;
@@ -121,7 +107,7 @@ impl JoystickState {
                             let throttle_value = if normalized < 0.2 {
                                 200.0 * (normalized / 0.2) // Reach 200 faster
                             } else {
-                                200.0 + (normalized - 0.2) / 0.80 * 300.0 // Spread 200-400 over remaining range
+                                200.0 + (normalized - 0.2) / 0.80 * 200.0 // Spread 200-400 over remaining range
                             };
                     
                             throttle_value as i16
@@ -130,42 +116,72 @@ impl JoystickState {
                         }
                     },
                 
-                ROLL_RIGHT | ROLL_LEFT => self
+                    ROLL_RIGHT | ROLL_LEFT => self
                     .axes
                     .get(&Axis::LeftStickX)
                     .map(|&v| {
-                        if v >= 0.0 {
-                            (((v - 0.4) / 0.6) * 500.0) as i16
+                        if v.abs() < 0.3 {
+                            0
                         } else {
-                            -(((-v - 0.4) / 0.6) * 500.0) as i16
+                            let adjusted = ((v.abs() - 0.3) / 0.7).clamp(0.0, 1.0);
+                            let mapped_value = if adjusted < 0.2 {
+                                200.0 * (adjusted / 0.2) // Quickly scale first 200
+                            } else {
+                                200.0 + ((adjusted - 0.2) / 0.8 * 300.0)
+                            };
+                            if v > 0.0 {
+                                mapped_value as i16
+                            } else {
+                                -mapped_value as i16
+                            }
                         }
                     })
                     .unwrap_or(0),
-
+                
                 PITCH_DOWN | PITCH_UP => self
                     .axes
                     .get(&Axis::LeftStickY)
                     .map(|&v| {
-                        if v >= 0.0 {
-                            -(((v - 0.4) / 0.6) * 500.0) as i16
+                        if v.abs() < 0.3 {
+                            0
                         } else {
-                            (((-v - 0.4) / 0.6) * 500.0) as i16
+                            let adjusted = ((v.abs() - 0.3) / 0.7).clamp(0.0, 1.0);
+                            let mapped_value = if adjusted < 0.2 {
+                                200.0 * (adjusted / 0.2) // Quickly scale first 200
+                            } else {
+                                200.0 + ((adjusted - 0.2) / 0.8 * 300.0)
+                            };
+                            if v > 0.0 {
+                                -mapped_value as i16 
+                            } else {
+                                mapped_value as i16
+                            }
                         }
                     })
                     .unwrap_or(0),
+                
 
                 YAW_RIGHT | YAW_LEFT => self
-                    .axes
-                    .get(&Axis::RightZ)
-                    .map(|&v| {
-                        if v >= 0.0 {
-                            (((v - 0.4) / 0.6) * 500.0) as i16
+                .axes
+                .get(&Axis::RightZ)
+                .map(|&v| {
+                    if v.abs() < 0.3 {
+                        0
+                    } else {
+                        let adjusted = ((v.abs() - 0.3) / 0.7).clamp(0.0, 1.0);
+                        let mapped_value = if adjusted < 0.2 {
+                            200.0 * (adjusted / 0.2) // Quickly scale first 200
                         } else {
-                            -(((-v - 0.4) / 0.6) * 500.0) as i16
+                            200.0 + ((adjusted - 0.2) / 0.8 * 300.0) // Spread remaining 300
+                        };
+                        if v > 0.0 {
+                            mapped_value as i16
+                        } else {
+                            -mapped_value as i16
                         }
-                    })
-                    .unwrap_or(0),
-
+                    }
+                })
+                .unwrap_or(0),
                 EXIT | NEUTRAL => 0,
                 _ => 0,
             };
@@ -213,7 +229,7 @@ pub fn read_joystick_ui(
     let command_interval = Duration::from_millis(10); // Send commands every 10 ms
 
     let mut last_acknowledge_time = Instant::now();
-    let acknowledge_interval = Duration::from_millis(290); //Send ack every 150 ms
+    let acknowledge_interval = Duration::from_millis(100); //Send ack every 150 ms
 
     std::thread::sleep(Duration::from_secs(1)); //wait for 1s before sending commands over uart
 
