@@ -232,20 +232,38 @@ pub fn read_joystick_ui(
                 let serialized = serialize_message(&no_joystick_message);
                 println!("No Joystick Connected: {:?}", serialized);
                 serial.write_all(&serialized).unwrap();
-            
+
                 // Reset the joystick state
                 let mut state = shared_state.lock().unwrap();
                 state.buttons.clear();
                 state.axes.clear();
                 state.current_command = None;
                 state.last_message = None;
-            
+
                 joystick_was_connected = false; // Update connection state
             } else if is_joystick_connected && !joystick_was_connected {
                 // Joystick was reconnected
                 joystick_was_connected = true; // Update connection state
+
+                // Reinitialize joystick state after reconnect
+                let mut state = shared_state.lock().unwrap();
+                state.map_to_command(); // Re-evaluate joystick state
+
+                // If throttle is not in neutral range, set it to neutral
+                if let Some(&throttle) = state.axes.get(&Axis::Unknown) {
+                    if throttle < 0.85 || throttle > 1.0 {
+                        println!("Throttle not neutral after reconnect, setting to NEUTRAL.");
+                        state.current_command = Some(NEUTRAL);
+                    }
+                }
+
+                // Notify drone about the new neutral state
+                if let Some(neutral_message) = state.to_message() {
+                    let serialized = serialize_message(&neutral_message);
+                    serial.write_all(&serialized).unwrap();
+                }
             }
-            
+
             last_check_time = Instant::now();
         }
 
