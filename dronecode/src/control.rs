@@ -28,6 +28,11 @@ pub fn control_loop() -> ! {
     let mut pid_full = PID::new(1.0, 1.0, 1.0);
     let mut flag = false;
 
+
+    let mut low_battery_count = 0;
+    let low_battery_threshold = 1100;
+    let low_battery_max_count = 3;
+
     //wait 1s before sending messages over uart
     for _ in 0..100 {
         wait_for_next_tick();
@@ -36,14 +41,18 @@ pub fn control_loop() -> ! {
     for i in 0.. {
         let bat = read_battery();
 
-        if bat <= 1100 && bat >= 100 {
-            send_bytes("Battery voltage is too low, cannot operate drone\n".to_string().as_bytes());
-            send_bytes(format!("BAT {bat}\n").as_bytes());
-            if drone.current_mode != States::Safe {
-                drone.handle_panic_mode(&message); 
+        if bat <= low_battery_threshold {
+            low_battery_count += 1;
+        } else {
+            low_battery_count = 0;
+        }
 
+        if low_battery_count >= low_battery_max_count {
+            send_bytes("Battery voltage too low for extended period, entering Panic mode\n".to_string().as_bytes());
+            if drone.current_mode != States::Safe {
+                drone.handle_panic_mode(&message);
             }
-            continue
+            continue;
         }
 
         let _ = Blue.toggle();
