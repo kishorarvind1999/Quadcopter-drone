@@ -69,7 +69,7 @@ pub const KI_CONST_MINUS: i16 = 37;
 
 
 // raw mode mapping 
-pub const RAW_SENSING_MODE: i16 = 38;
+pub const RAW_SENSOR_MODE: i16 = 38;
 
 
 #[derive(Debug)]
@@ -86,7 +86,7 @@ pub enum States {
     Calibration,
     YawControl,
     FullControl,
-    RawSensing,
+    RawSensor,
     HeightControl,
 }
 
@@ -260,7 +260,7 @@ impl DroneMode {
                         States::FullControl
                     }
                 }
-                RAW_SENSING_MODE => {
+                RAW_SENSOR_MODE => {
                     let flag = joystick.check_joystick(); //checks if joystick is in neutral
                     if flag {
                         send_bytes(
@@ -273,7 +273,7 @@ impl DroneMode {
                         send_bytes(
                             format!("Switching to raw mode: {}\n", joystick.command).as_bytes(),
                         );
-                        States::RawSensing
+                        States::RawSensor
                     }
                 }
                 _ => States::Safe,
@@ -381,7 +381,7 @@ impl DroneMode {
                 }
             }
             States::Calibration => self.handle_calibration_mode(message, ypr),
-            States::RawSensing => self.handle_raw_sensing_mode(&message, &ypr, pid_yaw, pid_full),
+            States::RawSensor => self.handle_raw_sensing_mode(&message, &ypr, pid_yaw, pid_full),
             States::YawControl => self.handle_yaw_control_mode(&message, &ypr, pid_yaw),
             States::FullControl => self.handle_full_control_mode(&message, &ypr, pid_yaw, pid_full),
 
@@ -616,7 +616,7 @@ impl DroneMode {
         let pitch_angle = self.pitch_kf.update(ypr.pitch + pitch_g * dt, pitch_acc, dt);
         let roll_angle = self.roll_kf.update(ypr.roll + roll_g * dt, roll_acc, dt);
         
-        // let yaw_correction = pid_yaw.pid_correction(desired_yaw_rate as f32, yaw_angle, ).clamp(-100, 100);
+        // let yaw_correction = pid_yaw.pid_correction(self.ypr_setpoint.yaw, yaw_angle, ).clamp(-100, 100);
         // let pitch_correction = pid_full.pid_correction(self.ypr_setpoint.pitch, pitch_angle).clamp(-100, 100);
         // let roll_correction = pid_full.pid_correction(self.ypr_setpoint.roll, roll_angle).clamp(-100, 100);
     
@@ -627,9 +627,22 @@ impl DroneMode {
         //         pitch_correction, 
         //     )
         //     .as_bytes());
-        let yaw_correction = adjust_input(pid_yaw.pid_correction(desired_yaw_rate as f32, yaw_angle) as i16, ypr_max);
-        let pitch_correction = adjust_input(pid_full.pid_correction(self.ypr_setpoint.pitch, pitch_angle) as i16, ypr_max);
-        let roll_correction = adjust_input(pid_full.pid_correction(self.ypr_setpoint.roll, roll_angle) as i16, ypr_max);
+
+
+        
+        // let yaw_correction = adjust_input(pid_yaw.pid_correction(desired_yaw_rate as f32, yaw_angle) as i16, ypr_max);
+        // let pitch_correction = adjust_input(pid_full.pid_correction(self.ypr_setpoint.pitch, pitch_angle) as i16, ypr_max);
+        // let roll_correction = adjust_input(pid_full.pid_correction(self.ypr_setpoint.roll, roll_angle) as i16, ypr_max);
+
+        let mut yaw_correction = pid_yaw.pid_correction(desired_yaw_rate as f32, yaw_angle) as i16;
+        yaw_correction=yaw_correction.clamp(-100,100);
+        let mut pitch_correction = pid_full.pid_correction(self.ypr_setpoint.pitch, pitch_angle) as i16;
+        pitch_correction=pitch_correction.clamp(-100,100);
+        let mut roll_correction = adjust_input(pid_full.pid_correction(self.ypr_setpoint.roll, roll_angle) as i16, ypr_max);
+        roll_correction=roll_correction.clamp(-100,100);
+
+
+
 
         if self.joystick_yprl.lift > 180 {
             motors[0] = (motors[0] as i16 - yaw_correction + pitch_correction).max(0) as u16;
@@ -637,6 +650,8 @@ impl DroneMode {
             motors[2] = (motors[2] as i16 - yaw_correction - pitch_correction).max(0) as u16;
             motors[3] = (motors[3] as i16 + yaw_correction + roll_correction).max(0) as u16;
             send_bytes(format!("Yaw correction, Pitch correction, Roll correction: {} {} {}\n", yaw_correction, pitch_correction, roll_correction).as_bytes());
+            send_bytes(format!("Yaw correction, Pitch correction, Roll correction: {} {} {}\n", yaw_correction, pitch_correction, roll_correction).as_bytes());
+
         }
         set_motors(motors)
 
