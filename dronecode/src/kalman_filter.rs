@@ -37,7 +37,7 @@ impl KalmanFilter {
         self.rate = rate;
     }
 
-    pub fn update(&mut self, new_angle: f32, new_rate: f32, delta: f32) {
+    pub fn update(&mut self, new_angle: f32, new_rate: f32, delta: f32) -> f32 {
         // Step 1
         self.rate = new_rate - self.bias;
         self.angle += delta * self.rate;
@@ -72,6 +72,6 @@ impl KalmanFilter {
         self.error_covariance[1][0] -= kalman_gain[1] * temp_00;
         self.error_covariance[1][1] -= kalman_gain[1] * temp_01;
 
-        return;
+        return self.angle;
     }
 }
