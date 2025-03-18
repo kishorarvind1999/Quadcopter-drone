@@ -29,30 +29,24 @@ pub fn control_loop() -> ! {
     let mut flag = false;
 
 
-    let mut low_battery_count = 0;
-    let low_battery_threshold = 1100;
-    let low_battery_max_count = 3;
+    let mut low_battery_counter = 0; // Counter for low battery occurrences
 
     //wait 1s before sending messages over uart
-    for _ in 0..100 {
-        wait_for_next_tick();
-    }
-    
     for i in 0.. {
         let bat = read_battery();
 
-        if bat <= low_battery_threshold {
-            low_battery_count += 1;
-        } else {
-            low_battery_count = 0;
-        }
+        if bat <= 1100 && bat >= 100 {
+            low_battery_counter += 1;
 
-        if low_battery_count >= low_battery_max_count {
-            send_bytes("Battery voltage too low for extended period, entering Panic mode\n".to_string().as_bytes());
-            if drone.current_mode != States::Safe {
-                drone.handle_panic_mode(&message);
+            if low_battery_counter >= 10 { // Only trigger panic if low voltage persists for 100ms
+                send_bytes("Battery voltage is too low, cannot operate drone\n".to_string().as_bytes());
+                if drone.current_mode != States::Safe {
+                    drone.handle_panic_mode(&message);
+                }
             }
-            continue;
+        } else {
+            low_battery_counter = 0; // Reset counter if voltage recovers
+
         }
 
         let _ = Blue.toggle();
