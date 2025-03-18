@@ -15,9 +15,9 @@ impl KalmanFilter {
     // initialize Kalman Filter
     pub fn new() -> Self {
         KalmanFilter {
-            angle_noise: 0.,
-            bias_noise: 0.,
-            measurement_noise: 0.,
+            angle_noise: 0.001,
+            bias_noise: 0.001,
+            measurement_noise: 0.001,
             angle: 0.,
             bias: 0.,
             rate: 0.,
