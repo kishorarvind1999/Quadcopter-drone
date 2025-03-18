@@ -249,19 +249,31 @@ pub fn read_joystick_ui(
                 let mut state = shared_state.lock().unwrap();
                 state.map_to_command(); // Re-evaluate joystick state
 
-                // If throttle is not in neutral range, set it to neutral
-                if let Some(&throttle) = state.axes.get(&Axis::Unknown) {
-                    if throttle < 0.85 || throttle > 1.0 {
-                        println!("Throttle not neutral after reconnect, setting to NEUTRAL.");
-                        state.current_command = Some(NEUTRAL);
-                    }
+                let mut force_safe_mode = true;
+
+                let throttle_neutral = state.axes.get(&Axis::Unknown).map(|&v| v >= 0.85 && v <= 1.0).unwrap_or(true);
+                let pitch_neutral = state.axes.get(&Axis::LeftStickY).map(|&v| v.abs() < 0.1).unwrap_or(true);
+                let roll_neutral  = state.axes.get(&Axis::LeftStickX).map(|&v| v.abs() < 0.1).unwrap_or(true);
+                let yaw_neutral   = state.axes.get(&Axis::RightZ).map(|&v| v.abs() < 0.1).unwrap_or(true);
+
+                if throttle_neutral && pitch_neutral && roll_neutral && yaw_neutral {
+                    println!("All controls are neutral. Drone can now switch modes.");
+                    force_safe_mode = false;
+                } else {
+                    println!("Joystick reconnected, but inputs are not neutral. Staying in SAFE mode.");
+                    state.current_command = Some(NEUTRAL);
                 }
 
-                // Notify drone about the new neutral state
                 if let Some(neutral_message) = state.to_message() {
                     let serialized = serialize_message(&neutral_message);
                     serial.write_all(&serialized).unwrap();
                 }
+
+                state.last_message = if force_safe_mode {
+                    Some(Message { command: NEUTRAL, value: 0 })
+                } else {
+                    None
+                };
             }
 
             last_check_time = Instant::now();
