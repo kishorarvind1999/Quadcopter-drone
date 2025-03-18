@@ -432,7 +432,7 @@ impl DroneMode {
 
     pub fn handle_yaw_control_mode(&mut self, message: &Message, ypr: &YawPitchRoll, pid_yaw: &mut PID){
         //calculate motor values from joystick input and set joystick_yprl values in drone struct - same as manual mode
-        let mut motors = self.handle_manual_mode(message);
+        let _ = self.handle_manual_mode(message);
 
         let current_yaw_rate = self.get_yaw_rate(ypr) * 10000.0; //multiply with scale to get it in range -20/20
         let desired_yaw_rate = self.joystick_yprl.yaw / 10; //scale yaw values from -200/200 -> -20/20
@@ -440,18 +440,19 @@ impl DroneMode {
         // send_bytes(format!("Current Yaw rate: {}\tDesired Yaw rate: {}\n", current_yaw_rate, desired_yaw_rate).as_bytes());
 
         //get the correction value from PID controller and add that to the motor values + ensure motor values are between 180-500
-        let yaw_correction = pid_yaw.pid_correction(desired_yaw_rate as f32, current_yaw_rate);
-        let yaw_correction = adjust_input(yaw_correction as i16, get_ypr_max(self.joystick_yprl.lift));
+        let yaw_correction = pid_yaw.pid_correction(desired_yaw_rate as f32, current_yaw_rate) as i16;
+        // let yaw_correction = adjust_input(yaw_correction as i16, get_ypr_max(self.joystick_yprl.lift));
 
-        if self.joystick_yprl.lift >= 180 {
-            motors[0] = (motors[0] as i16 - yaw_correction).max(0) as u16;
-            motors[1] = (motors[1] as i16 + yaw_correction).max(0) as u16;
-            motors[2] = (motors[2] as i16 - yaw_correction).max(0) as u16;
-            motors[3] = (motors[3] as i16 + yaw_correction).max(0) as u16;
-        }
+        let motors = compute_motor_values(self.joystick_yprl.yaw + yaw_correction, self.joystick_yprl.pitch, self.joystick_yprl.roll, self.joystick_yprl.lift);
+        // if self.joystick_yprl.lift >= 180 {
+        //     motors[0] = (motors[0] as i16 - yaw_correction).max(0) as u16;
+        //     motors[1] = (motors[1] as i16 + yaw_correction).max(0) as u16;
+        //     motors[2] = (motors[2] as i16 - yaw_correction).max(0) as u16;
+        //     motors[3] = (motors[3] as i16 + yaw_correction).max(0) as u16;
+        // }
 
         let error = desired_yaw_rate - current_yaw_rate as i16;
-        // send_bytes(format!("Error: {}\tYaw correction: {}\n", error, yaw_correction).as_bytes());
+        send_bytes(format!("Error: {}\tYaw correction: {}\n", error, yaw_correction).as_bytes());
         
         set_motors(motors)
     }

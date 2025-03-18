@@ -38,8 +38,10 @@ pub fn control_loop() -> ! {
 
         if bat <= 1100 && bat >= 100 {
             send_bytes("Battery voltage is too low, cannot operate drone\n".to_string().as_bytes());
+            send_bytes(format!("BAT {bat}\n").as_bytes());
             if drone.current_mode != States::Safe {
                 drone.handle_panic_mode(&message); 
+
             }
             continue
         }
