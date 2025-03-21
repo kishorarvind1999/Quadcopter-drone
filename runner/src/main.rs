@@ -13,13 +13,14 @@ use std::time::Duration;
 use tudelft_serial_upload::serial2::SerialPort;
 use tudelft_serial_upload::{upload_file_or_stop, PortSelector};
 
-// mod joystick_controller;
-mod joystick;
+mod joystick_controller;
+// mod joystick;
 mod keyboard;
 mod constants;
 mod comms;
 
-use crate::joystick::{get_command_name_joystick, read_joystick_ui, JoystickState};
+// use crate::joystick::{get_command_name_joystick, read_joystick_ui, JoystickState};
+use crate::joystick_controller::{get_command_name_joystick, read_joystick_ui, JoystickState};
 use crate::keyboard::{read_keyboard_ui, KeyboardState, get_command_name_keyboard};
 use crate::comms::{serialize_message, send_mode_command};
 
@@ -97,6 +98,10 @@ struct SerialData {
     pid_ki: Option<f32>,
     pid_kd: Option<f32>,
     keyboard_yprl: Option<[f32; 4]>,
+    // New flags for acknowledgments.
+    pub ack_neutral: bool,
+    pub ack_lift_neutral: bool,
+    pub ack_exit_joystick: bool,
 }
 
 
@@ -126,7 +131,7 @@ impl eframe::App for MyApp {
             }
         }
 
-        // Top panel shows the current state and joystick input.
+        // Top panel shows the current state and joystick input for both movement and lift.
         egui::TopBottomPanel::top("top_panel").show(ctx, |ui| {
             ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
                 ui.label(
@@ -134,14 +139,21 @@ impl eframe::App for MyApp {
                         .strong(),
                 );
                 let joystick = self.joystick_state.lock().unwrap();
-                let j_info = if let Some(ref msg) = joystick.last_message {
+                let movement_info = if let Some(ref msg) = joystick.last_movement_message {
                     format!("{} ({})", get_command_name_joystick(msg.command), msg.value)
                 } else {
                     "Neutral (0)".to_string()
                 };
-                ui.label(format!("🎮 Joystick Command: {}", j_info));
+                let lift_info = if let Some(ref msg) = joystick.last_lift_message {
+                    format!("{} ({})", get_command_name_joystick(msg.command), msg.value)
+                } else {
+                    "Neutral (0)".to_string()
+                };
+                ui.label(format!("🎮 Movement Command: {}", movement_info));
+                ui.label(format!("🎮 Lift Command: {}", lift_info));
             });
         });
+
 
         // Display the appropriate window.
         match self.current_window {
@@ -442,11 +454,12 @@ impl MyApp {
 }
 
 fn main() {
+    // Get the file (if any) and port.
     let file = args().nth(1);
     let port = upload_file_or_stop(PortSelector::AutoManufacturer, file);
 
     // Initialize gilrs for joystick events.
-    let gilrs = Arc::new(Mutex::new(Gilrs::new().unwrap()));
+    let gilrs = Arc::new(Mutex::new(gilrs::Gilrs::new().unwrap()));
 
     // Create shared states for joystick and serial data.
     let joystick_state = Arc::new(Mutex::new(JoystickState::default()));
@@ -462,12 +475,15 @@ fn main() {
     // Spawn thread for joystick events.
     let gilrs_clone = Arc::clone(&gilrs);
     let js_state_clone = Arc::clone(&joystick_state);
+    let serial_data_clone2 = Arc::clone(&serial_data);
     let joystick_port = port.clone();
     thread::spawn(move || {
         let serial = SerialPort::open(joystick_port, 115200).unwrap();
-        read_joystick_ui(gilrs_clone, serial, js_state_clone);
+        // Pass the serial_data Arc so the joystick thread can check for ACK flags.
+        read_joystick_ui(gilrs_clone, serial, js_state_clone, serial_data_clone2);
     });
 
+    // Create and run the UI application.
     let app = MyApp {
         joystick_state,
         serial_data,
@@ -478,12 +494,14 @@ fn main() {
         "Drone UI",
         native_options,
         Box::new(|cc| {
-            customize_style(&cc.egui_ctx);
+            // Customize the egui style if desired.
+            // customize_style(&cc.egui_ctx);
             Ok(Box::new(app))
         }),
     )
     .unwrap();
 }
+
 
 /// Reads drone data from the serial port.
 fn read_serial_data(port: PathBuf, serial_data: Arc<Mutex<SerialData>>) {
@@ -574,6 +592,15 @@ fn read_serial_data(port: PathBuf, serial_data: Arc<Mutex<SerialData>>) {
                         {
                             serial_data.pitch_error = Some(pitch_error);
                         }
+                    } else if line.starts_with("ACK_NEUTRAL") {
+                        serial_data.ack_neutral = true;
+                        println!("Received ACK_NEUTRAL");
+                    } else if line.starts_with("ACK_EXIT") {
+                        serial_data.ack_exit_joystick = true;
+                        println!("Received ACK_EXIT");
+                    } else if line.starts_with("ACK_LIFT_NEUTRAL") {
+                        serial_data.ack_lift_neutral = true;
+                        println!("Received ACK_LIFT_NEUTRAL");
                     } else if line.starts_with("Roll error:") {
                         if let Ok(roll_error) =
                             line.replace("Roll error:", "").trim().parse::<f32>()

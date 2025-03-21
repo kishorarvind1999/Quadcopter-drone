@@ -1,6 +1,6 @@
 use crate::comms;
 use crate::comms::Message;
-use crate::fsm::{DroneMode, Joystick, StateError, States, ACKNOWLEDGE_MESSAGE, NEUTRAL, YAW_CONTROLLED_MODE};
+use crate::fsm::{DroneMode, Joystick, StateError, States, ACKNOWLEDGE_MESSAGE, LIFT_NEUTRAL, NEUTRAL, YAW_CONTROLLED_MODE, EXIT};
 use crate::yaw_pitch_roll::YawPitchRoll;
 use alloc::fmt::format;
 use alloc::format;
@@ -73,6 +73,15 @@ pub fn control_loop() -> ! {
             if m.command != ACKNOWLEDGE_MESSAGE {
                 send_bytes(format!("\nReceived command: {}\tReceived value: {}\n", m.command, m.value).as_bytes());
             }
+
+            if m.command == LIFT_NEUTRAL {
+                send_bytes("\nACK_LIFT_NEUTRAL\n".as_bytes());
+            } else if m.command == NEUTRAL {
+                send_bytes("\nACK_NEUTRAL\n".as_bytes());
+            } else if m.command == EXIT {
+                send_bytes("\nACK_EXIT\n".as_bytes());
+            }
+            
             message = m;
             drone.ack = 0;
             flag = false;
@@ -93,32 +102,32 @@ pub fn control_loop() -> ! {
         }
 
         if i % 100 == 0 {
-            send_bytes(format!("DTT: {:?}ms\n", dt.as_millis()).as_bytes());
+            // send_bytes(format!("DTT: {:?}ms\n", dt.as_millis()).as_bytes());
             send_bytes(format!("MTR: {} {} {} {}\n", motors[0], motors[1], motors[2], motors[3]).as_bytes());
             send_bytes(format!("YPR {} {} {}\n", ypr.yaw, ypr.pitch, ypr.roll).as_bytes());
             send_bytes(format!("ACC {} {} {}\n", accel.x, accel.y, accel.z).as_bytes());
             send_bytes(format!("BAT {bat}\n").as_bytes());
-            send_bytes(format!("BAR {pres}\n").as_bytes());
-            if drone.current_mode == States::Manual {
-                send_bytes(format!("Keyboard yprl values: Y {}, P {}, R {}, L {}\n", drone.keyboard_trim_yprl.yaw, drone.keyboard_trim_yprl.pitch, drone.keyboard_trim_yprl.roll, drone.keyboard_trim_yprl.lift).as_bytes());
-            }
+            // send_bytes(format!("BAR {pres}\n").as_bytes());
+            // if drone.current_mode == States::Manual {
+            //     send_bytes(format!("Keyboard yprl values: Y {}, P {}, R {}, L {}\n", drone.keyboard_trim_yprl.yaw, drone.keyboard_trim_yprl.pitch, drone.keyboard_trim_yprl.roll, drone.keyboard_trim_yprl.lift).as_bytes());
+            // }
 
-            if drone.current_mode == States::FullControl || drone.current_mode == States::YawControl || drone.current_mode == States::Calibration {
-                // send_bytes(format!("Yaw error: {}\n",yaw_error).as_bytes());
-                send_bytes(format!("Pitch error: {}\n",drone.ypr_setpoint.pitch - ypr.pitch).as_bytes());
-                send_bytes(format!("Roll error: {}\n",drone.ypr_setpoint.roll - ypr.roll).as_bytes());
-            }
+            // if drone.current_mode == States::FullControl || drone.current_mode == States::YawControl || drone.current_mode == States::Calibration {
+            //     // send_bytes(format!("Yaw error: {}\n",yaw_error).as_bytes());
+            //     send_bytes(format!("Pitch error: {}\n",drone.ypr_setpoint.pitch - ypr.pitch).as_bytes());
+            //     send_bytes(format!("Roll error: {}\n",drone.ypr_setpoint.roll - ypr.roll).as_bytes());
+            // }
             send_bytes(format!("State: {:?}\n", state).as_bytes());
-            if drone.current_mode == States::YawControl {
-                send_bytes(format!("kp: {:?}\t", pid_yaw.kp).as_bytes());
-                send_bytes(format!("ki: {:?}\t", pid_yaw.ki).as_bytes());
-                send_bytes(format!("kd: {:?}\t", pid_yaw.kd).as_bytes());
-            }
-            else if drone.current_mode == States::FullControl {
-                send_bytes(format!("kp: {:?}\t", pid_full.kp).as_bytes());
-                send_bytes(format!("ki: {:?}\t", pid_full.ki).as_bytes());
-                send_bytes(format!("kd: {:?}\t", pid_full.kd).as_bytes());
-            }
+            // if drone.current_mode == States::YawControl {
+            //     send_bytes(format!("kp: {:?}\t", pid_yaw.kp).as_bytes());
+            //     send_bytes(format!("ki: {:?}\t", pid_yaw.ki).as_bytes());
+            //     send_bytes(format!("kd: {:?}\t", pid_yaw.kd).as_bytes());
+            // }
+            // else if drone.current_mode == States::FullControl {
+            //     send_bytes(format!("kp: {:?}\t", pid_full.kp).as_bytes());
+            //     send_bytes(format!("ki: {:?}\t", pid_full.ki).as_bytes());
+            //     send_bytes(format!("kd: {:?}\t", pid_full.kd).as_bytes());
+            // }
 
             send_bytes("\n".as_bytes());
         }
