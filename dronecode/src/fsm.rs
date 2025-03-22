@@ -555,29 +555,32 @@ impl DroneMode {
         
         set_motors(motors)
     }
-
     pub fn handle_full_control_mode(&mut self, message: &Message, ypr: &YawPitchRoll, pid_yaw: &mut PID, pid_full: &mut PID){
         //calculate motor values from joystick input - same as manual mode
-        let mut motors = self.handle_manual_mode(message);
+        let _ = self.handle_manual_mode(message);
 
         let current_yaw_rate = self.get_yaw_rate(ypr) * 10000.0; //multiply with scale to get it in range -20/20
         let desired_yaw_rate = self.joystick_yprl.yaw / 10; //scale yaw values from -200/200 -> -20/20
-        let ypr_max = get_ypr_max(self.joystick_yprl.lift);
 
         //get the correction value from PID controller and add that to the motor values + ensure motor values are between 180-500
-        let yaw_correction = adjust_input(pid_yaw.pid_correction(desired_yaw_rate as f32, current_yaw_rate) as i16, ypr_max);
-        let pitch_correction = adjust_input(pid_full.pid_correction(self.ypr_setpoint.pitch, ypr.pitch) as i16, ypr_max);
-        let roll_correction = adjust_input(pid_full.pid_correction(self.ypr_setpoint.roll, ypr.roll) as i16, ypr_max);
+        let yaw_correction = pid_yaw.pid_correction(desired_yaw_rate as f32, current_yaw_rate) as i16;
+        let pitch_correction = pid_full.pid_correction(self.ypr_setpoint.pitch, ypr.pitch) as i16;
+        let roll_correction = pid_full.pid_correction(self.ypr_setpoint.roll, ypr.roll) as i16;
 
-        if self.joystick_yprl.lift > 180 {
-            motors[0] = (motors[0] as i16 - yaw_correction + pitch_correction).max(0) as u16;
-            motors[1] = (motors[1] as i16 + yaw_correction - roll_correction).max(0) as u16;
-            motors[2] = (motors[2] as i16 - yaw_correction - pitch_correction).max(0) as u16;
-            motors[3] = (motors[3] as i16 + yaw_correction + roll_correction).max(0) as u16;
-            send_bytes(format!("Yaw correction, Pitch correction, Roll correction: {} {} {}\n", yaw_correction, pitch_correction, roll_correction).as_bytes());
-        }
+        let motors = compute_motor_values(self.joystick_yprl.yaw + yaw_correction,self.joystick_yprl.pitch + pitch_correction,self.joystick_yprl.roll + roll_correction, self.joystick_yprl.lift);
+
+        send_bytes(format!("Yaw correction: {}\tPitch correction: {}\tRoll correction: {}\n", yaw_correction, pitch_correction, roll_correction).as_bytes());
+
         set_motors(motors)
     }
+
+    pub fn get_yaw_rate(&mut self, ypr: &YawPitchRoll) -> f32 {
+        let dt= 10.0;
+        let yaw_rate = (ypr.yaw - self.last_yaw)/dt;
+        self.last_yaw = ypr.yaw;
+        yaw_rate
+    }
+
 
     pub fn handle_raw_sensing_mode(
         &mut self,
@@ -588,7 +591,7 @@ impl DroneMode {
     ) {
         send_bytes(b"Raw Mode\n");
 
-        let mut motors = self.handle_manual_mode(message);
+        let _ = self.handle_manual_mode(message);
 
         let now_val = Instant::now();
         let dt = now_val.duration_since(self.last_update).as_millis() as f32;
@@ -608,7 +611,8 @@ impl DroneMode {
 
         let current_yaw_rate = self.get_yaw_rate(ypr) * 10000.0; //multiply with scale to get it in range -20/20
         let desired_yaw_rate = self.joystick_yprl.yaw / 10; //scale yaw values from -200/200 -> -20/20
-        let ypr_max = get_ypr_max(self.joystick_yprl.lift);
+
+
 
         
         // Sensor Fusion: Combine gyro integration + accelerometer correction
@@ -616,80 +620,42 @@ impl DroneMode {
         let pitch_angle = self.pitch_kf.update(ypr.pitch + pitch_g * dt, pitch_acc, dt);
         let roll_angle = self.roll_kf.update(ypr.roll + roll_g * dt, roll_acc, dt);
         
-        // let yaw_correction = pid_yaw.pid_correction(self.ypr_setpoint.yaw, yaw_angle, ).clamp(-100, 100);
-        // let pitch_correction = pid_full.pid_correction(self.ypr_setpoint.pitch, pitch_angle).clamp(-100, 100);
-        // let roll_correction = pid_full.pid_correction(self.ypr_setpoint.roll, roll_angle).clamp(-100, 100);
-    
+        // todo: fix yaw angle rate
+        // todo: fixed point arithmetic stuff
+        let current_yaw_rate = self.get_yaw_angle_rate(yaw_angle) * 10000.0; //multiply with scale to get it in range -20/20
 
-        // send_bytes(
-        //     format!(
-        //         "pitch kf, dt  {:?}\n",
-        //         pitch_correction, 
-        //     )
-        //     .as_bytes());
+        let yaw_correction = pid_yaw.pid_correction(desired_yaw_rate as f32, yaw_angle) as i16; // todo: have some yaw angle rate here instead of yaw_angle
+        let pitch_correction = pid_full.pid_correction(self.ypr_setpoint.pitch, pitch_angle) as i16;
+        let roll_correction = pid_full.pid_correction(self.ypr_setpoint.roll, roll_angle) as i16;
 
+        let motors = compute_motor_values(self.joystick_yprl.yaw + yaw_correction,self.joystick_yprl.pitch + pitch_correction,self.joystick_yprl.roll + roll_correction, self.joystick_yprl.lift);
 
-        
-        // let yaw_correction = adjust_input(pid_yaw.pid_correction(desired_yaw_rate as f32, yaw_angle) as i16, ypr_max);
-        // let pitch_correction = adjust_input(pid_full.pid_correction(self.ypr_setpoint.pitch, pitch_angle) as i16, ypr_max);
-        // let roll_correction = adjust_input(pid_full.pid_correction(self.ypr_setpoint.roll, roll_angle) as i16, ypr_max);
+        send_bytes(format!("Yaw correction: {}\tPitch correction: {}\tRoll correction: {}\n", yaw_correction, pitch_correction, roll_correction).as_bytes());
 
-        let mut yaw_correction = pid_yaw.pid_correction(desired_yaw_rate as f32, yaw_angle) as i16;
-        yaw_correction=yaw_correction.clamp(-100,100);
-        let mut pitch_correction = pid_full.pid_correction(self.ypr_setpoint.pitch, pitch_angle) as i16;
-        pitch_correction=pitch_correction.clamp(-100,100);
-        let mut roll_correction = adjust_input(pid_full.pid_correction(self.ypr_setpoint.roll, roll_angle) as i16, ypr_max);
-        roll_correction=roll_correction.clamp(-100,100);
-
-
-
-
-        if self.joystick_yprl.lift > 180 {
-            motors[0] = (motors[0] as i16 - yaw_correction + pitch_correction).max(0) as u16;
-            motors[1] = (motors[1] as i16 + yaw_correction - roll_correction).max(0) as u16;
-            motors[2] = (motors[2] as i16 - yaw_correction - pitch_correction).max(0) as u16;
-            motors[3] = (motors[3] as i16 + yaw_correction + roll_correction).max(0) as u16;
-            send_bytes(format!("Yaw correction, Pitch correction, Roll correction: {} {} {}\n", yaw_correction, pitch_correction, roll_correction).as_bytes());
-            send_bytes(format!("Yaw correction, Pitch correction, Roll correction: {} {} {}\n", yaw_correction, pitch_correction, roll_correction).as_bytes());
-
-        }
         set_motors(motors)
 
-        // send_bytes(
-        //     format!(
-        //         "roll kf, dt  {:?}\n",
-        //         roll_correction, 
-        //     )
-        //     .as_bytes());
+        // let mut yaw_correction = pid_yaw.pid_correction(desired_yaw_rate as f32, yaw_angle) as i16;
+        // yaw_correction=yaw_correction.clamp(-100,100);
+        // let mut pitch_correction = pid_full.pid_correction(self.ypr_setpoint.pitch, pitch_angle) as i16;
+        // pitch_correction=pitch_correction.clamp(-100,100);
+        // let mut roll_correction = adjust_input(pid_full.pid_correction(self.ypr_setpoint.roll, roll_angle) as i16, ypr_max);
+        // roll_correction=roll_correction.clamp(-100,100);
 
 
-        //     send_bytes(
-        //     format!(
-        //         "yaw kf, dt  {:?}\n",
-        //         yaw_correction, 
-        //     )
-        //     .as_bytes());
 
 
-        // send_bytes(
-        //     format!(
-        //         "pitch kf, dt  {:?}}\n",
-        //         yaw_correction, pitch_correction, roll_correction
-        //     )
-        //     .as_bytes(),
-        // );
-
-
-        // motors[0] = (motors[0] as i32 - yaw_correction + pitch_correction).max(0) as u16;
-        // motors[1] = (motors[1] as i32 + yaw_correction - roll_correction).max(0) as u16;
-        // motors[2] = (motors[2] as i32 - yaw_correction - pitch_correction).max(0) as u16;
-        // motors[3] = (motors[3] as i32 + yaw_correction + roll_correction).max(0) as u16;
-
+        // if self.joystick_yprl.lift > 180 {
+        //     motors[0] = (motors[0] as i16 - yaw_correction + pitch_correction).max(0) as u16;
+        //     motors[1] = (motors[1] as i16 + yaw_correction - roll_correction).max(0) as u16;
+        //     motors[2] = (motors[2] as i16 - yaw_correction - pitch_correction).max(0) as u16;
+        //     motors[3] = (motors[3] as i16 + yaw_correction + roll_correction).max(0) as u16;
+        //     send_bytes(format!("Yaw correction, Pitch correction, Roll correction: {} {} {}\n", yaw_correction, pitch_correction, roll_correction).as_bytes());
+        // }
         // set_motors(motors)
 
     }
     
-    pub fn get_yaw_rate(&mut self, ypr: &YawPitchRoll) -> f32 {
+    pub fn get_yaw_angle_rate(&mut self, ypr: &YawPitchRoll) -> f32 {
         let dt= 10.0;
         let yaw_rate = (ypr.yaw - self.last_yaw)/dt;
         self.last_yaw = ypr.yaw;
