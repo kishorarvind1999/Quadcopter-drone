@@ -63,16 +63,19 @@ pub(crate) fn get_command_name_rest(command: i16) -> &'static str {
 #[derive(Debug, Clone, PartialEq)]
 enum AppWindow {
     Safe,
+    Panic,
     Manual,
     Calibration,
     YawControlled,
     FullControl,
 }
 
+
 impl AppWindow {
     fn as_str(&self) -> &str {
         match self {
             AppWindow::Safe => "Safe",
+            AppWindow::Panic => "Panic",
             AppWindow::Manual => "Manual",
             AppWindow::Calibration => "Calibration",
             AppWindow::YawControlled => "YawControl",
@@ -110,6 +113,8 @@ struct MyApp {
     joystick_state: Arc<Mutex<JoystickState>>,
     serial_data: Arc<Mutex<SerialData>>,
     current_window: AppWindow,
+    last_keyboard_message: Option<Message>,
+    last_keyboard_resend_time: std::time::Instant,
 }
 
 impl eframe::App for MyApp {
@@ -122,6 +127,7 @@ impl eframe::App for MyApp {
             if let Some(state_str) = &serial_data.state {
                 self.current_window = match state_str.as_str() {
                     "Safe" => AppWindow::Safe,
+                    "Panic" => AppWindow::Panic,          // <-- Map "Panic" state to Panic window
                     "Manual" => AppWindow::Manual,
                     "Calibration" => AppWindow::Calibration,
                     "YawControl" => AppWindow::YawControlled,
@@ -130,6 +136,25 @@ impl eframe::App for MyApp {
                 };
             }
         }
+
+        // Re-send the keyboard panic command only if the current state is NOT Panic.
+        const CRITICAL_RESEND_INTERVAL: std::time::Duration = std::time::Duration::from_millis(40);
+        if let Some(msg) = &self.last_keyboard_message {
+            if msg.command == KB_PANIC_MODE {
+                if self.current_window != AppWindow::Panic
+                    && self.last_keyboard_resend_time.elapsed() >= CRITICAL_RESEND_INTERVAL
+                {
+                    // We haven't received the Panic state yet, so re-send the KB_PANIC_MODE command.
+                    send_mode_command(KB_PANIC_MODE);
+                    println!("Re-sending keyboard panic command because state is not yet Panic");
+                    self.last_keyboard_resend_time = std::time::Instant::now();
+                } else if self.current_window == AppWindow::Panic {
+                    // Once the state becomes Panic, stop re-sending.
+                    self.last_keyboard_message = None;
+                }
+            }
+        }
+
 
         // Top panel shows the current state and joystick input for both movement and lift.
         egui::TopBottomPanel::top("top_panel").show(ctx, |ui| {
@@ -158,6 +183,7 @@ impl eframe::App for MyApp {
         // Display the appropriate window.
         match self.current_window {
             AppWindow::Safe => self.show_safe_window(ctx),
+            AppWindow::Panic => self.show_panic_window(ctx),  // <-- Show Panic UI
             _ => self.show_other_window(ctx),
         }
         ctx.request_repaint();
@@ -172,9 +198,15 @@ impl MyApp {
             if let egui::Event::Key { key, pressed, .. } = event {
                 if *pressed {
                     let command = match key {
+                        // New mappings for numeric keys:
+                        egui::Key::Num0 => Some(KB_SAFE_MODE),         // 0 = Safe mode
+                        egui::Key::Num1 => Some(KB_PANIC_MODE),         // 1 = Panic mode
+                        egui::Key::Num2 => Some(MANUAL_MODE),           // 2 = Manual mode
+                        egui::Key::Num3 => Some(CALIBRATION_MODE),      // 3 = Calibration mode
+                        egui::Key::Num4 => Some(YAW_CONTROLLED_MODE),     // 4 = Yaw-control mode
+                        egui::Key::Num5 => Some(FULL_CONTROL_MODE),       // 5 = Full-control mode
+
                         egui::Key::Escape | egui::Key::Space => Some(KB_PANIC_MODE),
-                        egui::Key::Num0 => Some(KB_SAFE_MODE),
-                        egui::Key::Num1 => Some(KB_PANIC_MODE),
                         egui::Key::A => Some(KB_TRIM_THROTTLE_UP),
                         egui::Key::Z => Some(KB_TRIM_THROTTLE_DOWN),
                         egui::Key::ArrowLeft => Some(KB_TRIM_ROLL_LEFT),
@@ -194,6 +226,7 @@ impl MyApp {
                     };
 
                     if let Some(command) = command {
+                        // For mode commands, value 0 is used.
                         let value = match key {
                             egui::Key::A | egui::Key::ArrowRight | egui::Key::ArrowUp | egui::Key::W => 75,
                             egui::Key::Z | egui::Key::ArrowLeft | egui::Key::ArrowDown | egui::Key::Q => -75,
@@ -211,6 +244,12 @@ impl MyApp {
                             get_command_name_keyboard(command),
                             value
                         );
+
+                        // If this is the panic command, save it for re-sending.
+                        if command == KB_PANIC_MODE {
+                            self.last_keyboard_message = Some(message);
+                            self.last_keyboard_resend_time = std::time::Instant::now();
+                        }
                     }
                 }
             }
@@ -252,6 +291,14 @@ impl MyApp {
                         println!(
                             "Sending Command: {} with value: 0",
                             get_command_name_rest(FULL_CONTROL_MODE)
+                        );
+                    }
+                    // New Panic Mode button:
+                    if ui.button("⚠️ Panic Mode").clicked() {
+                        send_mode_command(KB_PANIC_MODE);
+                        println!(
+                            "Sending Command: {} with value: 0",
+                            get_command_name_rest(KB_PANIC_MODE)
                         );
                     }
                 });
@@ -335,6 +382,31 @@ impl MyApp {
             });
         });
     }
+
+    /// The Panic mode window with a warning, motor valus, and an option to return to Safe mode.
+    fn show_panic_window(&mut self, ctx: &egui::Context) {
+        egui::CentralPanel::default().show(ctx, |ui| {
+            ui.vertical_centered(|ui| {
+                ui.add_space(20.0);
+                // Panic warning heading.
+                ui.heading(egui::RichText::new("🚨 PANIC MODE").color(egui::Color32::RED));
+                ui.separator();
+                ui.label("The drone is in PANIC mode. Immediate action may be required.");
+                ui.add_space(20.0);
+                
+                // Show motor values and other serial data.
+                self.show_serial_data_section(ui);
+                ui.add_space(20.0);
+                
+                // Button to return to Safe mode.
+                if ui.button("Return to Safe State").clicked() {
+                    send_mode_command(EXIT);
+                    println!("Sending Command: {} with value: 0", get_command_name_rest(EXIT));
+                }
+            });
+        });
+    }
+
 
     /// Display serial data in various blocks.
     fn show_serial_data_section(&self, ui: &mut egui::Ui) {
@@ -488,6 +560,8 @@ fn main() {
         joystick_state,
         serial_data,
         current_window: AppWindow::Safe,
+        last_keyboard_message: None,
+        last_keyboard_resend_time: std::time::Instant::now(),
     };
     let native_options = eframe::NativeOptions::default();
     eframe::run_native(

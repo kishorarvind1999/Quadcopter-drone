@@ -195,7 +195,7 @@ fn is_joystick_connected(gilrs: &Mutex<Gilrs>) -> bool {
 
 /// Reads joystick events, converts state to Messages, serializes them,
 /// and sends them over the provided serial connection.
-/// IMPORTANT: For NEUTRAL and LIFT_NEUTRAL, the messages will be re‑sent every 200 ms
+/// IMPORTANT: For NEUTRAL and LIFT_NEUTRAL, the messages will be re‑sent every 40 ms
 /// until an acknowledgment is received from the control loop.
 pub fn read_joystick_ui(
     gilrs: Arc<Mutex<Gilrs>>,
@@ -210,7 +210,7 @@ pub fn read_joystick_ui(
     let mut last_command_time = Instant::now();
     let command_interval = Duration::from_millis(10); // Send non-critical commands every 10 ms
 
-    // let mut count = 0;
+    let mut re_sending_fix = false; // The first Lift_neutral and Neutral are stuck
 
     // Use separate timers for re-sending critical messages (every 40 ms)
     let mut last_resend_time_movement = Instant::now();
@@ -318,14 +318,14 @@ pub fn read_joystick_ui(
                 if new_movement.command == NEUTRAL {
                     // Only send NEUTRAL if the last message was NOT NEUTRAL
                     if state.last_movement_message.as_ref().map(|m| m.command) != Some(NEUTRAL) {
-                        println!("Sending Movement Neutral for the first time.");
+                        // println!("Sending Movement Neutral for the first time.");
                         let serialized = serialize_message(&new_movement);
                         serial.write_all(&serialized).unwrap();
                         state.last_movement_message = Some(new_movement);
                         last_resend_time_movement = Instant::now();
                     } 
                     // Resend only if we haven't received an ACK
-                    else if !ack_received && last_resend_time_movement.elapsed() >= critical_resend_interval {
+                    else if !ack_received && re_sending_fix && last_resend_time_movement.elapsed() >= critical_resend_interval {
                         println!("Re-sending Movement Neutral due to no ACK.");
                         let serialized = serialize_message(&new_movement);
                         serial.write_all(&serialized).unwrap();
@@ -333,9 +333,9 @@ pub fn read_joystick_ui(
                         last_acknowledge_time = Instant::now();
                     }
                 } else if new_movement.command == EXIT {
-                    // Only send EXIT if the last message was EXIT
+                    // Only send EXIT if the last message was not EXIT
                     if state.last_movement_message.as_ref().map(|m| m.command) != Some(EXIT) {
-                        println!("Sending Movement EXIT for the first time.");
+                        // println!("Sending Movement EXIT for the first time.");
                         let serialized = serialize_message(&new_movement);
                         serial.write_all(&serialized).unwrap();
                         state.last_movement_message = Some(new_movement);
@@ -354,7 +354,7 @@ pub fn read_joystick_ui(
                 else if state.last_movement_message.as_ref() != Some(&new_movement) {
                     serial_data.ack_neutral = false; // Reset ack_neutral when switching movement command
                     serial_data.ack_exit_joystick = false; // Reset ack_exit_joystick when switching movement command
-
+                    re_sending_fix = true;  // fix the first neutral problem
                     let command_name = get_command_name_joystick(new_movement.command);
                     println!("Sending Movement Command: {}, Value: {}", command_name, new_movement.value);
                     let serialized = serialize_message(&new_movement);
@@ -375,14 +375,14 @@ pub fn read_joystick_ui(
                     // Only send LIFT_NEUTRAL if the last message was NOT LIFT_NEUTRAL
                     if state.last_lift_message.as_ref().map(|m| m.command) != Some(LIFT_NEUTRAL) {
                         // ack_received = false;
-                        println!("Sending Lift Neutral for the first time.");
+                        // println!("Sending Lift Neutral for the first time.");
                         let serialized = serialize_message(&new_lift);
                         serial.write_all(&serialized).unwrap();
                         state.last_lift_message = Some(new_lift);
                         last_resend_time_lift = Instant::now();
                     } 
                     // Resend only if we haven't received an ACK
-                    else if !ack_received && last_resend_time_lift.elapsed() >= critical_resend_interval {
+                    else if !ack_received && re_sending_fix && last_resend_time_lift.elapsed() >= critical_resend_interval {
                         // count += 1;
                         println!("Re-sending Lift Neutral due to no ACK.");
                         // print!("new_lift {:?} and count {}", new_lift, count);
@@ -395,7 +395,7 @@ pub fn read_joystick_ui(
                 // If it's a different lift command, send it normally
                 else if state.last_lift_message.as_ref() != Some(&new_lift) {
                     serial_data.ack_lift_neutral = false; // Reset ack_lift_neutral when switching lift command
-        
+                    re_sending_fix = true; // Fix the first lift_neutral problem
                     let command_name = get_command_name_joystick(new_lift.command);
                     println!("Sending Lift Command: {}, Value: {}", command_name, new_lift.value);
                     let serialized = serialize_message(&new_lift);

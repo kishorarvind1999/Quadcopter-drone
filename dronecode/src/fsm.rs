@@ -113,23 +113,27 @@ impl YawPitchRollLift {
 }
 
 pub struct Joystick {
-    command: i16,
+    command_1: i16,
+    command_2: i16,
 }
 
 impl Joystick {
     pub fn new() -> Joystick {
-        Joystick { command: 9 }
+        Joystick { command_1: 1, command_2: 9}
     }
 
     pub fn set_joystick_value(&mut self, message: &Message) {
-        if message.command < 10 && message.command != 8 {
-            self.command = message.command
+        if message.command <= 1 {
+            self.command_1 = message.command
+        } else if  message.command > 1 && message.command < 10 && message.command != 8 {
+            self.command_2 = message.command
         }
     }
 
     pub fn check_joystick(&self) -> bool {
-        if self.command == LIFT_NEUTRAL || self.command == NEUTRAL{
-            send_bytes(format!("the command in check_joystick {}", self.command).as_bytes());
+        send_bytes(format!(" Lift {} and  movement {} \n", self.command_1, self.command_2).as_bytes());
+        if self.command_1 == LIFT_NEUTRAL && self.command_2 == NEUTRAL {
+            send_bytes(format!("The command in check_joystick for Lift {} and  movement {} \n", self.command_1, self.command_2).as_bytes());
             false 
         }
         else { true }
@@ -157,10 +161,10 @@ impl DroneMode {
         if self.current_mode == States::Manual {
             self.current_mode = match message.command {
                 EXIT | KB_PANIC_MODE => States::Panic,
-                KB_SAFE_MODE => States::Safe,
-                CALIBRATION_MODE => States::Calibration,
-                YAW_CONTROLLED_MODE => States::YawControl,
-                FULL_CONTROL_MODE => States::FullControl,
+                // KB_SAFE_MODE => States::Safe,
+                // CALIBRATION_MODE => States::Calibration,
+                // YAW_CONTROLLED_MODE => States::YawControl,
+                // FULL_CONTROL_MODE => States::FullControl,
                 _ => States::Manual,
             }
         }
@@ -174,7 +178,7 @@ impl DroneMode {
                         States::Safe
                     }
                     else {
-                        send_bytes(format!("Switching to manual mode: {}\n", joystick.command).as_bytes());
+                        send_bytes(format!("Switching to manual mode: LIFT: {} and Movement: {} \n", joystick.command_1, joystick.command_2).as_bytes());
                         States::Manual
                     }
                 },
@@ -187,7 +191,7 @@ impl DroneMode {
                         States::Safe
                     }
                     else {
-                        send_bytes(format!("Switching to yaw control mode: {}\n", joystick.command).as_bytes());
+                        send_bytes(format!("Switching to yaw control mode: LIFT: {} and Movement: {} \n", joystick.command_1, joystick.command_2).as_bytes());
                         States::YawControl
                     }
                 }
@@ -198,7 +202,7 @@ impl DroneMode {
                         States::Safe
                     }
                     else {
-                        send_bytes(format!("Switching to full control mode: {}\n", joystick.command).as_bytes());
+                        send_bytes(format!("Switching to full control mode: LIFT: {} and Movement: {} \n", joystick.command_1, joystick.command_2).as_bytes());
                         States::FullControl
                     }
                 }
@@ -218,7 +222,7 @@ impl DroneMode {
             self.current_mode = match message.command {
                 EXIT | KB_PANIC_MODE => States::Panic,
                 KB_SAFE_MODE => States::Safe,
-                MANUAL_MODE => States::Manual,
+                // MANUAL_MODE => States::Manual,
                 KP_CONST_PLUS => {
                     pid_yaw.kp += I32F6::from_num(1);
                     States::YawControl
@@ -257,7 +261,7 @@ impl DroneMode {
             self.current_mode = match message.command {
                 EXIT | KB_PANIC_MODE => States::Panic,
                 KB_SAFE_MODE => States::Safe,
-                MANUAL_MODE => States::Manual,
+                // MANUAL_MODE => States::Manual,
                 KP_CONST_PLUS => {
                     pid_full.kp += I32F6::from_num(1);
                     States::FullControl
@@ -392,6 +396,7 @@ impl DroneMode {
     pub fn handle_panic_mode(&mut self, message: &Message) {
         if self.last_message != *message || self.ack>60 {
             send_bytes(b"Entering Panic Mode\n");
+            send_bytes(format!("State: Panic\n").as_bytes());
             //equalize and ramp down motors in ~1sec
             let motors = get_motors();
             let mut min = motors[0]; //find the motor with the least rpm
