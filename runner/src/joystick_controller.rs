@@ -225,7 +225,7 @@ pub fn read_joystick_ui(
 
     let mut ack_has_been_sent = false;
     let mut last_resend_time_ack = Instant::now();
-    let critical_resend_interval_ack = Duration::from_millis(40);
+    let critical_resend_interval_ack = Duration::from_millis(30);
 
 
 

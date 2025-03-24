@@ -24,8 +24,8 @@ pub fn control_loop() -> ! {
     let mut drone = DroneMode::new(); //start drone in safe mode
     let mut message = Message::new();
     let mut joystick = Joystick::new();
-    let mut pid_yaw = PID::new(1.0, 0.0,0.0);
-    let mut pid_full = PID::new(1.0, 1.0, 1.0);
+    let mut pid_yaw = PID::new(10.0, 0.0,0.0);
+    let mut pid_full = PID::new(15.0, 6.0, 6.0);
     let mut flag = false;
 
 
@@ -98,7 +98,7 @@ pub fn control_loop() -> ! {
         }
 
         // set drone to panic mode if no acknowledge message from runner
-        if drone.ack > 50 && !flag {
+        if drone.ack > 55 && !flag {
             send_bytes(format!("Ack is {}. This means we had lost connection between board and runner.", drone.ack).as_bytes());
             flag = true;
             drone.handle_panic_mode(&message);

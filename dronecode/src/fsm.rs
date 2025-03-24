@@ -452,7 +452,7 @@ impl DroneMode {
     }
 
     pub fn handle_panic_mode(&mut self, message: &Message) {
-        if self.last_message != *message || self.ack > 50 {
+        if self.last_message != *message || self.ack > 55 {
             send_bytes(b"Entering Panic Mode\n");
             send_bytes(format!("State: Panic\n").as_bytes());
             Red.on(); // Turn on the red light when entering panic mode
