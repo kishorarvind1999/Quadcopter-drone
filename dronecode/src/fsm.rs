@@ -214,6 +214,24 @@ impl DroneMode {
             self.current_mode = match message.command {
                 EXIT | KB_PANIC_MODE => States::Panic,
                 KB_SAFE_MODE => States::Safe,
+                KB_TRIM_ROLL_PITCH_CONTROL_P_UP => {
+                    self.ypr_setpoint.pitch += 0.01;
+                    self.ypr_setpoint.roll += 0.01;
+                    States::Calibration
+                },
+                KB_TRIM_ROLL_PITCH_CONTROL_P_DOWN => {
+                    self.ypr_setpoint.pitch -= 0.01;
+                    self.ypr_setpoint.roll -= 0.01;
+                    States::Calibration
+                },
+                KB_TRIM_YAW_CONTROL_P_UP => {
+                    self.ypr_setpoint.yaw += 0.01;
+                    States::Calibration
+                },
+                KB_TRIM_YAW_CONTROL_P_DOWN => {
+                    self.ypr_setpoint.yaw -= 0.01;
+                    States::Calibration
+                },
                 _ => States::Calibration
             }
         }
@@ -253,6 +271,24 @@ impl DroneMode {
                     }
                     States::YawControl
                 }
+                KB_TRIM_ROLL_PITCH_CONTROL_P_UP => {
+                    self.ypr_setpoint.pitch += 0.01;
+                    self.ypr_setpoint.roll += 0.01;
+                    States::YawControl
+                },
+                KB_TRIM_ROLL_PITCH_CONTROL_P_DOWN => {
+                    self.ypr_setpoint.pitch -= 0.01;
+                    self.ypr_setpoint.roll -= 0.01;
+                    States::YawControl
+                },
+                KB_TRIM_YAW_CONTROL_P_UP => {
+                    self.ypr_setpoint.yaw += 0.01;
+                    States::YawControl
+                },
+                KB_TRIM_YAW_CONTROL_P_DOWN => {
+                    self.ypr_setpoint.yaw -= 0.01;
+                    States::YawControl
+                },
                 _ => States::YawControl,
             }
         }
@@ -292,6 +328,24 @@ impl DroneMode {
                     }
                     States::FullControl
                 }
+                KB_TRIM_ROLL_PITCH_CONTROL_P_UP => {
+                    self.ypr_setpoint.pitch += 0.01;
+                    self.ypr_setpoint.roll += 0.01;
+                    States::FullControl
+                },
+                KB_TRIM_ROLL_PITCH_CONTROL_P_DOWN => {
+                    self.ypr_setpoint.pitch -= 0.01;
+                    self.ypr_setpoint.roll -= 0.01;
+                    States::FullControl
+                },
+                KB_TRIM_YAW_CONTROL_P_UP => {
+                    self.ypr_setpoint.yaw += 0.01;
+                    States::FullControl
+                },
+                KB_TRIM_YAW_CONTROL_P_DOWN => {
+                    self.ypr_setpoint.yaw -= 0.01;
+                    States::FullControl
+                },
                 _ => States::FullControl,
             }
         }
