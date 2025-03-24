@@ -10,15 +10,19 @@ use core::alloc::Layout;
 use core::mem::MaybeUninit;
 use core::panic::PanicInfo;
 use core::ptr::addr_of_mut;
+use serde::{Deserialize, Serialize};
 use tudelft_quadrupel::initialize::initialize;
-use tudelft_quadrupel::led::Led::{Green, Red};
+use tudelft_quadrupel::led::Led::{Green, Red, Yellow};
+use tudelft_quadrupel::motor::{set_motor_max, set_motors};
 use tudelft_quadrupel::time::assembly_delay;
 use tudelft_quadrupel::uart::send_bytes;
 use tudelft_quadrupel::{entry, uart};
-use tudelft_quadrupel::motor::set_motors;
 
+mod comms;
 mod control;
+mod fsm;
 mod yaw_pitch_roll;
+mod pid;
 
 /// The heap size of your drone code in bytes.
 /// Note: there are 8192 bytes of RAM available.
@@ -42,7 +46,6 @@ fn main() -> ! {
             initialize(addr_of_mut!(HEAP_MEMORY), true);
         }
     }
-
     control_loop()
 }
 

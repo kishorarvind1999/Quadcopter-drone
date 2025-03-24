@@ -1,0 +1,60 @@
+use alloc::format;
+use tudelft_quadrupel::fixed::FixedI32;
+use tudelft_quadrupel::fixed::types::extra::U6;
+use tudelft_quadrupel::uart::send_bytes;
+
+pub type I32F6 = FixedI32<U6>;
+
+pub struct PID {
+    pub kp: I32F6, // Proportional gain
+    pub ki: I32F6, // Integral gain
+    pub kd: I32F6, // Derivative gain
+    pub last_error: I32F6,
+    pub previous_error: I32F6,
+}
+
+impl PID {
+    pub fn new(kp: f32, ki: f32, kd: f32) -> Self {
+        let scale = 65536; // multiplying with 2^16 to store as an integer
+        Self {
+            kp: I32F6::from_num(kp),
+            ki: I32F6::from_num(ki),
+            kd: I32F6::from_num(kd),
+            last_error: I32F6::from_num(0.0),
+            previous_error: I32F6::from_num(0.0),
+        }
+    }
+
+    pub fn pid_correction(&mut self, setpoint: f32, measured: f32) -> i32 {
+        // let scale = 65536; // dividing with 2^16 to get the fractional part
+        let dt = 10; //assume the loop runs every 10ms
+
+        let current_err_f32 = setpoint - measured;
+
+        //convert to fixed point
+        let setpoint = I32F6::from_num(setpoint);
+        let measured = I32F6::from_num(measured);
+
+        let current_err = setpoint - measured;
+
+        // Compute PID terms - divide by 2^16 to get fractional part
+        // let p_term = self.kp * (current_err - self.last_error);
+        // let i_term = self.ki * current_err;
+        // let d_term = self.kd * (current_err - 2 * self.last_error + self.previous_error);
+
+        let p_term = self.kp * current_err;
+        let d_term = self.kd * ((current_err - self.last_error)/dt);
+        let i_term = self.ki * ((current_err + self.last_error + self.previous_error)/3) * dt;
+
+        // Compute final output
+        let output = p_term + i_term + d_term;
+
+        //send_bytes(format!("Current error: {}\t Output: {}\n", current_err_f32, output).as_bytes());
+
+        // Update error history
+        self.previous_error = self.last_error;
+        self.last_error = current_err;
+
+        output.to_num()
+    }
+}
