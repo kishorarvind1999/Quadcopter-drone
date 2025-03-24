@@ -64,9 +64,9 @@ pub fn control_loop() -> ! {
         let (accel, _) = read_raw().unwrap();
         let pres = read_pressure();
         let state = drone.current_mode;
-        // let current_yaw_rate = drone.get_yaw_rate(&ypr) * 10000.0;
-        // let desired_yaw_rate = drone.joystick_yprl.yaw / 10;
-        // let yaw_error = desired_yaw_rate - current_yaw_rate as i16;
+        let current_yaw_rate = drone.get_yaw_rate(&ypr) * 10000.0;
+        let desired_yaw_rate = drone.joystick_yprl.yaw / 10;
+        let yaw_error = desired_yaw_rate - current_yaw_rate as i16;
 
         //check for input message (joystick/keyboard) and change the state
         if let Some(m) = comms::check_for_input() {
@@ -92,6 +92,7 @@ pub fn control_loop() -> ! {
 
         joystick.set_joystick_value(&message); //store joystick value for future
         drone.process_input(&message, &joystick, &ypr, &mut pid_yaw, &mut pid_full); //change the state based on input
+        drone.last_yaw = ypr.yaw;
 
         if message.command > 9 && message.command < 26 || message.command == 27 || message.command >= 32 {
             message.command = 9; //setting keyboard inputs back to neutral after it is processed
@@ -116,7 +117,7 @@ pub fn control_loop() -> ! {
             }
 
             if drone.current_mode == States::FullControl || drone.current_mode == States::YawControl || drone.current_mode == States::Calibration {
-                // send_bytes(format!("Yaw error: {}\n",yaw_error).as_bytes());
+                send_bytes(format!("Yaw error: {}\n",yaw_error).as_bytes());
                 send_bytes(format!("Pitch error: {}\n",drone.ypr_setpoint.pitch - ypr.pitch).as_bytes());
                 send_bytes(format!("Roll error: {}\n",drone.ypr_setpoint.roll - ypr.roll).as_bytes());
             }

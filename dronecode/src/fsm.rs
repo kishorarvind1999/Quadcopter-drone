@@ -545,7 +545,6 @@ impl DroneMode {
     pub fn get_yaw_rate(&mut self, ypr: &YawPitchRoll) -> f32 {
         let dt= 10.0;
         let yaw_rate = (ypr.yaw - self.last_yaw)/dt;
-        self.last_yaw = ypr.yaw;
         yaw_rate
     }
 
