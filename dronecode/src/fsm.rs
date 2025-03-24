@@ -6,6 +6,7 @@ use crate::kalman_filter::KalmanFilter;
 use crate::yaw_pitch_roll::YawPitchRoll;
 use alloc::format;
 use alloc::string::ToString;
+use tudelft_quadrupel::fixed::traits::FixedSigned;
 use core::fmt::Write;
 use core::result::Result;
 use micromath::F32Ext;
@@ -17,7 +18,6 @@ use tudelft_quadrupel::time::assembly_delay;
 use tudelft_quadrupel::time::{set_tick_frequency, wait_for_next_tick, Instant};
 use tudelft_quadrupel::uart::send_bytes;
 use crate::pid::{I32F6, PID};
-
 
 // Command mappings for joystick
 pub const LIFT_UP: i16 = 0;
@@ -66,7 +66,6 @@ pub const KD_CONST_PLUS: i16 = 34;
 pub const KD_CONST_MINUS: i16 = 35;
 pub const KI_CONST_PLUS: i16 = 36;
 pub const KI_CONST_MINUS: i16 = 37;
-
 
 // raw mode mapping 
 pub const RAW_SENSOR_MODE: i16 = 38;
@@ -594,41 +593,38 @@ impl DroneMode {
         let _ = self.handle_manual_mode(message);
 
         let now_val = Instant::now();
-        let dt = now_val.duration_since(self.last_update).as_millis() as f32;
+        let dt = I32F6::from_num(now_val.duration_since(self.last_update).as_millis()); 
         self.last_update = now_val; // Update timestamp
     
         // Read raw accelerometer and gyroscope data
         let (accel, gyro) = read_raw().unwrap();
     
-        let yaw_acc = accel.z as f32;
-        let pitch_acc = accel.x as f32;
-        let roll_acc = accel.y as f32;
+        let yaw_acc = I32F6::from_num(accel.z);
+        let pitch_acc = I32F6::from_num(accel.x);
+        let roll_acc = I32F6::from_num(accel.y);
         
-        let yaw_g = gyro.z as f32;
-        let pitch_g = gyro.x as f32;
-        let roll_g = gyro.y as f32;
+        let yaw_g = I32F6::from_num(gyro.z);
+        let pitch_g = I32F6::from_num(gyro.x);
+        let roll_g = I32F6::from_num(gyro.y);
 
 
-        let current_yaw_rate = self.get_yaw_rate(ypr) * 10000.0; //multiply with scale to get it in range -20/20
-        let desired_yaw_rate = self.joystick_yprl.yaw / 10; //scale yaw values from -200/200 -> -20/20
+        let current_yaw_rate = I32F6::from_num(self.get_yaw_rate(ypr)) * I32F6::from_num(10000.0); //multiply with scale to get it in range -20/20
+        let desired_yaw_rate = I32F6::from_num(self.joystick_yprl.yaw) / I32F6::from_num(10); //scale yaw values from -200/200 -> -20/20
 
 
 
         
         // Sensor Fusion: Combine gyro integration + accelerometer correction
         let yaw_angle = self.yaw_kf.update(current_yaw_rate + yaw_g * dt, yaw_acc, dt);
-        let pitch_angle = self.pitch_kf.update(ypr.pitch + pitch_g * dt, pitch_acc, dt);
-        let roll_angle = self.roll_kf.update(ypr.roll + roll_g * dt, roll_acc, dt);
+        let pitch_angle = self.pitch_kf.update(I32F6::from_num(ypr.pitch) + pitch_g * dt, pitch_acc, dt);
+        let roll_angle = self.roll_kf.update(I32F6::from_num(ypr.roll) + roll_g * dt, roll_acc, dt);
         
-        // todo: fix yaw angle rate
-        // todo: fixed point arithmetic stuff
-        let current_yaw_rate = self.get_yaw_angle_rate(yaw_angle) * 10000.0; //multiply with scale to get it in range -20/20
+        let current_yaw_rate = self.get_yaw_angle_rate(yaw_angle) * I32F6::from_num(10000.0); //multiply with scale to get it in range -20/20
 
-        let yaw_correction = pid_yaw.pid_correction(desired_yaw_rate as f32, yaw_angle) as i16; // todo: have some yaw angle rate here instead of yaw_angle
-        let pitch_correction = pid_full.pid_correction(self.ypr_setpoint.pitch, pitch_angle) as i16;
-        let roll_correction = pid_full.pid_correction(self.ypr_setpoint.roll, roll_angle) as i16;
-
-        let motors = compute_motor_values(self.joystick_yprl.yaw + yaw_correction,self.joystick_yprl.pitch + pitch_correction,self.joystick_yprl.roll + roll_correction, self.joystick_yprl.lift);
+        let yaw_correction = pid_yaw.pid_correction(desired_yaw_rate.to_num(), current_yaw_rate.to_num());
+        let pitch_correction = pid_full.pid_correction(self.ypr_setpoint.pitch, pitch_angle.to_num());
+        let roll_correction = pid_full.pid_correction(self.ypr_setpoint.roll, roll_angle.to_num());
+        let motors = compute_motor_values(self.joystick_yprl.yaw + yaw_correction as i16,self.joystick_yprl.pitch + pitch_correction as i16,self.joystick_yprl.roll + roll_correction as i16, self.joystick_yprl.lift);
 
         send_bytes(format!("Yaw correction: {}\tPitch correction: {}\tRoll correction: {}\n", yaw_correction, pitch_correction, roll_correction).as_bytes());
 
@@ -655,10 +651,11 @@ impl DroneMode {
 
     }
     
-    pub fn get_yaw_angle_rate(&mut self, ypr: &YawPitchRoll) -> f32 {
-        let dt= 10.0;
-        let yaw_rate = (ypr.yaw - self.last_yaw)/dt;
-        self.last_yaw = ypr.yaw;
+    pub fn get_yaw_angle_rate(&mut self, yaw: I32F6) -> I32F6 {
+        let dt = I32F6::from_num(10); 
+        let last_yaw_fpa=I32F6::from_num(self.last_yaw);
+        let yaw_rate = (I32F6::from_num(yaw)- (last_yaw_fpa))/ dt;
+        self.last_yaw = yaw.to_num();
         yaw_rate
     }
 
