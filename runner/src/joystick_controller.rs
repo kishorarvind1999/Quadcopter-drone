@@ -9,6 +9,7 @@ use std::io::Write;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use crate::SerialData;
+
 /// Current state of joystick buttons and axes.
 /// The state now separates lift (throttle) commands from movement (pitch/roll/yaw).
 #[derive(Debug, Default)]
@@ -201,7 +202,7 @@ pub fn read_joystick_ui(
     gilrs: Arc<Mutex<Gilrs>>,
     mut serial: impl Write,
     shared_state: Arc<Mutex<JoystickState>>,
-    serial_data: Arc<Mutex<SerialData>>, // Shared serial data (for ack flags)
+    serial_data: Arc<Mutex<SerialData>>,
 ) {
     let mut last_check_time = Instant::now();
     let check_interval = Duration::from_secs(1); // Check joystick connection every second
@@ -220,7 +221,13 @@ pub fn read_joystick_ui(
     let critical_resend_interval = Duration::from_millis(40);
 
     let mut last_acknowledge_time = Instant::now();
-    let acknowledge_interval = Duration::from_millis(100); // Send ack every 100 ms
+    let acknowledge_interval = Duration::from_millis(300); // Send ack every 300 ms
+
+    let mut ack_has_been_sent = false;
+    let mut last_resend_time_ack = Instant::now();
+    let critical_resend_interval_ack = Duration::from_millis(40);
+
+
 
     std::thread::sleep(Duration::from_secs(1)); // wait for 1s before sending commands over UART
 
@@ -409,8 +416,17 @@ pub fn read_joystick_ui(
             last_command_time = Instant::now();
         }
 
-        // Send acknowledge message every 100 ms.
-        if last_acknowledge_time.elapsed() >= acknowledge_interval {
+        let mut serial_data = serial_data.lock().unwrap();
+        if serial_data.acknowledgement {
+            // println!("ACK received. Resetting ACK state.");
+            ack_has_been_sent = false;
+            serial_data.acknowledgement = false;
+        }
+
+        // Resend if no ACK and it's time.
+        if !ack_has_been_sent && last_acknowledge_time.elapsed() >= acknowledge_interval {
+            // First time sending or sending a new ACK
+            ack_has_been_sent = true;
             let acknowledge_message = Message {
                 command: ACKNOWLEDGE_MESSAGE,
                 value: 0,
@@ -420,6 +436,21 @@ pub fn read_joystick_ui(
                 eprintln!("Failed to send acknowledge message: {:?}", e);
             }
             last_acknowledge_time = Instant::now();
+            last_resend_time_ack = Instant::now();
+        } else if ack_has_been_sent && last_resend_time_ack.elapsed() >= critical_resend_interval_ack {
+            // If an ACK was sent but not received, resend it.
+            println!("Re-sending due to no ACK.");
+            let acknowledge_message = Message {
+                command: ACKNOWLEDGE_MESSAGE,
+                value: 0,
+            };
+            let serialized_ack = serialize_message(&acknowledge_message);
+            if let Err(e) = serial.write_all(&serialized_ack) {
+                eprintln!("Failed to re-send acknowledge message: {:?}", e);
+            }
+            last_acknowledge_time = Instant::now();
+            last_resend_time_ack = Instant::now();
         }
+
     }
 }

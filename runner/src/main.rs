@@ -105,6 +105,7 @@ struct SerialData {
     pub ack_neutral: bool,
     pub ack_lift_neutral: bool,
     pub ack_exit_joystick: bool,
+    pub acknowledgement: bool,
 }
 
 
@@ -228,8 +229,8 @@ impl MyApp {
                     if let Some(command) = command {
                         // For mode commands, value 0 is used.
                         let value = match key {
-                            egui::Key::A | egui::Key::ArrowRight | egui::Key::ArrowUp | egui::Key::W => 75,
-                            egui::Key::Z | egui::Key::ArrowLeft | egui::Key::ArrowDown | egui::Key::Q => -75,
+                            egui::Key::A | egui::Key::ArrowRight | egui::Key::ArrowUp | egui::Key::W => 5,
+                            egui::Key::Z | egui::Key::ArrowLeft | egui::Key::ArrowDown | egui::Key::Q => -5,
                             _ => 0,
                         };
 
@@ -586,7 +587,9 @@ fn read_serial_data(port: PathBuf, serial_data: Arc<Mutex<SerialData>>) {
         match serial.read(&mut buf) {
             Ok(num) if num > 0 => {
                 let data = String::from_utf8_lossy(&buf[..num]);
-                println!("{}", data); // Debug output.
+                if !data.contains("ACKNOW") {
+                    println!("{}", data); // Debug output (excluding ACKNOWLEDGEMENT_RECEIVED)
+                }
                 let mut serial_data = serial_data.lock().unwrap();
                 for line in data.lines() {
                     if line.starts_with("DTT:") {
@@ -672,6 +675,9 @@ fn read_serial_data(port: PathBuf, serial_data: Arc<Mutex<SerialData>>) {
                     } else if line.starts_with("ACK_EXIT") {
                         serial_data.ack_exit_joystick = true;
                         println!("Received ACK_EXIT");
+                    } else if line.starts_with("ACKNOWLEDGEMENT_RECEIVED") {
+                        serial_data.acknowledgement = true;
+                        // println!("Received ACKNOWLEDGEMENT");
                     } else if line.starts_with("ACK_LIFT_NEUTRAL") {
                         serial_data.ack_lift_neutral = true;
                         println!("Received ACK_LIFT_NEUTRAL");

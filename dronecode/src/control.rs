@@ -73,6 +73,9 @@ pub fn control_loop() -> ! {
             if m.command != ACKNOWLEDGE_MESSAGE {
                 send_bytes(format!("\nReceived command: {}\tReceived value: {}\n", m.command, m.value).as_bytes());
             }
+            else {
+                send_bytes("\nACKNOWLEDGEMENT_RECEIVED\n".as_bytes());
+            }
 
             if m.command == LIFT_NEUTRAL {
                 send_bytes("\nACK_LIFT_NEUTRAL\n".as_bytes());
@@ -94,9 +97,9 @@ pub fn control_loop() -> ! {
             message.command = 9; //setting keyboard inputs back to neutral after it is processed
         }
 
-        //set drone to panic mode if no acknowledge message from runner
-        if drone.ack > 60 && !flag{
-            send_bytes(format!("ack {}", drone.ack).as_bytes());
+        // set drone to panic mode if no acknowledge message from runner
+        if drone.ack > 50 && !flag {
+            send_bytes(format!("Ack is {}. This means we had lost connection between board and runner.", drone.ack).as_bytes());
             flag = true;
             drone.handle_panic_mode(&message);
         }

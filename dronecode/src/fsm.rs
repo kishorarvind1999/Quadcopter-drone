@@ -371,7 +371,11 @@ impl DroneMode {
             yaw: self.joystick_yprl.yaw + self.keyboard_trim_yprl.yaw,
             pitch: self.joystick_yprl.pitch + self.keyboard_trim_yprl.pitch,
             roll: self.joystick_yprl.roll + self.keyboard_trim_yprl.roll,
-            lift: self.joystick_yprl.lift + self.keyboard_trim_yprl.lift,
+            lift: if self.joystick_yprl.lift > 0 {
+                self.joystick_yprl.lift + self.keyboard_trim_yprl.lift
+            } else {
+                0
+            },
         };
 
         //send_bytes(format!("YPRL values: {} {} {} {}\n\n", combined_yprl.yaw, combined_yprl.pitch, combined_yprl.roll, combined_yprl.lift).as_bytes());
@@ -394,17 +398,21 @@ impl DroneMode {
     }
 
     pub fn handle_panic_mode(&mut self, message: &Message) {
-        if self.last_message != *message || self.ack>60 {
+        if self.last_message != *message || self.ack > 50 {
             send_bytes(b"Entering Panic Mode\n");
             send_bytes(format!("State: Panic\n").as_bytes());
+            Red.on(); // Turn on the red light when entering panic mode
+
             //equalize and ramp down motors in ~1sec
             let motors = get_motors();
             let mut min = motors[0]; //find the motor with the least rpm
+
             for i in 1..4 {
                 if motors[i] < min {
                     min = motors[i];
                 }
             }
+
             set_motors([min, min, min, min]); //equalize motors
             for i in (0..min).rev() {
                 Red.toggle();
@@ -413,6 +421,7 @@ impl DroneMode {
                 let motors = get_motors();
                 send_bytes(format!("MTR: {} {} {} {}\n", motors[0], motors[1], motors[2], motors[3]).as_bytes());
             }
+            Red.off();
 
             self.current_mode = States::Safe;
             self.handle_safe_mode();
