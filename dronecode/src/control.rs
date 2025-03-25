@@ -25,7 +25,7 @@ pub fn control_loop() -> ! {
     let mut message = Message::new();
     let mut joystick = Joystick::new();
     let mut pid_yaw = PID::new(10.0, 0.0,0.0);
-    let mut pid_full = PID::new(15.0, 6.0, 6.0);
+    let mut pid_full = PID::new(20.0, 10.0, 40.0);
     let mut flag = false;
 
 
@@ -34,6 +34,7 @@ pub fn control_loop() -> ! {
     //wait 1s before sending messages over uart
     for i in 0.. {
         let bat = read_battery();
+        drone.bat = bat;
 
         if bat <= 1100 && bat >= 100 {
             low_battery_counter += 1;
@@ -41,10 +42,7 @@ pub fn control_loop() -> ! {
             if low_battery_counter >= 10 { // Only trigger panic if low voltage persists for 100ms
                 // send_bytes("Battery voltage is too low, cannot operate drone {} \n".to_string().as_bytes());
                 send_bytes(format!("BAT {bat}\n").as_bytes());
-
-                if drone.current_mode != States::Safe {
-                    drone.handle_panic_mode(&message);
-                }
+                drone.handle_panic_mode(&message);
                 continue;
             }
         } else {

@@ -29,8 +29,10 @@ pub struct JoystickState {
 impl JoystickState {
     /// Maps joystick inputs into two separate commands:
     /// one for lift (throttle) and one for movement (pitch/roll/yaw/exit).
-    pub fn map_to_command(&mut self) {
+    pub fn map_to_commands(&mut self) {
         // If any button is pressed, we override movement with EXIT.
+        println!("Joystick Axes: {:?}", self.axes); // Print the current state of the joystick axes
+        
         if self.buttons.values().any(|&v| v == 1.0) {
             self.current_movement_command = Some(EXIT);
         } else {
@@ -44,7 +46,7 @@ impl JoystickState {
             // If all non-throttle inputs are neutral and throttle is not even present,
             // then the overall state is NEUTRAL.
             // MIGHT NEED TO DELETE THE SELF.axes.contains_key...
-            if others_neutral && !self.axes.contains_key(&Axis::Unknown) {
+            if others_neutral {
                 self.current_movement_command = Some(NEUTRAL);
             } else { 
                 // Pitch: LeftStickY (forward/backward)
@@ -204,102 +206,102 @@ impl JoystickState {
         }
     }
 
-    /// Converts the current joystick state into a Message.
-    pub fn to_message(&self) -> Option<Message> {
-        if let Some(command) = self.current_command {
-            let value: i16 = match command {
-                    LIFT_UP => {
-                        if let Some(throttle) = self.axes.get(&Axis::Unknown) {
-                            let inverted = -*throttle;
-                            let normalized = (inverted + 1.0) / 2.0; // Normalize to [0,1]
+    // /// Converts the current joystick state into a Message.
+    // pub fn to_message(&self) -> Option<Message> {
+    //     if let Some(command) = self.current_command {
+    //         let value: i16 = match command {
+    //                 LIFT_UP => {
+    //                     if let Some(throttle) = self.axes.get(&Axis::Unknown) {
+    //                         let inverted = -*throttle;
+    //                         let normalized = (inverted + 1.0) / 2.0; // Normalize to [0,1]
                     
-                            let throttle_value = if normalized < 0.2 {
-                                200.0 * (normalized / 0.2) // Reach 200 faster
-                            } else {
-                                200.0 + (normalized - 0.2) / 0.80 * 200.0 // Spread 200-400 over remaining range
-                            };
+    //                         let throttle_value = if normalized < 0.2 {
+    //                             200.0 * (normalized / 0.2) // Reach 200 faster
+    //                         } else {
+    //                             200.0 + (normalized - 0.2) / 0.80 * 200.0 // Spread 200-400 over remaining range
+    //                         };
                     
-                            throttle_value as i16
-                        } else {
-                            0
-                        }
-                    },
+    //                         throttle_value as i16
+    //                     } else {
+    //                         0
+    //                     }
+    //                 },
                 
-                    ROLL_RIGHT | ROLL_LEFT => self
-                    .axes
-                    .get(&Axis::LeftStickX)
-                    .map(|&v| {
-                        if v.abs() < 0.3 {
-                            0
-                        } else {
-                            let adjusted = ((v.abs() - 0.3) / 0.7).clamp(0.0, 1.0);
-                            let mapped_value = if adjusted < 0.2 {
-                                200.0 * (adjusted / 0.2) // Quickly scale first 200
-                            } else {
-                                200.0 + ((adjusted - 0.2) / 0.8 * 300.0)
-                            };
-                            if v > 0.0 {
-                                mapped_value as i16
-                            } else {
-                                -mapped_value as i16
-                            }
-                        }
-                    })
-                    .unwrap_or(0),
+    //                 ROLL_RIGHT | ROLL_LEFT => self
+    //                 .axes
+    //                 .get(&Axis::LeftStickX)
+    //                 .map(|&v| {
+    //                     if v.abs() < 0.3 {
+    //                         0
+    //                     } else {
+    //                         let adjusted = ((v.abs() - 0.3) / 0.7).clamp(0.0, 1.0);
+    //                         let mapped_value = if adjusted < 0.2 {
+    //                             200.0 * (adjusted / 0.2) // Quickly scale first 200
+    //                         } else {
+    //                             200.0 + ((adjusted - 0.2) / 0.8 * 300.0)
+    //                         };
+    //                         if v > 0.0 {
+    //                             mapped_value as i16
+    //                         } else {
+    //                             -mapped_value as i16
+    //                         }
+    //                     }
+    //                 })
+    //                 .unwrap_or(0),
                 
-                PITCH_DOWN | PITCH_UP => self
-                    .axes
-                    .get(&Axis::LeftStickY)
-                    .map(|&v| {
-                        if v.abs() < 0.3 {
-                            0
-                        } else {
-                            let adjusted = ((v.abs() - 0.3) / 0.7).clamp(0.0, 1.0);
-                            let mapped_value = if adjusted < 0.2 {
-                                200.0 * (adjusted / 0.2) // Quickly scale first 200
-                            } else {
-                                200.0 + ((adjusted - 0.2) / 0.8 * 300.0)
-                            };
-                            if v > 0.0 {
-                                -mapped_value as i16 
-                            } else {
-                                mapped_value as i16
-                            }
-                        }
-                    })
-                    .unwrap_or(0),
+    //             PITCH_DOWN | PITCH_UP => self
+    //                 .axes
+    //                 .get(&Axis::LeftStickY)
+    //                 .map(|&v| {
+    //                     if v.abs() < 0.3 {
+    //                         0
+    //                     } else {
+    //                         let adjusted = ((v.abs() - 0.3) / 0.7).clamp(0.0, 1.0);
+    //                         let mapped_value = if adjusted < 0.2 {
+    //                             200.0 * (adjusted / 0.2) // Quickly scale first 200
+    //                         } else {
+    //                             200.0 + ((adjusted - 0.2) / 0.8 * 300.0)
+    //                         };
+    //                         if v > 0.0 {
+    //                             -mapped_value as i16 
+    //                         } else {
+    //                             mapped_value as i16
+    //                         }
+    //                     }
+    //                 })
+    //                 .unwrap_or(0),
                 
 
-                YAW_RIGHT | YAW_LEFT => self
-                .axes
-                .get(&Axis::RightZ)
-                .map(|&v| {
-                    if v.abs() < 0.3 {
-                        0
-                    } else {
-                        let adjusted = ((v.abs() - 0.3) / 0.7).clamp(0.0, 1.0);
-                        let mapped_value = if adjusted < 0.2 {
-                            200.0 * (adjusted / 0.2) // Quickly scale first 200
-                        } else {
-                            200.0 + ((adjusted - 0.2) / 0.8 * 300.0) // Spread remaining 300
-                        };
-                        if v > 0.0 {
-                            mapped_value as i16
-                        } else {
-                            -mapped_value as i16
-                        }
-                    }
-                })
-                .unwrap_or(0),
-                EXIT | NEUTRAL => 0,
-                _ => 0,
-            };
+    //             YAW_RIGHT | YAW_LEFT => self
+    //             .axes
+    //             .get(&Axis::RightZ)
+    //             .map(|&v| {
+    //                 if v.abs() < 0.3 {
+    //                     0
+    //                 } else {
+    //                     let adjusted = ((v.abs() - 0.3) / 0.7).clamp(0.0, 1.0);
+    //                     let mapped_value = if adjusted < 0.2 {
+    //                         200.0 * (adjusted / 0.2) // Quickly scale first 200
+    //                     } else {
+    //                         200.0 + ((adjusted - 0.2) / 0.8 * 300.0) // Spread remaining 300
+    //                     };
+    //                     if v > 0.0 {
+    //                         mapped_value as i16
+    //                     } else {
+    //                         -mapped_value as i16
+    //                     }
+    //                 }
+    //             })
+    //             .unwrap_or(0),
+    //             EXIT | NEUTRAL => 0,
+    //             _ => 0,
+    //         };
 
-            Some(Message { command, value })
-        } else {
-            None
-        }
-    }   
+    //         Some(Message { command, value })
+    //     } else {
+    //         None
+    //     }
+    // }   
 }
 
 /// Function to get the command name from the command ID.
@@ -391,10 +393,10 @@ pub fn read_joystick_ui(
                 state.map_to_commands();
 
                 // Check that the inputs are neutral before leaving SAFE mode.
-                let throttle_neutral = state.axes.get(&Axis::LeftStickY).map(|&v| v < 0.3).unwrap_or(true);
-                let pitch_neutral = state.axes.get(&Axis::LeftStickX).map(|&v| v.abs() < 0.1).unwrap_or(true);
-                let roll_neutral  = state.axes.get(&Axis::RightStickX).map(|&v| v.abs() < 0.1).unwrap_or(true);
-                let yaw_neutral   = state.axes.get(&Axis::RightStickY).map(|&v| v.abs() < 0.1).unwrap_or(true);
+                let throttle_neutral = state.axes.get(&Axis::Unknown).map(|&v| v < 0.1).unwrap_or(true);
+                let pitch_neutral = state.axes.get(&Axis::LeftStickY).map(|&v| v.abs() < 0.1).unwrap_or(true);
+                let roll_neutral  = state.axes.get(&Axis::LeftStickX).map(|&v| v.abs() < 0.1).unwrap_or(true);
+                let yaw_neutral   = state.axes.get(&Axis::RightZ).map(|&v| v.abs() < 0.1).unwrap_or(true);
     
                 let force_safe_mode = !(throttle_neutral && pitch_neutral && roll_neutral && yaw_neutral);
     
@@ -405,6 +407,9 @@ pub fn read_joystick_ui(
                 } else {
                     println!("All controls are neutral. Drone can now switch modes.");
                 }
+
+
+                
     
                 if let Some(neutral_movement) = state.to_movement_message() {
                     let serialized = serialize_message(&neutral_movement);

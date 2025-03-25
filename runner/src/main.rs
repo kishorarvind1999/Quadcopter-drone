@@ -13,14 +13,14 @@ use std::time::Duration;
 use tudelft_serial_upload::serial2::SerialPort;
 use tudelft_serial_upload::{upload_file_or_stop, PortSelector};
 
-mod joystick_controller;
-// mod joystick;
+// mod joystick_controller;
+mod joystick;
 mod keyboard;
 mod constants;
 mod comms;
 
-// use crate::joystick::{get_command_name_joystick, read_joystick_ui, JoystickState};
-use crate::joystick_controller::{get_command_name_joystick, read_joystick_ui, JoystickState};
+use crate::joystick::{get_command_name_joystick, read_joystick_ui, JoystickState};
+// use crate::joystick_controller::{get_command_name_joystick, read_joystick_ui, JoystickState};
 use crate::keyboard::{read_keyboard_ui, KeyboardState, get_command_name_keyboard};
 use crate::comms::{serialize_message, send_mode_command};
 
@@ -537,7 +537,7 @@ fn main() {
     // Create shared states for joystick and serial data.
     let joystick_state = Arc::new(Mutex::new(JoystickState::default()));
     let serial_data = Arc::new(Mutex::new(SerialData::default()));
-
+    
     // Spawn thread to read serial data.
     let serial_port = port.clone();
     let serial_data_clone = Arc::clone(&serial_data);

@@ -90,6 +90,7 @@ pub struct DroneMode {
     pub keyboard_trim_yprl: YawPitchRollLift,
     pub ack: i16,
     pub last_yaw: f32,
+    pub bat: u16,
 }
 
 #[derive(Debug)]
@@ -152,6 +153,7 @@ impl DroneMode {
             keyboard_trim_yprl: YawPitchRollLift {yaw: 0, pitch: 0, roll: 0, lift: 0},
             ack: 0,
             last_yaw: 0.0,
+            bat: 0,
         }
     }
 
@@ -452,7 +454,7 @@ impl DroneMode {
     }
 
     pub fn handle_panic_mode(&mut self, message: &Message) {
-        if self.last_message != *message || self.ack > 55 {
+        if self.last_message != *message || self.ack > 55 || self.bat < 1100 {
             send_bytes(b"Entering Panic Mode\n");
             send_bytes(format!("State: Panic\n").as_bytes());
             Red.on(); // Turn on the red light when entering panic mode
@@ -511,7 +513,7 @@ impl DroneMode {
         let motors = compute_motor_values(self.joystick_yprl.yaw + yaw_correction, self.joystick_yprl.pitch, self.joystick_yprl.roll, self.joystick_yprl.lift);
 
         let error = desired_yaw_rate - current_yaw_rate as i16;
-        send_bytes(format!("Error: {}\tYaw correction: {}\n", error, yaw_correction).as_bytes());
+        // send_bytes(format!("Error: {}\tYaw correction: {}\n", error, yaw_correction).as_bytes());
         
         set_motors(motors)
     }
@@ -529,7 +531,7 @@ impl DroneMode {
         let roll_correction = pid_full.pid_correction(self.ypr_setpoint.roll, ypr.roll) as i16;
 
         // let motors = compute_motor_values(self.joystick_yprl.yaw + yaw_correction,self.joystick_yprl.pitch + pitch_correction,self.joystick_yprl.roll + roll_correction, self.joystick_yprl.lift);
-        send_bytes(format!("Yaw correction: {}\tPitch correction: {}\tRoll correction: {}\n", yaw_correction, pitch_correction, roll_correction).as_bytes());
+        // send_bytes(format!("Yaw correction: {}\tPitch correction: {}\tRoll correction: {}\n", yaw_correction, pitch_correction, roll_correction).as_bytes());
 
         //pitch and roll correction values are applied only when the joystick pitch and roll is 0
         if self.joystick_yprl.pitch == 0 && self.joystick_yprl.roll == 0 {
