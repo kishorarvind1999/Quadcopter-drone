@@ -1,6 +1,6 @@
 use alloc::format;
 use alloc::string::ToString;
-use postcard::from_bytes;
+use postcard::{from_bytes, to_slice};
 use serde::{Deserialize, Serialize};
 use tudelft_quadrupel::uart::{receive_bytes, send_bytes};
 
@@ -62,4 +62,16 @@ fn verify_checksum(data: &[u8], checksum: u8) -> bool {
 
 fn calculate_checksum(data: &[u8]) -> u8 {
     data.iter().fold(0, |acc, &x| acc.wrapping_add(x))
+}
+
+
+pub(crate) fn send_log(log_msg: &str) {
+    let mut buffer = [0u8; 64]; // Adjust buffer size as needed
+    if let Ok(serialized) = to_slice(log_msg, &mut buffer) {
+        let checksum = calculate_checksum(serialized);
+        send_bytes(serialized);
+        send_bytes(&[checksum, b'\n']);
+    } else {
+        send_bytes(b"Serialization failed\n");
+    }
 }
