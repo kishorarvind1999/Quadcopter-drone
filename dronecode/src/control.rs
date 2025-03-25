@@ -25,7 +25,7 @@ pub fn control_loop() -> ! {
     let mut message = Message::new();
     let mut joystick = Joystick::new();
     let mut pid_yaw = PID::new(10.0, 0.0,0.0);
-    let mut pid_full = PID::new(20.0, 10.0, 40.0);
+    let mut pid_full = PID::new(17.0, 6.0, 6.0);
     let mut flag = false;
 
 

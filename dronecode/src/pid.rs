@@ -11,6 +11,10 @@ pub struct PID {
     pub kd: I32F6, // Derivative gain
     pub last_error: I32F6,
     pub previous_error: I32F6,
+    pub last3: I32F6,
+    pub last4: I32F6,
+    pub last5: I32F6,
+    pub last6: I32F6,
 }
 
 impl PID {
@@ -22,6 +26,10 @@ impl PID {
             kd: I32F6::from_num(kd),
             last_error: I32F6::from_num(0.0),
             previous_error: I32F6::from_num(0.0),
+            last3: I32F6::from_num(0.0),
+            last4: I32F6::from_num(0.0),
+            last5: I32F6::from_num(0.0),
+            last6: I32F6::from_num(0.0),
         }
     }
 
@@ -44,7 +52,7 @@ impl PID {
 
         let p_term = self.kp * current_err;
         let d_term = self.kd * ((current_err - self.last_error)/dt);
-        let i_term = self.ki * ((current_err + self.last_error + self.previous_error)/3) * dt;
+        let i_term = self.ki * ((current_err + self.last_error + self.previous_error + self.last3 + self.last4 + self.last5 + self.last6)/7) * dt;
 
         // Compute final output
         let output = p_term + i_term + d_term;
@@ -52,6 +60,10 @@ impl PID {
         //send_bytes(format!("Current error: {}\t Output: {}\n", current_err_f32, output).as_bytes());
 
         // Update error history
+        self.last6 = self.last5;
+        self.last5 = self.last4;
+        self.last4 = self.last3;
+        self.last3 = self.previous_error;
         self.previous_error = self.last_error;
         self.last_error = current_err;
 

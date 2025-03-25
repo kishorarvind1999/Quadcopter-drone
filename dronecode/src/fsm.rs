@@ -14,6 +14,7 @@ use tudelft_quadrupel::uart::send_bytes;
 use tudelft_quadrupel::barometer::read_pressure;
 use crate::pid::{I32F6, PID};
 use crate::yaw_pitch_roll::YawPitchRoll;
+use tudelft_quadrupel::flash;
 
 // Command mappings for joystick
 pub const LIFT_UP: i16 = 0;
@@ -368,6 +369,7 @@ impl DroneMode {
             States::Manual => {
                 if self.last_message != *message {
                     let motors = self.handle_manual_mode(message);
+                    send_bytes(format!("manual mode - 0: {}, 1: {}, 2: {}, 3: {} \n", motors[0], motors[1], motors[2], motors[3]).as_bytes());
                     set_motors(motors);
                     self.last_message = message.clone();
                 }
@@ -516,6 +518,7 @@ impl DroneMode {
         let error = desired_yaw_rate - current_yaw_rate as i16;
         // send_bytes(format!("Error: {}\tYaw correction: {}\n", error, yaw_correction).as_bytes());
         
+        send_bytes(format!("Yaw - 0: {}, 1: {}, 2: {}, 3: {} \n", motors[0], motors[1], motors[2], motors[3]).as_bytes());
         set_motors(motors)
     }
 
@@ -541,7 +544,7 @@ impl DroneMode {
         else {
             motors = compute_motor_values(self.joystick_yprl.yaw + yaw_correction, self.joystick_yprl.pitch, self.joystick_yprl.roll, self.joystick_yprl.lift);
         }
-
+        send_bytes(format!("Full controll - 0: {}, 1: {}, 2: {}, 3: {} \n", motors[0], motors[1], motors[2], motors[3]).as_bytes());
         set_motors(motors)
     }
 
@@ -579,6 +582,7 @@ fn compute_motor_values(yaw: i16, pitch: i16, roll: i16, lift: i16) -> [u16; 4] 
         // motors[2] = (lift - pitch - yaw + OFFSET as i16).max(0) as u16;
         // motors[3] = (lift + roll + yaw + OFFSET as i16).max(0) as u16;
     }
+    // send_bytes(format!(" Compute motor values - 0: {}, 1: {}, 2: {}, 3: {} \n", motors[0], motors[1], motors[2], motors[3]).as_bytes());
     motors
 }
 
