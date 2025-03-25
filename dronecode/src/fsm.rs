@@ -223,7 +223,7 @@ impl DroneMode {
                         States::Safe
                     }
                     else {
-                        send_bytes(format!("Switching to height control mode: {}\n", joystick.command).as_bytes());
+                        send_bytes(format!("Switching to height control mode: {}{}\n", joystick.command_2, joystick.command_1).as_bytes());
                         States::HeightControl
                     }
                 }
@@ -579,7 +579,7 @@ impl DroneMode {
 
     pub fn handle_full_control_mode(&mut self, message: &Message, ypr: &YawPitchRoll, pid_yaw: &mut PID, pid_full: &mut PID){
         //calculate motor values from joystick input - same as manual mode
-        let motors = self.handle_manual_mode(message);
+        let mut motors = self.handle_manual_mode(message);
 
         let current_yaw_rate = self.get_yaw_rate(ypr) * 10000.0; //multiply with scale to get it in range -20/20
         let desired_yaw_rate = self.joystick_yprl.yaw / 10; //scale yaw values from -200/200 -> -20/20
@@ -610,14 +610,16 @@ impl DroneMode {
         let yaw_angle = self.yaw_bw.apply(ypr.yaw);
         let pitch_angle = self.pitch_bw.apply(ypr.pitch);
         let roll_angle = self.roll_bw.apply(ypr.roll);
+        let height = read_pressure();
 
         let yaw_correction = pid_height.pid_correction(self.ypr_setpoint.yaw, yaw_angle).clamp(-100, 100);
         let pitch_correction = pid_height.pid_correction(self.ypr_setpoint.pitch, pitch_angle).clamp(-100, 100);
         let roll_correction = pid_height.pid_correction(self.ypr_setpoint.roll, roll_angle).clamp(-100, 100);
+        let height_correction = pid_height.pid_correction(self.pressure_setpoint as f32, height as f32).clamp(-100, 100);
 
-        let motors = compute_motor_values(self.joystick_yprl.yaw + yaw_correction as i16,self.joystick_yprl.pitch + pitch_correction as i16, self.joystick_yprl.roll + roll_correction as i16, self.joystick_yprl.lift);
+        let motors = compute_motor_values(self.joystick_yprl.yaw + yaw_correction as i16,self.joystick_yprl.pitch + pitch_correction as i16, self.joystick_yprl.roll + roll_correction as i16, self.joystick_yprl.lift + height_correction as i16);
 
-        // send_bytes(format!("Yaw correction: {}\tPitch correction: {}\tRoll correction: {}\n", yaw_correction, pitch_correction, roll_correction).as_bytes());
+        send_bytes(format!("Current Height: {} \tHeight correction: {}\n", height, height_correction).as_bytes());
 
         set_motors(motors)
     }
