@@ -45,3 +45,5 @@ pub const KD_CONST_PLUS: i16 = 34;
 pub const KD_CONST_MINUS: i16 = 35;
 pub const KI_CONST_PLUS: i16 = 36;
 pub const KI_CONST_MINUS: i16 = 37;
+
+pub const HEIGHT_CONTROL_MODE: i16 = 38;

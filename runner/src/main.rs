@@ -30,6 +30,7 @@ pub(crate) fn get_command_name_rest(command: i16) -> &'static str {
         CALIBRATION_MODE => "CALIBRATION_MODE",
         YAW_CONTROLLED_MODE => "YAW_CONTROLLED_MODE",
         FULL_CONTROL_MODE => "FULL_CONTROL_MODE",
+        HEIGHT_CONTROL_MODE => "HEIGHT_CONTROL_MODE",
         KP_CONST_PLUS => "KP_CONST_PLUS",
         KP_CONST_MINUS => "KP_CONST_MINUS",
         KI_CONST_PLUS => "KI_CONST_PLUS",
@@ -243,6 +244,13 @@ impl MyApp {
                         println!(
                             "Sending Command: {} with value: 0",
                             get_command_name_rest(FULL_CONTROL_MODE)
+                        );
+                    }
+                    if ui.button("🚀 HEIGHT-Control Mode").clicked() {
+                        send_mode_command(HEIGHT_CONTROL_MODE);
+                        println!(
+                            "Sending Command: {} with value: 0",
+                            get_command_name_rest(HEIGHT_CONTROL_MODE)
                         );
                     }
                 });
