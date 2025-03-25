@@ -66,6 +66,7 @@ enum AppWindow {
     Calibration,
     YawControlled,
     FullControl,
+    HeightControl,
 }
 
 impl AppWindow {
@@ -76,6 +77,7 @@ impl AppWindow {
             AppWindow::Calibration => "Calibration",
             AppWindow::YawControlled => "YawControl",
             AppWindow::FullControl => "FullControl",
+            AppWindow::HeightControl => "HeightControl",
         }
     }
 }
@@ -121,6 +123,7 @@ impl eframe::App for MyApp {
                     "Calibration" => AppWindow::Calibration,
                     "YawControl" => AppWindow::YawControlled,
                     "FullControl" => AppWindow::FullControl,
+                    "HeightControl" => AppWindow::HeightControl,
                     _ => self.current_window.clone(),
                 };
             }
@@ -264,6 +267,7 @@ impl MyApp {
                 }
                 if self.current_window == AppWindow::YawControlled
                     || self.current_window == AppWindow::FullControl
+                    || self.current_window == AppWindow::HeightControl
                 {
                     ui.separator();
                     ui.heading("⚙️ Control Tuning");
@@ -328,9 +332,9 @@ impl MyApp {
     fn show_serial_data_section(&self, ui: &mut egui::Ui) {
         ui.heading("📡 Serial Data");
         ui.separator();
-    
+
         let serial_data = self.serial_data.lock().unwrap();
-    
+
         if let Some(mtr) = &serial_data.mtr {
             ui.label("🚀 Motor Speeds:");
             ui.columns(4, |cols| {
@@ -345,7 +349,7 @@ impl MyApp {
                 }
             });
         }
-    
+
         if let Some(ypr) = &serial_data.ypr {
             ui.vertical_centered(|ui| {
                 ui.label("🧭 Yaw, Pitch, Roll:");
@@ -356,7 +360,7 @@ impl MyApp {
                 });
             });
         }
-    
+
         if let Some(acc) = &serial_data.acc {
             ui.vertical_centered(|ui| {
                 ui.label("📈 Accelerometer:");
@@ -367,7 +371,7 @@ impl MyApp {
                 });
             });
         }
-    
+
         if let Some(bat) = serial_data.bat {
             ui.vertical_centered(|ui| {
                 ui.label("🔋 Battery Level:");
@@ -376,16 +380,16 @@ impl MyApp {
                 ui.label(format!("{}", bat));
             });
         }
-    
+
         if let Some(bar) = serial_data.bar {
             ui.vertical_centered(|ui| {
                 ui.label("🌡️ Barometer:");
                 ui.label(format!("{} Pa", bar));
             });
         }
-    
+
         if let Some(state) = &serial_data.state {
-            if state == "FullControl" || state == "Calibration" || state == "YawControl" {
+            if state == "FullControl" || state == "Calibration" || state == "YawControl" || state == "HeightControl" {
                 if let Some(yaw_error) = serial_data.yaw_error {
                     ui.vertical_centered(|ui| {
                         ui.label("🔄 Yaw Error:");
@@ -404,7 +408,7 @@ impl MyApp {
                         ui.label(format!("{:.5}", roll_error));
                     });
                 }
-                if state == "YawControl" || state == "FullControl" {
+                if state == "YawControl" || state == "FullControl" || state == "HeightControl"{
                     if let (Some(kp), Some(ki), Some(kd)) =
                         (serial_data.pid_kp, serial_data.pid_ki, serial_data.pid_kd)
                     {
@@ -416,17 +420,17 @@ impl MyApp {
                 }
             }
         }
-            // Only in Manual mode, display the keyboard YPRL values.
+        // Only in Manual mode, display the keyboard YPRL values.
         if self.current_window == AppWindow::Manual {
             if let Some(kb) = &serial_data.keyboard_yprl {
                 ui.add_space(20.0);
                 ui.heading("Keyboard Values");
                 ui.separator();
-                
+
                 // Match the layout and spacing of the motor values
                 Grid::new("keyboard_values_grid").num_columns(4).striped(true).show(ui, |ui| {
                     let labels = ["Yaw", "Pitch", "Roll", "Lift"];
-                    
+
                     ui.spacing_mut().item_spacing.x = 10.0;
                     for (i, &label) in labels.iter().enumerate() {
                         ui.label(label);
@@ -482,7 +486,7 @@ fn main() {
             Ok(Box::new(app))
         }),
     )
-    .unwrap();
+        .unwrap();
 }
 
 /// Reads drone data from the serial port.

@@ -24,26 +24,32 @@ pub fn control_loop() -> ! {
     let mut drone = DroneMode::new(); //start drone in safe mode
     let mut message = Message::new();
     let mut joystick = Joystick::new();
-    let mut pid_yaw = PID::new(1.0, 0.0,0.0);
+    let mut pid_yaw = PID::new(1.0, 0.0, 0.0);
     let mut pid_full = PID::new(1.0, 1.0, 1.0);
+    let mut pid_height = PID::new(1.0, 1.0, 1.0);
     let mut flag = false;
 
+    let mut low_battery_counter = 0; // Counter for low battery occurrences
+
     //wait 1s before sending messages over uart
-    for _ in 0..100 {
-        wait_for_next_tick();
-    }
-    
     for i in 0.. {
         let bat = read_battery();
 
         if bat <= 1100 && bat >= 100 {
-            send_bytes("Battery voltage is too low, cannot operate drone\n".to_string().as_bytes());
-            send_bytes(format!("BAT {bat}\n").as_bytes());
-            if drone.current_mode != States::Safe {
-                drone.handle_panic_mode(&message); 
+            low_battery_counter += 1;
 
+            if low_battery_counter >= 10 { // Only trigger panic if low voltage persists for 100ms
+                // send_bytes("Battery voltage is too low, cannot operate drone {} \n".to_string().as_bytes());
+                send_bytes(format!("BAT {bat}\n").as_bytes());
+
+                if drone.current_mode != States::Safe {
+                    drone.handle_panic_mode(&message);
+                }
+                continue;
             }
-            continue
+        } else {
+            low_battery_counter = 0; // Reset counter if voltage recovers
+
         }
 
         let _ = Blue.toggle();
@@ -73,7 +79,7 @@ pub fn control_loop() -> ! {
         }
 
         joystick.set_joystick_value(&message); //store joystick value for future
-        drone.process_input(&message, &joystick, &ypr, &mut pid_yaw, &mut pid_full); //change the state based on input
+        drone.process_input(&message, &joystick, &ypr, &mut pid_yaw, &mut pid_full, &mut pid_height); //change the state based on input
 
         if message.command > 9 && message.command < 26 || message.command == 27 || message.command >= 32 {
             message.command = 9; //setting keyboard inputs back to neutral after it is processed
@@ -97,12 +103,13 @@ pub fn control_loop() -> ! {
                 send_bytes(format!("Keyboard yprl values: Y {}, P {}, R {}, L {}\n", drone.keyboard_trim_yprl.yaw, drone.keyboard_trim_yprl.pitch, drone.keyboard_trim_yprl.roll, drone.keyboard_trim_yprl.lift).as_bytes());
             }
 
-            if drone.current_mode == States::FullControl || drone.current_mode == States::YawControl || drone.current_mode == States::Calibration {
+            if drone.current_mode == States::FullControl || drone.current_mode == States::YawControl || drone.current_mode == States::Calibration || drone.current_mode == States::HeightControl {
                 // send_bytes(format!("Yaw error: {}\n",yaw_error).as_bytes());
                 send_bytes(format!("Pitch error: {}\n",drone.ypr_setpoint.pitch - ypr.pitch).as_bytes());
                 send_bytes(format!("Roll error: {}\n",drone.ypr_setpoint.roll - ypr.roll).as_bytes());
             }
             send_bytes(format!("State: {:?}\n", state).as_bytes());
+
             if drone.current_mode == States::YawControl {
                 send_bytes(format!("kp: {:?}\t", pid_yaw.kp).as_bytes());
                 send_bytes(format!("ki: {:?}\t", pid_yaw.ki).as_bytes());
@@ -112,6 +119,11 @@ pub fn control_loop() -> ! {
                 send_bytes(format!("kp: {:?}\t", pid_full.kp).as_bytes());
                 send_bytes(format!("ki: {:?}\t", pid_full.ki).as_bytes());
                 send_bytes(format!("kd: {:?}\t", pid_full.kd).as_bytes());
+            }
+            else if drone.current_mode == States::HeightControl {
+                send_bytes(format!("kp: {:?}\t", pid_height.kp).as_bytes());
+                send_bytes(format!("ki: {:?}\t", pid_height.ki).as_bytes());
+                send_bytes(format!("kd: {:?}\t", pid_height.kd).as_bytes());
             }
 
             send_bytes("\n".as_bytes());

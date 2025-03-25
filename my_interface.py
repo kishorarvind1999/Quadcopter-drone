@@ -84,7 +84,7 @@ class QuadRotorGUI:
             self.acc_label.config(text=f"ACC: {', '.join(values)}")
         elif line.startswith("BAT"):
             # Split the line by spaces and take the value after "BAT"
-            value = line.split()[1] 
+            value = line.split()[1]
             self.bat_label.config(text=f"BAT: {value}")
         elif line.startswith("BAR"):
             # Split the line by spaces and take the value after "BAR"
@@ -97,7 +97,7 @@ def main(serial_port):
     root.mainloop()
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:               
+    if len(sys.argv) != 2:
         print("Usage: python my_interface.py <serial_port>")
         sys.exit(1)
 
