@@ -13,13 +13,14 @@ use std::time::Duration;
 use tudelft_serial_upload::serial2::SerialPort;
 use tudelft_serial_upload::{upload_file_or_stop, PortSelector};
 
-// mod joystick_controller;
-mod joystick;
+mod joystick_controller;
+// mod joystick;
 mod keyboard;
 mod constants;
 mod comms;
 
-use crate::joystick::{get_command_name_joystick, read_joystick_ui, JoystickState};
+// use crate::joystick::{get_command_name_joystick, read_joystick_ui, JoystickState};
+use crate::joystick_controller::{get_command_name_joystick, read_joystick_ui, JoystickState};
 use crate::keyboard::{read_keyboard_ui, KeyboardState, get_command_name_keyboard};
 use crate::comms::{serialize_message, send_mode_command};
 
@@ -63,6 +64,7 @@ pub(crate) fn get_command_name_rest(command: i16) -> &'static str {
 #[derive(Debug, Clone, PartialEq)]
 enum AppWindow {
     Safe,
+    Panic,
     Manual,
     Calibration,
     YawControlled,
@@ -70,10 +72,12 @@ enum AppWindow {
     HeightControl,
 }
 
+
 impl AppWindow {
     fn as_str(&self) -> &str {
         match self {
             AppWindow::Safe => "Safe",
+            AppWindow::Panic => "Panic",
             AppWindow::Manual => "Manual",
             AppWindow::Calibration => "Calibration",
             AppWindow::YawControlled => "YawControl",
@@ -100,6 +104,11 @@ struct SerialData {
     pid_ki: Option<f32>,
     pid_kd: Option<f32>,
     keyboard_yprl: Option<[f32; 4]>,
+    // New flags for acknowledgments.
+    pub ack_neutral: bool,
+    pub ack_lift_neutral: bool,
+    pub ack_exit_joystick: bool,
+    pub acknowledgement: bool,
 }
 
 
@@ -108,6 +117,8 @@ struct MyApp {
     joystick_state: Arc<Mutex<JoystickState>>,
     serial_data: Arc<Mutex<SerialData>>,
     current_window: AppWindow,
+    last_keyboard_message: Option<Message>,
+    last_keyboard_resend_time: std::time::Instant,
 }
 
 impl eframe::App for MyApp {
@@ -120,6 +131,7 @@ impl eframe::App for MyApp {
             if let Some(state_str) = &serial_data.state {
                 self.current_window = match state_str.as_str() {
                     "Safe" => AppWindow::Safe,
+                    "Panic" => AppWindow::Panic,          // <-- Map "Panic" state to Panic window
                     "Manual" => AppWindow::Manual,
                     "Calibration" => AppWindow::Calibration,
                     "YawControl" => AppWindow::YawControlled,
@@ -130,7 +142,26 @@ impl eframe::App for MyApp {
             }
         }
 
-        // Top panel shows the current state and joystick input.
+        // Re-send the keyboard panic command only if the current state is NOT Panic.
+        const CRITICAL_RESEND_INTERVAL: std::time::Duration = std::time::Duration::from_millis(40);
+        if let Some(msg) = &self.last_keyboard_message {
+            if msg.command == KB_PANIC_MODE {
+                if self.current_window != AppWindow::Panic
+                    && self.last_keyboard_resend_time.elapsed() >= CRITICAL_RESEND_INTERVAL
+                {
+                    // We haven't received the Panic state yet, so re-send the KB_PANIC_MODE command.
+                    send_mode_command(KB_PANIC_MODE);
+                    println!("Re-sending keyboard panic command because state is not yet Panic");
+                    self.last_keyboard_resend_time = std::time::Instant::now();
+                } else if self.current_window == AppWindow::Panic {
+                    // Once the state becomes Panic, stop re-sending.
+                    self.last_keyboard_message = None;
+                }
+            }
+        }
+
+
+        // Top panel shows the current state and joystick input for both movement and lift.
         egui::TopBottomPanel::top("top_panel").show(ctx, |ui| {
             ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
                 ui.label(
@@ -138,18 +169,26 @@ impl eframe::App for MyApp {
                         .strong(),
                 );
                 let joystick = self.joystick_state.lock().unwrap();
-                let j_info = if let Some(ref msg) = joystick.last_message {
+                let movement_info = if let Some(ref msg) = joystick.last_movement_message {
                     format!("{} ({})", get_command_name_joystick(msg.command), msg.value)
                 } else {
                     "Neutral (0)".to_string()
                 };
-                ui.label(format!("🎮 Joystick Command: {}", j_info));
+                let lift_info = if let Some(ref msg) = joystick.last_lift_message {
+                    format!("{} ({})", get_command_name_joystick(msg.command), msg.value)
+                } else {
+                    "Neutral (0)".to_string()
+                };
+                ui.label(format!("🎮 Movement Command: {}", movement_info));
+                ui.label(format!("🎮 Lift Command: {}", lift_info));
             });
         });
+
 
         // Display the appropriate window.
         match self.current_window {
             AppWindow::Safe => self.show_safe_window(ctx),
+            AppWindow::Panic => self.show_panic_window(ctx),  // <-- Show Panic UI
             _ => self.show_other_window(ctx),
         }
         ctx.request_repaint();
@@ -164,9 +203,15 @@ impl MyApp {
             if let egui::Event::Key { key, pressed, .. } = event {
                 if *pressed {
                     let command = match key {
+                        // New mappings for numeric keys:
+                        egui::Key::Num0 => Some(KB_SAFE_MODE),         // 0 = Safe mode
+                        egui::Key::Num1 => Some(KB_PANIC_MODE),         // 1 = Panic mode
+                        egui::Key::Num2 => Some(MANUAL_MODE),           // 2 = Manual mode
+                        egui::Key::Num3 => Some(CALIBRATION_MODE),      // 3 = Calibration mode
+                        egui::Key::Num4 => Some(YAW_CONTROLLED_MODE),     // 4 = Yaw-control mode
+                        egui::Key::Num5 => Some(FULL_CONTROL_MODE),       // 5 = Full-control mode
+
                         egui::Key::Escape | egui::Key::Space => Some(KB_PANIC_MODE),
-                        egui::Key::Num0 => Some(KB_SAFE_MODE),
-                        egui::Key::Num1 => Some(KB_PANIC_MODE),
                         egui::Key::A => Some(KB_TRIM_THROTTLE_UP),
                         egui::Key::Z => Some(KB_TRIM_THROTTLE_DOWN),
                         egui::Key::ArrowLeft => Some(KB_TRIM_ROLL_LEFT),
@@ -186,9 +231,10 @@ impl MyApp {
                     };
 
                     if let Some(command) = command {
+                        // For mode commands, value 0 is used.
                         let value = match key {
-                            egui::Key::A | egui::Key::ArrowRight | egui::Key::ArrowUp | egui::Key::W => 75,
-                            egui::Key::Z | egui::Key::ArrowLeft | egui::Key::ArrowDown | egui::Key::Q => -75,
+                            egui::Key::A | egui::Key::ArrowRight | egui::Key::ArrowUp | egui::Key::W => 5,
+                            egui::Key::Z | egui::Key::ArrowLeft | egui::Key::ArrowDown | egui::Key::Q => -5,
                             _ => 0,
                         };
 
@@ -203,6 +249,12 @@ impl MyApp {
                             get_command_name_keyboard(command),
                             value
                         );
+
+                        // If this is the panic command, save it for re-sending.
+                        if command == KB_PANIC_MODE {
+                            self.last_keyboard_message = Some(message);
+                            self.last_keyboard_resend_time = std::time::Instant::now();
+                        }
                     }
                 }
             }
@@ -244,6 +296,14 @@ impl MyApp {
                         println!(
                             "Sending Command: {} with value: 0",
                             get_command_name_rest(FULL_CONTROL_MODE)
+                        );
+                    }
+                    // New Panic Mode button:
+                    if ui.button("⚠️ Panic Mode").clicked() {
+                        send_mode_command(KB_PANIC_MODE);
+                        println!(
+                            "Sending Command: {} with value: 0",
+                            get_command_name_rest(KB_PANIC_MODE)
                         );
                     }
                     if ui.button("🚀 HEIGHT-Control Mode").clicked() {
@@ -335,6 +395,31 @@ impl MyApp {
             });
         });
     }
+
+    /// The Panic mode window with a warning, motor valus, and an option to return to Safe mode.
+    fn show_panic_window(&mut self, ctx: &egui::Context) {
+        egui::CentralPanel::default().show(ctx, |ui| {
+            ui.vertical_centered(|ui| {
+                ui.add_space(20.0);
+                // Panic warning heading.
+                ui.heading(egui::RichText::new("🚨 PANIC MODE").color(egui::Color32::RED));
+                ui.separator();
+                ui.label("The drone is in PANIC mode. Immediate action may be required.");
+                ui.add_space(20.0);
+
+                // Show motor values and other serial data.
+                self.show_serial_data_section(ui);
+                ui.add_space(20.0);
+
+                // Button to return to Safe mode.
+                if ui.button("Return to Safe State").clicked() {
+                    send_mode_command(EXIT);
+                    println!("Sending Command: {} with value: 0", get_command_name_rest(EXIT));
+                }
+            });
+        });
+    }
+
 
     /// Display serial data in various blocks.
     fn show_serial_data_section(&self, ui: &mut egui::Ui) {
@@ -454,11 +539,12 @@ impl MyApp {
 }
 
 fn main() {
+    // Get the file (if any) and port.
     let file = args().nth(1);
     let port = upload_file_or_stop(PortSelector::AutoManufacturer, file);
 
     // Initialize gilrs for joystick events.
-    let gilrs = Arc::new(Mutex::new(Gilrs::new().unwrap()));
+    let gilrs = Arc::new(Mutex::new(gilrs::Gilrs::new().unwrap()));
 
     // Create shared states for joystick and serial data.
     let joystick_state = Arc::new(Mutex::new(JoystickState::default()));
@@ -474,28 +560,35 @@ fn main() {
     // Spawn thread for joystick events.
     let gilrs_clone = Arc::clone(&gilrs);
     let js_state_clone = Arc::clone(&joystick_state);
+    let serial_data_clone2 = Arc::clone(&serial_data);
     let joystick_port = port.clone();
     thread::spawn(move || {
         let serial = SerialPort::open(joystick_port, 115200).unwrap();
-        read_joystick_ui(gilrs_clone, serial, js_state_clone);
+        // Pass the serial_data Arc so the joystick thread can check for ACK flags.
+        read_joystick_ui(gilrs_clone, serial, js_state_clone, serial_data_clone2);
     });
 
+    // Create and run the UI application.
     let app = MyApp {
         joystick_state,
         serial_data,
         current_window: AppWindow::Safe,
+        last_keyboard_message: None,
+        last_keyboard_resend_time: std::time::Instant::now(),
     };
     let native_options = eframe::NativeOptions::default();
     eframe::run_native(
         "Drone UI",
         native_options,
         Box::new(|cc| {
-            customize_style(&cc.egui_ctx);
+            // Customize the egui style if desired.
+            // customize_style(&cc.egui_ctx);
             Ok(Box::new(app))
         }),
     )
         .unwrap();
 }
+
 
 /// Reads drone data from the serial port.
 fn read_serial_data(port: PathBuf, serial_data: Arc<Mutex<SerialData>>) {
@@ -506,7 +599,9 @@ fn read_serial_data(port: PathBuf, serial_data: Arc<Mutex<SerialData>>) {
         match serial.read(&mut buf) {
             Ok(num) if num > 0 => {
                 let data = String::from_utf8_lossy(&buf[..num]);
-                println!("{}", data); // Debug output.
+                if !data.contains("ACKNOW") {
+                    println!("{}", data); // Debug output (excluding ACKNOWLEDGEMENT_RECEIVED)
+                }
                 let mut serial_data = serial_data.lock().unwrap();
                 for line in data.lines() {
                     if line.starts_with("DTT:") {
@@ -586,6 +681,18 @@ fn read_serial_data(port: PathBuf, serial_data: Arc<Mutex<SerialData>>) {
                         {
                             serial_data.pitch_error = Some(pitch_error);
                         }
+                    } else if line.starts_with("ACK_NEUTRAL") {
+                        serial_data.ack_neutral = true;
+                        println!("Received ACK_NEUTRAL");
+                    } else if line.starts_with("ACK_EXIT") {
+                        serial_data.ack_exit_joystick = true;
+                        println!("Received ACK_EXIT");
+                    } else if line.starts_with("ACKNOWLEDGEMENT_RECEIVED") {
+                        serial_data.acknowledgement = true;
+                        // println!("Received ACKNOWLEDGEMENT");
+                    } else if line.starts_with("ACK_LIFT_NEUTRAL") {
+                        serial_data.ack_lift_neutral = true;
+                        println!("Received ACK_LIFT_NEUTRAL");
                     } else if line.starts_with("Roll error:") {
                         if let Ok(roll_error) =
                             line.replace("Roll error:", "").trim().parse::<f32>()

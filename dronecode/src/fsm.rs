@@ -119,23 +119,27 @@ impl YawPitchRollLift {
 }
 
 pub struct Joystick {
-    command: i16,
+    command_1: i16,
+    command_2: i16,
 }
 
 impl Joystick {
     pub fn new() -> Joystick {
-        Joystick { command: 9 }
+        Joystick { command_1: 1, command_2: 9}
     }
 
     pub fn set_joystick_value(&mut self, message: &Message) {
-        if message.command < 10 && message.command != 8 {
-            self.command = message.command
+        if message.command <= 1 {
+            self.command_1 = message.command
+        } else if  message.command > 1 && message.command < 10 && message.command != 8 {
+            self.command_2 = message.command
         }
     }
 
     pub fn check_joystick(&self) -> bool {
-        if self.command == LIFT_NEUTRAL || self.command == NEUTRAL{
-            send_bytes(format!("the command in check_joystick {}", self.command).as_bytes());
+        send_bytes(format!(" Lift {} and  movement {} \n", self.command_1, self.command_2).as_bytes());
+        if self.command_1 == LIFT_NEUTRAL && self.command_2 == NEUTRAL {
+            send_bytes(format!("The command in check_joystick for Lift {} and  movement {} \n", self.command_1, self.command_2).as_bytes());
             false
         }
         else { true }
@@ -167,11 +171,10 @@ impl DroneMode {
         if self.current_mode == States::Manual {
             self.current_mode = match message.command {
                 EXIT | KB_PANIC_MODE => States::Panic,
-                KB_SAFE_MODE => States::Safe,
-                CALIBRATION_MODE => States::Calibration,
-                YAW_CONTROLLED_MODE => States::YawControl,
-                FULL_CONTROL_MODE => States::FullControl,
-                HEIGHT_CONTROL_MODE => States::HeightControl,
+                // KB_SAFE_MODE => States::Safe,
+                // CALIBRATION_MODE => States::Calibration,
+                // YAW_CONTROLLED_MODE => States::YawControl,
+                // FULL_CONTROL_MODE => States::FullControl,
                 _ => States::Manual,
             }
         }
@@ -185,7 +188,7 @@ impl DroneMode {
                         States::Safe
                     }
                     else {
-                        send_bytes(format!("Switching to manual mode: {}\n", joystick.command).as_bytes());
+                        send_bytes(format!("Switching to manual mode: LIFT: {} and Movement: {} \n", joystick.command_1, joystick.command_2).as_bytes());
                         States::Manual
                     }
                 },
@@ -198,7 +201,7 @@ impl DroneMode {
                         States::Safe
                     }
                     else {
-                        send_bytes(format!("Switching to yaw control mode: {}\n", joystick.command).as_bytes());
+                        send_bytes(format!("Switching to yaw control mode: LIFT: {} and Movement: {} \n", joystick.command_1, joystick.command_2).as_bytes());
                         States::YawControl
                     }
                 }
@@ -209,7 +212,7 @@ impl DroneMode {
                         States::Safe
                     }
                     else {
-                        send_bytes(format!("Switching to full control mode: {}\n", joystick.command).as_bytes());
+                        send_bytes(format!("Switching to full control mode: LIFT: {} and Movement: {} \n", joystick.command_1, joystick.command_2).as_bytes());
                         States::FullControl
                     }
                 }
@@ -232,6 +235,24 @@ impl DroneMode {
             self.current_mode = match message.command {
                 EXIT | KB_PANIC_MODE => States::Panic,
                 KB_SAFE_MODE => States::Safe,
+                KB_TRIM_ROLL_PITCH_CONTROL_P_UP => {
+                    self.ypr_setpoint.pitch += 0.01;
+                    self.ypr_setpoint.roll += 0.01;
+                    States::Calibration
+                },
+                KB_TRIM_ROLL_PITCH_CONTROL_P_DOWN => {
+                    self.ypr_setpoint.pitch -= 0.01;
+                    self.ypr_setpoint.roll -= 0.01;
+                    States::Calibration
+                },
+                KB_TRIM_YAW_CONTROL_P_UP => {
+                    self.ypr_setpoint.yaw += 0.01;
+                    States::Calibration
+                },
+                KB_TRIM_YAW_CONTROL_P_DOWN => {
+                    self.ypr_setpoint.yaw -= 0.01;
+                    States::Calibration
+                },
                 _ => States::Calibration
             }
         }
@@ -240,7 +261,7 @@ impl DroneMode {
             self.current_mode = match message.command {
                 EXIT | KB_PANIC_MODE => States::Panic,
                 KB_SAFE_MODE => States::Safe,
-                MANUAL_MODE => States::Manual,
+                // MANUAL_MODE => States::Manual,
                 KP_CONST_PLUS => {
                     pid_yaw.kp += I32F6::from_num(1);
                     States::YawControl
@@ -271,6 +292,24 @@ impl DroneMode {
                     }
                     States::YawControl
                 }
+                KB_TRIM_ROLL_PITCH_CONTROL_P_UP => {
+                    self.ypr_setpoint.pitch += 0.01;
+                    self.ypr_setpoint.roll += 0.01;
+                    States::YawControl
+                },
+                KB_TRIM_ROLL_PITCH_CONTROL_P_DOWN => {
+                    self.ypr_setpoint.pitch -= 0.01;
+                    self.ypr_setpoint.roll -= 0.01;
+                    States::YawControl
+                },
+                KB_TRIM_YAW_CONTROL_P_UP => {
+                    self.ypr_setpoint.yaw += 0.01;
+                    States::YawControl
+                },
+                KB_TRIM_YAW_CONTROL_P_DOWN => {
+                    self.ypr_setpoint.yaw -= 0.01;
+                    States::YawControl
+                },
                 _ => States::YawControl,
             }
         }
@@ -279,7 +318,7 @@ impl DroneMode {
             self.current_mode = match message.command {
                 EXIT | KB_PANIC_MODE => States::Panic,
                 KB_SAFE_MODE => States::Safe,
-                MANUAL_MODE => States::Manual,
+                // MANUAL_MODE => States::Manual,
                 KP_CONST_PLUS => {
                     pid_full.kp += I32F6::from_num(1);
                     States::FullControl
@@ -310,6 +349,24 @@ impl DroneMode {
                     }
                     States::FullControl
                 }
+                KB_TRIM_ROLL_PITCH_CONTROL_P_UP => {
+                    self.ypr_setpoint.pitch += 0.01;
+                    self.ypr_setpoint.roll += 0.01;
+                    States::FullControl
+                },
+                KB_TRIM_ROLL_PITCH_CONTROL_P_DOWN => {
+                    self.ypr_setpoint.pitch -= 0.01;
+                    self.ypr_setpoint.roll -= 0.01;
+                    States::FullControl
+                },
+                KB_TRIM_YAW_CONTROL_P_UP => {
+                    self.ypr_setpoint.yaw += 0.01;
+                    States::FullControl
+                },
+                KB_TRIM_YAW_CONTROL_P_DOWN => {
+                    self.ypr_setpoint.yaw -= 0.01;
+                    States::FullControl
+                },
                 _ => States::FullControl,
             }
         }
@@ -429,7 +486,11 @@ impl DroneMode {
             yaw: self.joystick_yprl.yaw + self.keyboard_trim_yprl.yaw,
             pitch: self.joystick_yprl.pitch + self.keyboard_trim_yprl.pitch,
             roll: self.joystick_yprl.roll + self.keyboard_trim_yprl.roll,
-            lift: self.joystick_yprl.lift + self.keyboard_trim_yprl.lift,
+            lift: if self.joystick_yprl.lift > 0 {
+                self.joystick_yprl.lift + self.keyboard_trim_yprl.lift
+            } else {
+                0
+            },
         };
 
         //send_bytes(format!("YPRL values: {} {} {} {}\n\n", combined_yprl.yaw, combined_yprl.pitch, combined_yprl.roll, combined_yprl.lift).as_bytes());
@@ -452,16 +513,21 @@ impl DroneMode {
     }
 
     pub fn handle_panic_mode(&mut self, message: &Message) {
-        if self.last_message != *message || self.ack>60 {
+        if self.last_message != *message || self.ack > 50 {
             send_bytes(b"Entering Panic Mode\n");
+            send_bytes(format!("State: Panic\n").as_bytes());
+            Red.on(); // Turn on the red light when entering panic mode
+
             //equalize and ramp down motors in ~1sec
             let motors = get_motors();
             let mut min = motors[0]; //find the motor with the least rpm
+
             for i in 1..4 {
                 if motors[i] < min {
                     min = motors[i];
                 }
             }
+
             set_motors([min, min, min, min]); //equalize motors
             for i in (0..min).rev() {
                 Red.toggle();
@@ -470,6 +536,7 @@ impl DroneMode {
                 let motors = get_motors();
                 send_bytes(format!("MTR: {} {} {} {}\n", motors[0], motors[1], motors[2], motors[3]).as_bytes());
             }
+            Red.off();
 
             self.current_mode = States::Safe;
             self.handle_safe_mode();
@@ -493,25 +560,16 @@ impl DroneMode {
 
 
     pub fn handle_yaw_control_mode(&mut self, message: &Message, ypr: &YawPitchRoll, pid_yaw: &mut PID){
-        //calculate motor values from joystick input and set joystick_yprl values in drone struct - same as manual mode
+        //set joystick_yprl values in drone struct - same as manual mode
         let _ = self.handle_manual_mode(message);
 
         let current_yaw_rate = self.get_yaw_rate(ypr) * 10000.0; //multiply with scale to get it in range -20/20
         let desired_yaw_rate = self.joystick_yprl.yaw / 10; //scale yaw values from -200/200 -> -20/20
 
-        // send_bytes(format!("Current Yaw rate: {}\tDesired Yaw rate: {}\n", current_yaw_rate, desired_yaw_rate).as_bytes());
-
-        //get the correction value from PID controller and add that to the motor values + ensure motor values are between 180-500
+        // get the correction value from PID controller and add that to the motor values + ensure motor values are between 180-500
         let yaw_correction = pid_yaw.pid_correction(desired_yaw_rate as f32, current_yaw_rate) as i16;
-        // let yaw_correction = adjust_input(yaw_correction as i16, get_ypr_max(self.joystick_yprl.lift));
 
         let motors = compute_motor_values(self.joystick_yprl.yaw + yaw_correction, self.joystick_yprl.pitch, self.joystick_yprl.roll, self.joystick_yprl.lift);
-        // if self.joystick_yprl.lift >= 180 {
-        //     motors[0] = (motors[0] as i16 - yaw_correction).max(0) as u16;
-        //     motors[1] = (motors[1] as i16 + yaw_correction).max(0) as u16;
-        //     motors[2] = (motors[2] as i16 - yaw_correction).max(0) as u16;
-        //     motors[3] = (motors[3] as i16 + yaw_correction).max(0) as u16;
-        // }
 
         let error = desired_yaw_rate - current_yaw_rate as i16;
         send_bytes(format!("Error: {}\tYaw correction: {}\n", error, yaw_correction).as_bytes());
@@ -521,7 +579,7 @@ impl DroneMode {
 
     pub fn handle_full_control_mode(&mut self, message: &Message, ypr: &YawPitchRoll, pid_yaw: &mut PID, pid_full: &mut PID){
         //calculate motor values from joystick input - same as manual mode
-        let _ = self.handle_manual_mode(message);
+        let motors = self.handle_manual_mode(message);
 
         let current_yaw_rate = self.get_yaw_rate(ypr) * 10000.0; //multiply with scale to get it in range -20/20
         let desired_yaw_rate = self.joystick_yprl.yaw / 10; //scale yaw values from -200/200 -> -20/20
@@ -531,9 +589,16 @@ impl DroneMode {
         let pitch_correction = pid_full.pid_correction(self.ypr_setpoint.pitch, ypr.pitch) as i16;
         let roll_correction = pid_full.pid_correction(self.ypr_setpoint.roll, ypr.roll) as i16;
 
-        let motors = compute_motor_values(self.joystick_yprl.yaw + yaw_correction,self.joystick_yprl.pitch + pitch_correction,self.joystick_yprl.roll + roll_correction, self.joystick_yprl.lift);
+        // let motors = compute_motor_values(self.joystick_yprl.yaw + yaw_correction,self.joystick_yprl.pitch + pitch_correction,self.joystick_yprl.roll + roll_correction, self.joystick_yprl.lift);
+        send_bytes(format!("Yaw correction: {}\tPitch correction: {}\tRoll correction: {}\n", yaw_correction, pitch_correction, roll_correction).as_bytes());
 
-        // send_bytes(format!("Yaw correction: {}\tPitch correction: {}\tRoll correction: {}\n", yaw_correction, pitch_correction, roll_correction).as_bytes());
+        //pitch and roll correction values are applied only when the joystick pitch and roll is 0
+        if self.joystick_yprl.pitch == 0 && self.joystick_yprl.roll == 0 {
+            motors = compute_motor_values(self.joystick_yprl.yaw + yaw_correction, pitch_correction, roll_correction, self.joystick_yprl.lift);
+        }
+        else {
+            motors = compute_motor_values(self.joystick_yprl.yaw + yaw_correction, self.joystick_yprl.pitch, self.joystick_yprl.roll, self.joystick_yprl.lift);
+        }
 
         set_motors(motors)
     }
@@ -583,8 +648,6 @@ fn compute_motor_values(yaw: i16, pitch: i16, roll: i16, lift: i16) -> [u16; 4] 
         motors[2] = (lift - pitch - yaw + OFFSET as i16).max(0) as u16;
         motors[3] = (lift + roll + yaw + OFFSET as i16).max(0) as u16;
     }
-
-
     motors
 }
 

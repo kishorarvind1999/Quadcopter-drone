@@ -1,6 +1,6 @@
 use crate::comms;
 use crate::comms::Message;
-use crate::fsm::{DroneMode, Joystick, StateError, States, ACKNOWLEDGE_MESSAGE, NEUTRAL, YAW_CONTROLLED_MODE};
+use crate::fsm::{DroneMode, Joystick, StateError, States, ACKNOWLEDGE_MESSAGE, LIFT_NEUTRAL, NEUTRAL, YAW_CONTROLLED_MODE, EXIT};
 use crate::yaw_pitch_roll::YawPitchRoll;
 use alloc::fmt::format;
 use alloc::format;
@@ -24,10 +24,11 @@ pub fn control_loop() -> ! {
     let mut drone = DroneMode::new(); //start drone in safe mode
     let mut message = Message::new();
     let mut joystick = Joystick::new();
-    let mut pid_yaw = PID::new(1.0, 0.0, 0.0);
-    let mut pid_full = PID::new(1.0, 1.0, 1.0);
+    let mut pid_yaw = PID::new(10.0, 0.0, 0.0);
+    let mut pid_full = PID::new(17.0, 6.0, 6.0);
     let mut pid_height = PID::new(1.0, 1.0, 1.0);
     let mut flag = false;
+
 
     let mut low_battery_counter = 0; // Counter for low battery occurrences
 
@@ -73,6 +74,18 @@ pub fn control_loop() -> ! {
             if m.command != ACKNOWLEDGE_MESSAGE {
                 send_bytes(format!("\nReceived command: {}\tReceived value: {}\n", m.command, m.value).as_bytes());
             }
+            else {
+                send_bytes("\nACKNOWLEDGEMENT_RECEIVED\n".as_bytes());
+            }
+
+            if m.command == LIFT_NEUTRAL {
+                send_bytes("\nACK_LIFT_NEUTRAL\n".as_bytes());
+            } else if m.command == NEUTRAL {
+                send_bytes("\nACK_NEUTRAL\n".as_bytes());
+            } else if m.command == EXIT {
+                send_bytes("\nACK_EXIT\n".as_bytes());
+            }
+
             message = m;
             drone.ack = 0;
             flag = false;
@@ -85,15 +98,15 @@ pub fn control_loop() -> ! {
             message.command = 9; //setting keyboard inputs back to neutral after it is processed
         }
 
-        //set drone to panic mode if no acknowledge message from runner
-        if drone.ack > 60 && !flag{
-            send_bytes(format!("ack {}", drone.ack).as_bytes());
+        // set drone to panic mode if no acknowledge message from runner
+        if drone.ack > 50 && !flag {
+            send_bytes(format!("Ack is {}. This means we had lost connection between board and runner.", drone.ack).as_bytes());
             flag = true;
             drone.handle_panic_mode(&message);
         }
 
         if i % 100 == 0 {
-            send_bytes(format!("DTT: {:?}ms\n", dt.as_millis()).as_bytes());
+            // send_bytes(format!("DTT: {:?}ms\n", dt.as_millis()).as_bytes());
             send_bytes(format!("MTR: {} {} {} {}\n", motors[0], motors[1], motors[2], motors[3]).as_bytes());
             send_bytes(format!("YPR {} {} {}\n", ypr.yaw, ypr.pitch, ypr.roll).as_bytes());
             send_bytes(format!("ACC {} {} {}\n", accel.x, accel.y, accel.z).as_bytes());
