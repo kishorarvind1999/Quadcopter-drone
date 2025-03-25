@@ -490,6 +490,7 @@ impl DroneMode {
             let pressure = read_pressure();
             self.ypr_setpoint = *ypr;
             self.pressure_setpoint = pressure;
+            self.last_yaw = self.ypr_setpoint.yaw;
 
             send_bytes(format!("Setpoints saved - Pressure, YPRL: {} {} {} {} {}\n", self.pressure_setpoint,self.ypr_setpoint.yaw, self.ypr_setpoint.pitch, self.ypr_setpoint.roll, self.pressure_setpoint).as_bytes());
 
@@ -559,15 +560,24 @@ fn compute_motor_values(yaw: i16, pitch: i16, roll: i16, lift: i16) -> [u16; 4] 
     let lift =adjust_throttle(lift);
     let ypr_max = get_ypr_max(lift);
 
-    let pitch = adjust_input(pitch, ypr_max);
-    let yaw =adjust_input(yaw, ypr_max);
-    let roll =adjust_input(roll, ypr_max);
+    // let pitch = adjust_input(pitch, ypr_max);
+    // let yaw =adjust_input(yaw, ypr_max);
+    // let roll =adjust_input(roll, ypr_max);
+
+    let m0_correction = adjust_input(pitch - yaw, ypr_max);
+    let m1_correction = adjust_input(-roll + yaw, ypr_max);
+    let m2_correction = adjust_input(-pitch - yaw, ypr_max);
+    let m3_correction = adjust_input(roll + yaw, ypr_max);
 
     if lift >= 180 {
-        motors[0] = (lift + pitch - yaw + OFFSET as i16).max(0) as u16;
-        motors[1] = (lift - roll + yaw + OFFSET as i16).max(0) as u16;
-        motors[2] = (lift - pitch - yaw + OFFSET as i16).max(0) as u16;
-        motors[3] = (lift + roll + yaw + OFFSET as i16).max(0) as u16;
+        motors[0] = (lift + m0_correction).max(0) as u16;
+        motors[1] = (lift + m1_correction).max(0) as u16;
+        motors[2] = (lift + m2_correction).max(0) as u16;
+        motors[3] = (lift + m3_correction).max(0) as u16;
+        // motors[0] = (lift + pitch - yaw + OFFSET as i16).max(0) as u16;
+        // motors[1] = (lift - roll + yaw + OFFSET as i16).max(0) as u16;
+        // motors[2] = (lift - pitch - yaw + OFFSET as i16).max(0) as u16;
+        // motors[3] = (lift + roll + yaw + OFFSET as i16).max(0) as u16;
     }
     motors
 }

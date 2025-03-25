@@ -56,7 +56,6 @@ pub fn control_loop() -> ! {
         last = now;
         drone.ack += 1;
 
-        let motors = get_motors();
         let quaternion = block!(read_dmp_bytes()).unwrap();
         let ypr = YawPitchRoll::from(quaternion);
         let (accel, _) = read_raw().unwrap();
@@ -102,6 +101,8 @@ pub fn control_loop() -> ! {
             flag = true;
             drone.handle_panic_mode(&message);
         }
+
+        let motors = get_motors();
 
         if i % 100 == 0 {
             // send_bytes(format!("DTT: {:?}ms\n", dt.as_millis()).as_bytes());

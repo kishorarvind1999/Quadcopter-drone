@@ -31,7 +31,7 @@ impl JoystickState {
     /// one for lift (throttle) and one for movement (pitch/roll/yaw/exit).
     pub fn map_to_commands(&mut self) {
         // If any button is pressed, we override movement with EXIT.
-        println!("Joystick Axes: {:?}", self.axes); // Print the current state of the joystick axes
+        // println!("Joystick Axes: {:?}", self.axes); // Print the current state of the joystick axes
         
         if self.buttons.values().any(|&v| v == 1.0) {
             self.current_movement_command = Some(EXIT);
@@ -409,7 +409,7 @@ pub fn read_joystick_ui(
                 }
 
 
-                
+
     
                 if let Some(neutral_movement) = state.to_movement_message() {
                     let serialized = serialize_message(&neutral_movement);
