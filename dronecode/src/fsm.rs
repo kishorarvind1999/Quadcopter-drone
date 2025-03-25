@@ -279,7 +279,7 @@ impl DroneMode {
                         States::Safe
                     } else {
                         send_bytes(
-                            format!("Switching to raw mode: {}\n", joystick.command_1, joystick.command_2).as_bytes(),
+                            format!("Switching to raw mode: {}\n", joystick.command_1,).as_bytes(),
                         );
                         States::RawSensor
                     }
@@ -620,7 +620,7 @@ impl DroneMode {
     ) {
         send_bytes(b"Raw Mode\n");
 
-        let _ = self.handle_manual_mode(message);
+        let mut motors = self.handle_manual_mode(message);
 
         let now_val = Instant::now();
         let dt = I32F6::from_num(now_val.duration_since(self.last_update).as_millis())
@@ -641,10 +641,7 @@ impl DroneMode {
         let pitch_g = I32F6::from_num(gyro.x);
         let roll_g = I32F6::from_num(gyro.y);
 
-        send_bytes(format!(
-            "Raw Acc: Yaw Acc: {} Pitch Acc: {} Roll Acc: {} | Yaw Gyro: {} Pitch Gyro: {} Roll Gyro: {}\n",
-            yaw_acc, pitch_acc, roll_acc, yaw_g, pitch_g, roll_g
-        ).as_bytes());
+
 
         let current_yaw_rate = I32F6::from_num(self.get_yaw_rate(ypr)) * I32F6::from_num(10000.0); //multiply with scale to get it in range -20/20
         let desired_yaw_rate = I32F6::from_num(self.joystick_yprl.yaw) / I32F6::from_num(10); //scale yaw values from -200/200 -> -20/20
@@ -664,24 +661,37 @@ impl DroneMode {
         // let current_yaw_rate = self.get_yaw_angle_rate(yaw_angle, dt) * I32F6::from_num(10000.0); //multiply with scale to get it in range -20/20
 
         let yaw_correction =
-            pid_yaw.pid_correction(desired_yaw_rate.to_num(), current_yaw_rate.to_num());
+            pid_yaw.pid_correction(desired_yaw_rate.to_num(), current_yaw_rate.to_num()) as i16; 
         let pitch_correction =
-            pid_full.pid_correction(self.ypr_setpoint.pitch, pitch_angle.to_num());
-        let roll_correction = pid_full.pid_correction(self.ypr_setpoint.roll, roll_angle.to_num());
-        let motors = compute_motor_values(
-            self.joystick_yprl.yaw + yaw_correction as i16,
-            self.joystick_yprl.pitch + pitch_correction as i16,
-            self.joystick_yprl.roll + roll_correction as i16,
-            self.joystick_yprl.lift,
-        );
+            pid_full.pid_correction(self.ypr_setpoint.pitch, pitch_angle.to_num()) as i16;
+        let roll_correction = pid_full.pid_correction(self.ypr_setpoint.roll, roll_angle.to_num()) as i16;
+        // let motors = compute_motor_values(command_2
+        //     self.joystick_yprl.yaw + yaw_correction as i16,
+        //     self.joystick_yprl.pitch + pitch_correction as i16,
+        //     self.joystick_yprl.roll + roll_correction as i16,
+        //     self.joystick_yprl.lift,
+        // );
 
-        send_bytes(
-            format!(
-                "Yaw correction: {}\tPitch correction: {}\tRoll correction: {}\n",
-                yaw_correction, pitch_correction, roll_correction
-            )
-            .as_bytes(),
-        );
+        if self.joystick_yprl.pitch == 0 && self.joystick_yprl.roll == 0 {
+            motors = compute_motor_values(self.joystick_yprl.yaw  + yaw_correction, pitch_correction, roll_correction, self.joystick_yprl.lift);
+        }
+        else {
+            motors = compute_motor_values(self.joystick_yprl.yaw + yaw_correction as i16, self.joystick_yprl.pitch, self.joystick_yprl.roll, self.joystick_yprl.lift);
+        }
+
+        send_bytes(format!(
+            "Raw Acc: Yaw Acc: {} Pitch Acc: {} Roll Acc: {} | Yaw Gyro: {} Pitch Gyro: {} Roll Gyro: {}\n",
+            yaw_acc, pitch_acc, roll_acc, yaw_g, pitch_g, roll_g
+        ).as_bytes());
+
+
+        // send_bytes(
+        //     format!(
+        //         "Yaw correction: {}\tPitch correction: {}\tRoll correction: {}\n",
+        //         yaw_correction, pitch_correction, roll_correction
+        //     )
+        //     .as_bytes(),
+        // );
 
         set_motors(motors)
 

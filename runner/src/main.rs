@@ -212,6 +212,7 @@ impl MyApp {
                         egui::Key::Num3 => Some(CALIBRATION_MODE),      // 3 = Calibration mode
                         egui::Key::Num4 => Some(YAW_CONTROLLED_MODE),     // 4 = Yaw-control mode
                         egui::Key::Num5 => Some(FULL_CONTROL_MODE),       // 5 = Full-control mode
+                        egui::Key::Num6 => Some(RAW_SENSING_MODE),       // 6 = RawSensing mode
 
                         egui::Key::Escape | egui::Key::Space => Some(KB_PANIC_MODE),
                         egui::Key::A => Some(KB_TRIM_THROTTLE_UP),
@@ -298,6 +299,14 @@ impl MyApp {
                         println!(
                             "Sending Command: {} with value: 0",
                             get_command_name_rest(FULL_CONTROL_MODE)
+                        );
+                    }
+
+                    if ui.button("🚀 Raw Sensing Mode").clicked() {
+                        send_mode_command(FULL_CONTROL_MODE);
+                        println!(
+                            "Sending Command: {} with value: 0",
+                            get_command_name_rest(RAW_SENSING_MODE)
                         );
                     }
                     // New Panic Mode button:

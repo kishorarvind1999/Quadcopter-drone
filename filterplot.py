@@ -15,7 +15,7 @@ def plot_correction_values(terminal_data):
     roll_correction = [int(m[2]) for m in matches]
     time_steps = list(range(len(matches)))
 
-    plt.figure(figsize=(10, 6))
+    plt.figure(figsize=(10, 6))  # Create a new figure for correction values
 
     plt.subplot(3, 1, 1)
     plt.plot(time_steps, yaw_correction, label="Yaw Correction", color="r")
@@ -39,9 +39,7 @@ def plot_correction_values(terminal_data):
     plt.legend()
 
     plt.tight_layout()
-    plt.show(block=False)
-
-
+    plt.show(block=False)  # Show without blocking execution
 
 
 def plot_raw_sensor_data(terminal_data):
@@ -62,7 +60,7 @@ def plot_raw_sensor_data(terminal_data):
     roll_gyro = [int(m[5]) for m in matches]
     time_steps = list(range(len(matches)))
 
-    plt.figure(figsize=(10, 6))
+    plt.figure(figsize=(10, 6))  # Create a new figure for raw sensor data
 
     plt.subplot(3, 1, 1)
     plt.plot(time_steps, yaw_acc, label="Yaw Acc", color="r")
@@ -89,7 +87,7 @@ def plot_raw_sensor_data(terminal_data):
     plt.legend()
 
     plt.tight_layout()
-    plt.show()
+    plt.show(block=False)  # Show without blocking execution
 
 
 # Read terminal output from file
@@ -99,3 +97,6 @@ with open("output.log", "r") as file:
 # Plot both graphs in separate windows
 plot_correction_values(terminal_data)
 plot_raw_sensor_data(terminal_data)
+
+# Keep plots open until user closes them
+plt.show()
