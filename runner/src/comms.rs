@@ -19,32 +19,48 @@ pub(crate) fn serialize_message(message: &Message) -> Vec<u8> {
     serialized
 }
 
-pub(crate) fn deserialize_message(buf: &[u8]) -> Option<String> {
-    if buf.is_empty() || buf.last() != Some(&b'\n') {
-        eprintln!("Error: Message does not end with newline or is empty");
-        return None;
-    }
+pub(crate) fn deserialize_message(buffer: &mut Vec<u8>) -> Option<String> {
+    let mut result = String::new();
 
-    if buf.len() < 2 {
-        eprintln!("Error: Received incomplete message");
-        return None;
-    }
+    while buffer.len() >= 4 {
 
-    let (message_bytes, received_checksum) = buf.split_at(buf.len() - 2);
-    let received_checksum = received_checksum[0];
-
-    let calculated_checksum = calculate_checksum(message_bytes);
-    if received_checksum != calculated_checksum {
-        eprintln!("Checksum mismatch! Ignoring message.");
-        return None;
-    }
-
-    match from_bytes::<String>(message_bytes) {
-        Ok(message) => Some(message),
-        Err(e) => {
-            eprintln!("Deserialization failed: {:?}", e);
-            None
+        //drop bytes until SOM(start of message) is found
+        if buffer[0] != 0x02 {
+            buffer.remove(0);
+            eprintln!("dropping bytes till SOM is found");
+            continue;
         }
+
+        let msg_len = buffer[1] as usize;
+        let total_len = msg_len + 4; // SOM + msg_length + checksum + newline
+
+        //wait for more data (msg is sent in 2 or more chunks)
+        if buffer.len() < total_len {
+            break;
+        }
+
+        let message_bytes = &buffer[2..2 + msg_len];
+        let received_checksum = buffer[2 + msg_len];
+
+        if calculate_checksum(&message_bytes) != received_checksum {
+            eprintln!("Checksum mismatch, ignoring message");
+            buffer.drain(0..total_len); //remove bad msg
+            continue;
+        }
+
+        let deserialized = from_bytes::<String>(&message_bytes).ok();
+        buffer.drain(0..total_len); //remove processed msg
+
+        if let Some(msg) = deserialized {
+            result.push_str(&msg);
+        }
+    }
+
+    if result.is_empty() {
+        None
+    }
+    else {
+        Some(result)
     }
 }
 

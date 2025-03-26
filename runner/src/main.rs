@@ -583,11 +583,15 @@ fn read_serial_data(port: PathBuf, serial_data: Arc<Mutex<SerialData>>) {
     let mut serial = SerialPort::open(port, 115200).unwrap();
     serial.set_read_timeout(Duration::from_secs(1)).unwrap();
     let mut buf = [0u8; 255];
+    let mut message_buffer = Vec::new();
     loop {
         match serial.read(&mut buf) {
             Ok(num) if num > 0 => {
                 // let data = String::from_utf8_lossy(&buf[..num]);
-                if let Some(data) = comms::deserialize_message(&buf) {
+                // println!("Received Bytes: {:?}", &buf[..num]);
+                message_buffer.extend_from_slice(&buf[..num]);
+                if let Some(data) = comms::deserialize_message(&mut message_buffer) {
+                    // println!("Received: {}", data);
                     if !data.contains("ACKNOW") {
                         println!("{}", data); // Debug output (excluding ACKNOWLEDGEMENT_RECEIVED)
                     }
