@@ -302,8 +302,8 @@ impl MyApp {
                         );
                     }
 
-                    if ui.button("🚀 Raw Sensing Mode").clicked() {
-                        send_mode_command(FULL_CONTROL_MODE);
+                    if ui.button("📟 Raw Sensing Mode").clicked() {
+                        send_mode_command(RAW_SENSING_MODE);
                         println!(
                             "Sending Command: {} with value: 0",
                             get_command_name_rest(RAW_SENSING_MODE)
