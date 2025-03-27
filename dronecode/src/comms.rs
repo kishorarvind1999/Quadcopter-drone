@@ -85,7 +85,7 @@ pub(crate) fn send_bytes_serialized(log_msg: &[u8]) {
 
         send_bytes(&combined[..4 + len as usize]);
 
-        delay_some_cycles(10000);
+        // delay_some_cycles(10000);
     } else {
         send_bytes(b"Serialization failed\n");
     }
