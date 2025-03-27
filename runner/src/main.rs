@@ -294,6 +294,7 @@ impl MyApp {
                             get_command_name_rest(YAW_CONTROLLED_MODE)
                         );
                     }
+
                     if ui.button("🚀 Full-Control Mode").clicked() {
                         send_mode_command(FULL_CONTROL_MODE);
                         println!(
@@ -309,6 +310,7 @@ impl MyApp {
                             get_command_name_rest(RAW_SENSING_MODE)
                         );
                     }
+
                     // New Panic Mode button:
                     if ui.button("⚠️ Panic Mode").clicked() {
                         send_mode_command(KB_PANIC_MODE);

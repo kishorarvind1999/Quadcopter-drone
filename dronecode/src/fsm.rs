@@ -7,6 +7,7 @@ use crate::pid::{I32F6, PID};
 use crate::yaw_pitch_roll::YawPitchRoll;
 use alloc::format;
 use alloc::string::ToString;
+use core::f32::consts::PI;
 use core::fmt::Write;
 use core::ptr::write_bytes;
 use core::result::Result;
@@ -20,8 +21,6 @@ use tudelft_quadrupel::mpu::{read_dmp_bytes, read_raw};
 use tudelft_quadrupel::time::assembly_delay;
 use tudelft_quadrupel::time::{set_tick_frequency, wait_for_next_tick, Instant};
 use tudelft_quadrupel::uart::send_bytes;
-use core::f32::consts::PI;
-
 
 // Command mappings for joystick
 pub const LIFT_UP: i16 = 0;
@@ -72,7 +71,7 @@ pub const KI_CONST_PLUS: i16 = 36;
 pub const KI_CONST_MINUS: i16 = 37;
 
 // raw mode mapping
-pub const RAW_SENSOR_MODE: i16 = 38;
+pub const RAW_SENSING_MODE: i16 = 38;
 
 #[derive(Debug)]
 pub enum StateError {
@@ -88,7 +87,7 @@ pub enum States {
     Calibration,
     YawControl,
     FullControl,
-    RawSensor,
+    RawSensing,
     HeightControl,
 }
 
@@ -303,7 +302,7 @@ impl DroneMode {
                         States::FullControl
                     }
                 }
-                RAW_SENSOR_MODE => {
+                RAW_SENSING_MODE => {
                     let flag = joystick.check_joystick(); //checks if joystick is in neutral
                     if flag {
                         send_bytes(
@@ -316,7 +315,7 @@ impl DroneMode {
                         send_bytes(
                             format!("Switching to raw mode: {}\n", joystick.command_1,).as_bytes(),
                         );
-                        States::RawSensor
+                        States::RawSensing
                     }
                 }
                 _ => States::Safe,
@@ -430,7 +429,7 @@ impl DroneMode {
                 }
             }
             States::Calibration => self.handle_calibration_mode(message, ypr),
-            States::RawSensor => {
+            States::RawSensing => {
                 self.handle_raw_sensing_mode(&message, &ypr, &joystick, pid_yaw, pid_full)
             }
             States::YawControl => self.handle_yaw_control_mode(&message, &ypr, pid_yaw),
@@ -693,7 +692,6 @@ impl DroneMode {
         yaw_rate
     }
 
-
     pub fn handle_raw_sensing_mode(
         &mut self,
         message: &Message,
@@ -716,7 +714,6 @@ impl DroneMode {
         // Read raw accelerometer and gyroscope data
         let (accel, gyro) = read_raw().unwrap();
 
-
         let yaw_acc = accel.z;
         let pitch_acc = accel.x;
         let roll_acc = accel.y;
@@ -736,8 +733,6 @@ impl DroneMode {
             yaw_g as f32,
             dt,
         );
-
-
 
         // yaw_angle=yaw_angle;
         // roll_angle = roll_angle / I32F6::from_num(10);
@@ -780,7 +775,6 @@ impl DroneMode {
                 self.joystick_yprl.lift,
             );
         }
-
 
         send_bytes(format!(
             "Raw Acc: Yaw Acc: {} Pitch Acc: {} Roll Acc: {} | Yaw Gyro: {} Pitch Gyro: {} Roll Gyro: {}\n",
