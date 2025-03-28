@@ -604,24 +604,30 @@ impl DroneMode {
     }
 
     pub fn handle_height_control_mode(&mut self, message: &Message, ypr: &YawPitchRoll, pid_height: &mut PID){
-        //calculate motor values from joystick input - same as manual mode
         let _ = self.handle_manual_mode(message);
 
         let yaw_angle = self.yaw_bw.apply(ypr.yaw);
         let pitch_angle = self.pitch_bw.apply(ypr.pitch);
         let roll_angle = self.roll_bw.apply(ypr.roll);
-        let height = read_pressure();
+
+        let current_pressure = read_pressure() as f32;
+
+        let target_pressure = self.pressure_setpoint as f32 + (self.joystick_yprl.lift as f32) * -1.0;
 
         let yaw_correction = pid_height.pid_correction(self.ypr_setpoint.yaw, yaw_angle).clamp(-100, 100);
         let pitch_correction = pid_height.pid_correction(self.ypr_setpoint.pitch, pitch_angle).clamp(-100, 100);
         let roll_correction = pid_height.pid_correction(self.ypr_setpoint.roll, roll_angle).clamp(-100, 100);
-        let height_correction = pid_height.pid_correction(self.pressure_setpoint as f32, height as f32).clamp(-100, 100);
+        let height_correction = pid_height.pid_correction(target_pressure, current_pressure).clamp(-100, 100);
 
         let motors = compute_motor_values(self.joystick_yprl.yaw + yaw_correction as i16,self.joystick_yprl.pitch + pitch_correction as i16, self.joystick_yprl.roll + roll_correction as i16, self.joystick_yprl.lift + height_correction as i16);
 
-        send_bytes(format!("Current Height: {} \tHeight correction: {}\n", height, height_correction).as_bytes());
 
-        set_motors(motors)
+        send_bytes(format!(
+            "Current Pressure: {}\tTarget: {}\tCorrection: {:.2}\n",
+            current_pressure, target_pressure, height_correction
+        ).as_bytes());
+
+        set_motors(motors);
     }
 
     pub fn get_yaw_rate(&mut self, ypr: &YawPitchRoll) -> f32 {
