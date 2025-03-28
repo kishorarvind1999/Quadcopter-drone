@@ -3,7 +3,7 @@ extern crate alloc;
 
 use alloc::format;
 use alloc::string::ToString;
-use crate::comms::Message;
+use crate::comms::{send_bytes_serialized, Message};
 use core::fmt::Write;
 use core::result::Result;
 use micromath::F32Ext;
@@ -133,9 +133,9 @@ impl Joystick {
     }
 
     pub fn check_joystick(&self) -> bool {
-        send_bytes(format!(" Lift {} and  movement {} \n", self.command_1, self.command_2).as_bytes());
+        send_bytes_serialized(format!(" Lift {} and  movement {} \n", self.command_1, self.command_2).as_bytes());
         if self.command_1 == LIFT_NEUTRAL && self.command_2 == NEUTRAL {
-            send_bytes(format!("The command in check_joystick for Lift {} and  movement {} \n", self.command_1, self.command_2).as_bytes());
+            send_bytes_serialized(format!("The command in check_joystick for Lift {} and  movement {} \n", self.command_1, self.command_2).as_bytes());
             false 
         }
         else { true }
@@ -177,11 +177,11 @@ impl DroneMode {
                 MANUAL_MODE => {
                     let flag = joystick.check_joystick(); //checks if joystick is in neutral
                     if flag {
-                        send_bytes("Cannot switch to manual mode as joystick is not in neutral\n".to_string().as_bytes());
+                        send_bytes_serialized("Cannot switch to manual mode as joystick is not in neutral\n".to_string().as_bytes());
                         States::Safe
                     }
                     else {
-                        send_bytes(format!("Switching to manual mode: LIFT: {} and Movement: {} \n", joystick.command_1, joystick.command_2).as_bytes());
+                        send_bytes_serialized(format!("Switching to manual mode: LIFT: {} and Movement: {} \n", joystick.command_1, joystick.command_2).as_bytes());
                         States::Manual
                     }
                 },
@@ -190,22 +190,22 @@ impl DroneMode {
                 YAW_CONTROLLED_MODE => {
                     let flag = joystick.check_joystick(); //checks if joystick is in neutral
                     if flag {
-                        send_bytes("Cannot switch to yaw control mode as joystick is not in neutral\n".to_string().as_bytes());
+                        send_bytes_serialized("Cannot switch to yaw control mode as joystick is not in neutral\n".to_string().as_bytes());
                         States::Safe
                     }
                     else {
-                        send_bytes(format!("Switching to yaw control mode: LIFT: {} and Movement: {} \n", joystick.command_1, joystick.command_2).as_bytes());
+                        send_bytes_serialized(format!("Switching to yaw control mode: LIFT: {} and Movement: {} \n", joystick.command_1, joystick.command_2).as_bytes());
                         States::YawControl
                     }
                 }
                 FULL_CONTROL_MODE => {
                     let flag = joystick.check_joystick(); //checks if joystick is in neutral
                     if flag {
-                        send_bytes("Cannot switch to full control mode as joystick is not in neutral\n".to_string().as_bytes());
+                        send_bytes_serialized("Cannot switch to full control mode as joystick is not in neutral\n".to_string().as_bytes());
                         States::Safe
                     }
                     else {
-                        send_bytes(format!("Switching to full control mode: LIFT: {} and Movement: {} \n", joystick.command_1, joystick.command_2).as_bytes());
+                        send_bytes_serialized(format!("Switching to full control mode: LIFT: {} and Movement: {} \n", joystick.command_1, joystick.command_2).as_bytes());
                         States::FullControl
                     }
                 }
@@ -315,7 +315,7 @@ impl DroneMode {
             States::Manual => {
                 if self.last_message != *message {
                     let motors = self.handle_manual_mode(message);
-                    send_bytes(format!("manual mode - 0: {}, 1: {}, 2: {}, 3: {} \n", motors[0], motors[1], motors[2], motors[3]).as_bytes());
+                    send_bytes_serialized(format!("manual mode - 0: {}, 1: {}, 2: {}, 3: {} \n", motors[0], motors[1], motors[2], motors[3]).as_bytes());
                     set_motors(motors);
                     self.last_message = message.clone();
                 }
@@ -382,7 +382,7 @@ impl DroneMode {
             },
         };
 
-        //send_bytes(format!("YPRL values: {} {} {} {}\n\n", combined_yprl.yaw, combined_yprl.pitch, combined_yprl.roll, combined_yprl.lift).as_bytes());
+        // send_bytes_serialized(format!("YPRL values: {} {} {} {}\n\n", combined_yprl.yaw, combined_yprl.pitch, combined_yprl.roll, combined_yprl.lift).as_bytes());
 
         let motors = compute_motor_values(combined_yprl.yaw, combined_yprl.pitch, combined_yprl.roll, combined_yprl.lift);
 
@@ -391,20 +391,20 @@ impl DroneMode {
 
     pub fn handle_safe_mode(&mut self) {
         if self.current_mode == States::Safe {
-            // send_bytes(b"Entering Safe Mode\n");
+            // send_bytes_serialized(b"Entering Safe Mode\n");
 
             Green.toggle();
             set_motors([0, 0, 0, 0]);
             self.joystick_yprl = YawPitchRollLift {yaw: 0, pitch: 0, roll: 0, lift: 0};
             self.keyboard_trim_yprl = YawPitchRollLift {yaw: 0, pitch: 0, roll: 0, lift: 0};
-            //send_bytes(b"In safe mode\n");
+            //send_bytes_serialized(b"In safe mode\n");
         }
     }
 
     pub fn handle_panic_mode(&mut self, message: &Message) {
         if self.last_message != *message || self.ack > 55 || self.bat < 1100 {
-            send_bytes(b"Entering Panic Mode\n");
-            send_bytes(format!("State: Panic\n").as_bytes());
+            send_bytes_serialized(b"Entering Panic Mode\n");
+            send_bytes_serialized(format!("State: Panic\n").as_bytes());
             Red.on(); // Turn on the red light when entering panic mode
 
             //equalize and ramp down motors in ~1sec
@@ -423,7 +423,7 @@ impl DroneMode {
                 set_motors([i, i, i, i]);
                 assembly_delay(10_000); //~10ms delay
                 let motors = get_motors();
-                send_bytes(format!("MTR: {} {} {} {}\n", motors[0], motors[1], motors[2], motors[3]).as_bytes());
+                send_bytes_serialized(format!("MTR: {} {} {} {}\n", motors[0], motors[1], motors[2], motors[3]).as_bytes());
             }
             Red.off();
 
@@ -434,16 +434,16 @@ impl DroneMode {
 
     pub fn handle_calibration_mode(&mut self, message: &Message, ypr: &YawPitchRoll) {
         if  message.command == CALIBRATION_MODE{
-            send_bytes(b"Entering Calibration Mode\n");
+            send_bytes_serialized(b"Entering Calibration Mode\n");
             let pressure = read_pressure();
             self.ypr_setpoint = *ypr;
             self.pressure_setpoint = pressure;
             self.last_yaw = self.ypr_setpoint.yaw;
 
-            send_bytes(format!("Setpoints saved - Pressure, YPRL: {} {} {} {} {}\n", self.pressure_setpoint,self.ypr_setpoint.yaw, self.ypr_setpoint.pitch, self.ypr_setpoint.roll, self.pressure_setpoint).as_bytes());
+            send_bytes_serialized(format!("Setpoints saved - Pressure, YPRL: {} {} {} {} {}\n", self.pressure_setpoint,self.ypr_setpoint.yaw, self.ypr_setpoint.pitch, self.ypr_setpoint.roll, self.pressure_setpoint).as_bytes());
 
             // Todo: Check if we need to switch to safe mode after calibration
-            send_bytes(b"Calibration done!\n");
+            send_bytes_serialized(b"Calibration done!\n");
             self.last_message = message.clone();
         }
     }
@@ -462,9 +462,9 @@ impl DroneMode {
         let motors = compute_motor_values(self.joystick_yprl.yaw + yaw_correction, self.joystick_yprl.pitch, self.joystick_yprl.roll, self.joystick_yprl.lift);
 
         let error = desired_yaw_rate - current_yaw_rate as i16;
-        // send_bytes(format!("Error: {}\tYaw correction: {}\n", error, yaw_correction).as_bytes());
+        send_bytes_serialized(format!("Error: {}\tYaw correction: {}\n", error, yaw_correction).as_bytes());
         
-        send_bytes(format!("Yaw - 0: {}, 1: {}, 2: {}, 3: {} \n", motors[0], motors[1], motors[2], motors[3]).as_bytes());
+        send_bytes_serialized(format!("Yaw - 0: {}, 1: {}, 2: {}, 3: {} \n", motors[0], motors[1], motors[2], motors[3]).as_bytes());
         set_motors(motors)
     }
 
@@ -477,11 +477,11 @@ impl DroneMode {
 
         //get the correction value from PID controller and add that to the motor values + ensure motor values are between 180-500
         let yaw_correction = pid_yaw.pid_correction(desired_yaw_rate as f32, current_yaw_rate) as i16;
-        let pitch_correction = pid_full.pid_correction(self.ypr_setpoint.pitch, ypr.pitch) as i16;
-        let roll_correction = pid_full.pid_correction(self.ypr_setpoint.roll, ypr.roll) as i16;
+        let pitch_correction = 2 * pid_full.pid_correction(self.ypr_setpoint.pitch, ypr.pitch) as i16;
+        let roll_correction = 2 * pid_full.pid_correction(self.ypr_setpoint.roll, ypr.roll) as i16;
 
         // let motors = compute_motor_values(self.joystick_yprl.yaw + yaw_correction,self.joystick_yprl.pitch + pitch_correction,self.joystick_yprl.roll + roll_correction, self.joystick_yprl.lift);
-        send_bytes(format!("Yaw correction: {}\tPitch correction: {}\tRoll correction: {}\n", yaw_correction, pitch_correction, roll_correction).as_bytes());
+        send_bytes_serialized(format!("Yaw correction: {}\tPitch correction: {}\tRoll correction: {}\n", yaw_correction, pitch_correction, roll_correction).as_bytes());
 
         //pitch and roll correction values are applied only when the joystick pitch and roll is 0
         if self.joystick_yprl.pitch == 0 && self.joystick_yprl.roll == 0 {
@@ -490,7 +490,7 @@ impl DroneMode {
         else {
             motors = compute_motor_values(self.joystick_yprl.yaw + yaw_correction, self.joystick_yprl.pitch, self.joystick_yprl.roll, self.joystick_yprl.lift);
         }
-        // send_bytes(format!("Full controll - 0: {}, 1: {}, 2: {}, 3: {} \n", motors[0], motors[1], motors[2], motors[3]).as_bytes());
+        // send_bytes_serialized(format!("Full controll - 0: {}, 1: {}, 2: {}, 3: {} \n", motors[0], motors[1], motors[2], motors[3]).as_bytes());
         set_motors(motors)
     }
 
@@ -528,7 +528,7 @@ fn compute_motor_values(yaw: i16, pitch: i16, roll: i16, lift: i16) -> [u16; 4] 
         // motors[2] = (lift - pitch - yaw + OFFSET as i16).max(0) as u16;
         // motors[3] = (lift + roll + yaw + OFFSET as i16).max(0) as u16;
     }
-    // send_bytes(format!(" Compute motor values - 0: {}, 1: {}, 2: {}, 3: {} \n", motors[0], motors[1], motors[2], motors[3]).as_bytes());
+    // send_bytes_serialized(format!(" Compute motor values - 0: {}, 1: {}, 2: {}, 3: {} \n", motors[0], motors[1], motors[2], motors[3]).as_bytes());
     motors
 }
 
@@ -656,7 +656,7 @@ fn compute_yprl_values(message: &Message) -> YawPitchRollLift {
         _ => {}
     }
 
-    // send_bytes(format!(
+    send_bytes_serialized(format!(
     //     "Y{:?} P{:?} R{:?} L{:?}\n",
     //     yprl.roll, yprl.pitch, yprl.roll, yprl.lift
     // ).as_bytes());
