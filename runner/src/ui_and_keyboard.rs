@@ -1,0 +1,606 @@
+use crate::constants::*;
+use eframe::egui;
+use egui::{
+    Color32, ProgressBar, Vec2, Layout, Align, Grid, Frame, CollapsingHeader, Stroke,
+};
+use egui_plot::{Plot, Line, PlotPoints};
+
+
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+use tudelft_serial_upload::serial2::SerialPort;
+use tudelft_serial_upload::{upload_file_or_stop, PortSelector};
+
+use crate::comms::{Message, serialize_message, send_mode_command};
+use crate::joystick_controller::{get_command_name_joystick, read_joystick_ui, JoystickState};
+
+// Plot constants
+const MAX_HISTORY: usize = 1000; 
+const Y_AXIS_MIN: f64 = -3.0;
+const Y_AXIS_MAX: f64 = 3.0;
+const YAW_AXIS_MIN: f64 = -200.0;
+const YAW_AXIS_MAX: f64 = 200.0;
+
+/// Returns a human-readable name for non-joystick commands.
+pub(crate) fn get_command_name_rest(command: i16) -> &'static str {
+    match command {
+        MANUAL_MODE => "MANUAL_MODE",
+        CALIBRATION_MODE => "CALIBRATION_MODE",
+        YAW_CONTROLLED_MODE => "YAW_CONTROLLED_MODE",
+        FULL_CONTROL_MODE => "FULL_CONTROL_MODE",
+        KP_CONST_PLUS => "KP_CONST_PLUS",
+        KP_CONST_MINUS => "KP_CONST_MINUS",
+        KI_CONST_PLUS => "KI_CONST_PLUS",
+        KI_CONST_MINUS => "KI_CONST_MINUS",
+        KD_CONST_PLUS => "KD_CONST_PLUS",
+        KD_CONST_MINUS => "KD_CONST_MINUS",
+        KB_PANIC_MODE => "KB_PANIC_MODE",
+        KB_SAFE_MODE => "KB_SAFE_MODE",
+        KB_TRIM_THROTTLE_UP => "KB_TRIM_THROTTLE_UP",
+        KB_TRIM_THROTTLE_DOWN => "KB_TRIM_THROTTLE_DOWN",
+        KB_TRIM_ROLL_LEFT => "KB_TRIM_ROLL_LEFT",
+        KB_TRIM_ROLL_RIGHT => "KB_TRIM_ROLL_RIGHT",
+        KB_TRIM_PITCH_UP => "KB_TRIM_PITCH_UP",
+        KB_TRIM_PITCH_DOWN => "KB_TRIM_PITCH_DOWN",
+        KB_TRIM_YAW_LEFT => "KB_TRIM_YAW_LEFT",
+        KB_TRIM_YAW_RIGHT => "KB_TRIM_YAW_RIGHT",
+        KB_TRIM_YAW_CONTROL_P_UP => "KB_TRIM_YAW_CONTROL_P_UP",
+        KB_TRIM_YAW_CONTROL_P_DOWN => "KB_TRIM_YAW_CONTROL_P_DOWN",
+        KB_TRIM_ROLL_PITCH_CONTROL_P_UP => "KB_TRIM_ROLL_PITCH_CONTROL_P_UP",
+        KB_TRIM_ROLL_PITCH_CONTROL_P_DOWN => "KB_TRIM_ROLL_PITCH_CONTROL_P_DOWN",
+        KB_TRIM_ROLL_PITCH_CONTROL_D_UP => "KB_TRIM_ROLL_PITCH_CONTROL_D_UP",
+        KB_TRIM_ROLL_PITCH_CONTROL_D_DOWN => "KB_TRIM_ROLL_PITCH_CONTROL_D_DOWN",
+        EXIT => "EXIT",
+        NEUTRAL => "NEUTRAL",
+        _ => "UNKNOWN",
+    }
+}
+
+/// Application window types.
+#[derive(Debug, Clone, PartialEq)]
+pub enum AppWindow {
+    Safe,
+    Panic,
+    Manual,
+    Calibration,
+    YawControlled,
+    FullControl,
+}
+
+impl AppWindow {
+    fn as_str(&self) -> &str {
+        match self {
+            AppWindow::Safe => "Safe",
+            AppWindow::Panic => "Panic",
+            AppWindow::Manual => "Manual",
+            AppWindow::Calibration => "Calibration",
+            AppWindow::YawControlled => "YawControl",
+            AppWindow::FullControl => "FullControl",
+        }
+    }
+}
+
+/// Shared serial data read from the drone.
+#[derive(Default, Debug)]
+pub struct SerialData {
+    pub dtt: Option<String>,
+    pub mtr: Option<[i32; 4]>,
+    pub ypr: Option<[f32; 3]>,
+    pub acc: Option<[i32; 3]>,
+    pub bat: Option<i32>,
+    pub bar: Option<i32>,
+    pub state: Option<String>,
+    pub yaw_error: Option<f32>,
+    pub pitch_error: Option<f32>,
+    pub roll_error: Option<f32>,
+    pub pid_kp: Option<f32>,
+    pub pid_ki: Option<f32>,
+    pub pid_kd: Option<f32>,
+    pub keyboard_yprl: Option<[f32; 4]>,
+    pub ack_neutral: bool,
+    pub ack_lift_neutral: bool,
+    pub ack_exit_joystick: bool,
+    pub acknowledgement: bool,
+}
+
+/// Our UI application.
+pub struct MyApp {
+    pub joystick_state: Arc<Mutex<JoystickState>>,
+    pub serial_data: Arc<Mutex<SerialData>>,
+    pub current_window: AppWindow,
+    pub last_keyboard_message: Option<Message>,
+    pub last_keyboard_resend_time: std::time::Instant,
+    pub start_time: std::time::Instant,
+    pub pitch_error_history: Vec<[f64; 2]>,
+    pub roll_error_history: Vec<[f64; 2]>,
+    pub yaw_error_history: Vec<[f64; 2]>,
+}
+
+
+impl eframe::App for MyApp {
+    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        // Apply our custom style each frame.
+        customize_style(ctx);
+
+        self.handle_keyboard_input(ctx);
+
+        // Update the current window based on the serial data state.
+        {
+            let serial_data = self.serial_data.lock().unwrap();
+            if let Some(state_str) = &serial_data.state {
+                self.current_window = match state_str.as_str() {
+                    "Safe" => AppWindow::Safe,
+                    "Panic" => AppWindow::Panic,
+                    "Manual" => AppWindow::Manual,
+                    "Calibration" => AppWindow::Calibration,
+                    "YawControl" => AppWindow::YawControlled,
+                    "FullControl" => AppWindow::FullControl,
+                    _ => self.current_window.clone(),
+                };
+            }
+        }
+
+        // Re-send the keyboard panic command if necessary.
+        const CRITICAL_RESEND_INTERVAL: std::time::Duration = std::time::Duration::from_millis(40);
+        if let Some(msg) = &self.last_keyboard_message {
+            if msg.command == KB_PANIC_MODE {
+                if self.current_window != AppWindow::Panic
+                    && self.last_keyboard_resend_time.elapsed() >= CRITICAL_RESEND_INTERVAL
+                {
+                    send_mode_command(KB_PANIC_MODE);
+                    println!("Re-sending keyboard panic command because state is not yet Panic");
+                    self.last_keyboard_resend_time = std::time::Instant::now();
+                } else if self.current_window == AppWindow::Panic {
+                    self.last_keyboard_message = None;
+                }
+            }
+        }
+
+        // Update pitch & roll & yaw error histories when in YawControlled or FullControl mode.
+        if self.current_window == AppWindow::YawControlled || self.current_window == AppWindow::FullControl {
+            let elapsed = self.start_time.elapsed().as_secs_f64();
+            let serial_data = self.serial_data.lock().unwrap();
+            
+            // Add new points if we have new data
+            if let Some(pitch_error) = serial_data.pitch_error {
+                self.pitch_error_history.push([elapsed, pitch_error as f64]);
+            }
+            if let Some(roll_error) = serial_data.roll_error {
+                self.roll_error_history.push([elapsed, roll_error as f64]);
+            }
+            if let Some(yaw_error) = serial_data.yaw_error {
+                self.yaw_error_history.push([elapsed, yaw_error as f64]);
+            }
+            
+            // Cap the history to MAX_HISTORY points
+            if self.pitch_error_history.len() > MAX_HISTORY {
+                self.pitch_error_history.drain(0..(self.pitch_error_history.len() - MAX_HISTORY));
+            }
+            if self.roll_error_history.len() > MAX_HISTORY {
+                self.roll_error_history.drain(0..(self.roll_error_history.len() - MAX_HISTORY));
+            }
+            if self.yaw_error_history.len() > MAX_HISTORY {
+                self.yaw_error_history.drain(0..(self.yaw_error_history.len() - MAX_HISTORY));
+            }
+        }
+
+
+        // Top panel: Display the current state in a large, centered header.
+        egui::TopBottomPanel::top("state_panel").show(ctx, |ui| {
+            ui.vertical_centered(|ui| {
+                ui.add_space(10.0);
+                ui.heading(
+                    egui::RichText::new(format!("🔹 Current State: {}", self.current_window.as_str()))
+                        .size(32.0)
+                        .strong(),
+                );
+                ui.add_space(10.0);
+            });
+        });
+
+        // Bottom panel: Display joystick values in a larger, centered text.
+        egui::TopBottomPanel::bottom("joystick_panel").show(ctx, |ui| {
+            ui.vertical_centered(|ui| {
+                let joystick = self.joystick_state.lock().unwrap();
+                let movement_info = if let Some(ref msg) = joystick.last_movement_message {
+                    format!("Movement: {} ({})", get_command_name_joystick(msg.command), msg.value)
+                } else {
+                    "Movement: Neutral (0)".to_string()
+                };
+                let lift_info = if let Some(ref msg) = joystick.last_lift_message {
+                    format!("Lift: {} ({})", get_command_name_joystick(msg.command), msg.value)
+                } else {
+                    "Lift: Neutral (0)".to_string()
+                };
+                ui.add_space(10.0);
+                ui.label(
+                    egui::RichText::new(format!("🎮 {}   |   {}", movement_info, lift_info))
+                        .size(24.0)
+                        .color(egui::Color32::LIGHT_BLUE),
+                );
+                ui.add_space(10.0);
+            });
+        });
+
+        // Display the appropriate window (which uses a CentralPanel internally).
+        match self.current_window {
+            AppWindow::Safe => self.show_safe_window(ctx),
+            AppWindow::Panic => self.show_panic_window(ctx),
+            _ => self.show_other_window(ctx),
+        }
+
+        ctx.request_repaint();
+    }
+}
+
+
+impl MyApp {
+    /// Handle keyboard input events.
+    fn handle_keyboard_input(&mut self, ctx: &egui::Context) {
+        let input = ctx.input(|state| state.clone());
+        for event in &input.events {
+            if let egui::Event::Key { key, pressed, .. } = event {
+                if *pressed {
+                    let command = match key {
+                        // Numeric keys
+                        egui::Key::Num0 => Some(KB_SAFE_MODE),
+                        egui::Key::Num1 => Some(KB_PANIC_MODE),
+                        egui::Key::Num2 => Some(MANUAL_MODE),
+                        egui::Key::Num3 => Some(CALIBRATION_MODE),
+                        egui::Key::Num4 => Some(YAW_CONTROLLED_MODE),
+                        egui::Key::Num5 => Some(FULL_CONTROL_MODE),
+
+                        egui::Key::Escape | egui::Key::Space => Some(KB_PANIC_MODE),
+                        egui::Key::A => Some(KB_TRIM_THROTTLE_UP),
+                        egui::Key::Z => Some(KB_TRIM_THROTTLE_DOWN),
+                        egui::Key::ArrowLeft => Some(KB_TRIM_ROLL_LEFT),
+                        egui::Key::ArrowRight => Some(KB_TRIM_ROLL_RIGHT),
+                        egui::Key::ArrowUp => Some(KB_TRIM_PITCH_UP),
+                        egui::Key::ArrowDown => Some(KB_TRIM_PITCH_DOWN),
+                        egui::Key::Q => Some(KB_TRIM_YAW_LEFT),
+                        egui::Key::W => Some(KB_TRIM_YAW_RIGHT),
+                        egui::Key::U => Some(KB_TRIM_YAW_CONTROL_P_UP),
+                        egui::Key::J => Some(KB_TRIM_YAW_CONTROL_P_DOWN),
+                        egui::Key::I => Some(KB_TRIM_ROLL_PITCH_CONTROL_P_UP),
+                        egui::Key::K => Some(KB_TRIM_ROLL_PITCH_CONTROL_P_DOWN),
+                        egui::Key::O => Some(KB_TRIM_ROLL_PITCH_CONTROL_D_UP),
+                        egui::Key::L => Some(KB_TRIM_ROLL_PITCH_CONTROL_D_DOWN),
+                        egui::Key::M => Some(MANUAL_MODE),
+                        _ => None,
+                    };
+
+                    if let Some(command) = command {
+                        // For mode commands, value 0 is used except for trim increments
+                        let value = match key {
+                            egui::Key::A | egui::Key::ArrowRight | egui::Key::ArrowUp | egui::Key::W => 5,
+                            egui::Key::Z | egui::Key::ArrowLeft | egui::Key::ArrowDown | egui::Key::Q => -5,
+                            _ => 0,
+                        };
+
+                        let message = Message { command, value };
+                        let serialized = serialize_message(&message);
+                        println!("Sending bytes to drone: {:?}\n", serialized);
+
+                        if let Ok(mut serial) = SerialPort::open(PathBuf::from("/dev/ttyUSB0"), 115200) {
+                            let _ = serial.write_all(&serialized);
+                        }
+
+                        println!(
+                            "Sending Command: {}, Value: {}",
+                            get_command_name_rest(command),
+                            value
+                        );
+
+                        // If this is the panic command, save it for re-sending.
+                        if command == KB_PANIC_MODE {
+                            self.last_keyboard_message = Some(message);
+                            self.last_keyboard_resend_time = std::time::Instant::now();
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// The Safe window shows mode buttons and serial data.
+    fn show_safe_window(&mut self, ctx: &egui::Context) {
+        egui::CentralPanel::default().show(ctx, |ui| {
+            // A framed group to separate Mode Transitions visually
+            Frame::group(ui.style())
+                .fill(ui.style().visuals.extreme_bg_color)
+                .rounding(5.0)
+                .show(ui, |ui| {
+                    ui.vertical_centered(|ui| {
+                        ui.heading("🚦 Mode Transitions");
+                        ui.separator();
+                        ui.add_space(5.0);
+
+                        ui.horizontal_wrapped(|ui| {
+                            if ui.button("🛠️ Manual Mode").clicked() {
+                                send_mode_command(MANUAL_MODE);
+                            }
+                            if ui.button("🔧 Calibration Mode").clicked() {
+                                send_mode_command(CALIBRATION_MODE);
+                            }
+                            if ui.button("🌀 Yaw-Controlled Mode").clicked() {
+                                send_mode_command(YAW_CONTROLLED_MODE);
+                            }
+                            if ui.button("🚀 Full-Control Mode").clicked() {
+                                send_mode_command(FULL_CONTROL_MODE);
+                            }
+                            if ui.button("⚠️ Panic Mode").clicked() {
+                                send_mode_command(KB_PANIC_MODE);
+                            }
+                        });
+                    });
+                });
+
+            ui.add_space(15.0);
+            self.show_serial_data_section(ui);
+        });
+    }
+
+    /// For modes other than Safe, show a "Return to Safe" button, tuning controls (if applicable) and serial data.
+    fn show_other_window(&mut self, ctx: &egui::Context) {
+        egui::CentralPanel::default().show(ctx, |ui| {
+            ui.vertical_centered(|ui| {
+                if ui.button("Return to Safe State").clicked() {
+                    send_mode_command(EXIT);
+                }
+            });
+            ui.separator();
+            ui.add_space(10.0);
+            
+            // Show the error plots only in YawControlled or FullControl mode.
+            if self.current_window == AppWindow::YawControlled || self.current_window == AppWindow::FullControl {
+                // Pitch & Roll Error Plot
+                ui.collapsing("📊 Pitch & Roll Error Over Time", |ui| {
+                    use egui_plot::{Plot, Line, PlotPoints};
+                    
+                    // Manual legend
+                    ui.horizontal(|ui| {
+                        ui.label("Legend:");
+                        ui.colored_label(Color32::from_rgb(255, 200, 50), "Pitch Error");
+                        ui.colored_label(Color32::from_rgb(255, 100, 100), "Roll Error");
+                    });
+                    
+                    Plot::new("pitch_roll_error_plot")
+                        .height(250.0)
+                        .width(ui.available_width())
+                        .view_aspect(2.0)
+                        .include_y(Y_AXIS_MIN)
+                        .include_y(Y_AXIS_MAX)
+                        .y_axis_label("Error (rad)")
+                        .x_axis_label("Time (s)")
+                        .show(ui, |plot_ui| {
+                            let pitch_line = Line::new(PlotPoints::from(self.pitch_error_history.clone()))
+                                .color(Color32::from_rgb(255, 200, 50))
+                                .width(2.5);
+                            
+                            let roll_line = Line::new(PlotPoints::from(self.roll_error_history.clone()))
+                                .color(Color32::from_rgb(255, 100, 100))
+                                .width(2.5);
+                            
+                            plot_ui.line(pitch_line);
+                            plot_ui.line(roll_line);
+                        });
+                });
+                ui.add_space(10.0);
+                
+                // Yaw Error Plot
+                ui.collapsing("📊 Yaw Error Over Time", |ui| {
+                    use egui_plot::{Plot, Line, PlotPoints};
+                    
+                    // Manual legend
+                    ui.horizontal(|ui| {
+                        ui.label("Legend:");
+                        ui.colored_label(Color32::from_rgb(100, 150, 255), "Yaw Error");
+                    });
+                    
+                    Plot::new("yaw_error_plot")
+                        .height(250.0)
+                        .width(ui.available_width())
+                        .view_aspect(2.0)
+                        .include_y(YAW_AXIS_MIN)
+                        .include_y(YAW_AXIS_MAX)
+                        .y_axis_label("Error (deg)")
+                        .x_axis_label("Time (s)")
+                        .show(ui, |plot_ui| {
+                            let yaw_line = Line::new(PlotPoints::from(self.yaw_error_history.clone()))
+                                .color(Color32::from_rgb(100, 150, 255))  // Blue color
+                                .width(2.5);
+                            
+                            plot_ui.line(yaw_line);
+                        });
+                });
+                ui.add_space(10.0);
+            }
+
+            if self.current_window == AppWindow::YawControlled || self.current_window == AppWindow::FullControl {
+                CollapsingHeader::new("⚙️ Control Tuning")
+                    .default_open(true)
+                    .show(ui, |ui| {
+                        ui.horizontal_wrapped(|ui| {
+                            if ui.button("KP +").clicked() {
+                                send_mode_command(KP_CONST_PLUS);
+                            }
+                            if ui.button("KP -").clicked() {
+                                send_mode_command(KP_CONST_MINUS);
+                            }
+                            if ui.button("KI +").clicked() {
+                                send_mode_command(KI_CONST_PLUS);
+                            }
+                            if ui.button("KI -").clicked() {
+                                send_mode_command(KI_CONST_MINUS);
+                            }
+                            if ui.button("KD +").clicked() {
+                                send_mode_command(KD_CONST_PLUS);
+                            }
+                            if ui.button("KD -").clicked() {
+                                send_mode_command(KD_CONST_MINUS);
+                            }
+                        });
+                    });
+                ui.add_space(10.0);
+            }
+            
+            // Then show serial data as before.
+            self.show_serial_data_section(ui);
+        });
+    }
+    
+
+    /// The Panic mode window with a warning, motor values, and an option to return to Safe mode.
+    fn show_panic_window(&mut self, ctx: &egui::Context) {
+        egui::CentralPanel::default().show(ctx, |ui| {
+            ui.vertical_centered(|ui| {
+                ui.add_space(20.0);
+                // Panic warning heading in red
+                ui.heading(
+                    egui::RichText::new("🚨 PANIC MODE")
+                        .color(Color32::RED)
+                        .strong()
+                        .size(26.0),
+                );
+                ui.separator();
+                ui.label("The drone is in PANIC mode. Immediate action may be required.");
+                ui.add_space(20.0);
+
+                // Show motor values and other serial data
+                self.show_serial_data_section(ui);
+                ui.add_space(20.0);
+
+                // Button to return to Safe mode
+                if ui.button("Return to Safe State").clicked() {
+                    send_mode_command(EXIT);
+                }
+            });
+        });
+    }
+
+    /// Display serial data in various blocks.
+    fn show_serial_data_section(&self, ui: &mut egui::Ui) {
+        Frame::group(ui.style())
+            .fill(ui.style().visuals.window_fill())
+            .rounding(5.0)
+            .show(ui, |ui| {
+                ui.heading("📡 Serial Data");
+                ui.separator();
+        
+                let serial_data = self.serial_data.lock().unwrap();
+        
+                if let Some(mtr) = &serial_data.mtr {
+                    CollapsingHeader::new("🚀 Motor Speeds").default_open(true).show(ui, |ui| {
+                        ui.columns(4, |cols| {
+                            for (i, col) in cols.iter_mut().enumerate() {
+                                let speed = mtr[i];
+                                let progress = (speed as f32 / 500.0).clamp(0.0, 1.0);
+                                col.vertical_centered(|ui| {
+                                    ui.label(format!("M{}", i + 1));
+                                    ui.add(ProgressBar::new(progress).desired_width(80.0));
+                                    ui.label(format!("{}", speed));
+                                });
+                            }
+                        });
+                    });
+                }
+        
+                if let Some(ypr) = &serial_data.ypr {
+                    CollapsingHeader::new("🧭 Yaw, Pitch, Roll").default_open(true).show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            ui.label(format!("Yaw: {:.5}", ypr[0]));
+                            ui.label(format!("Pitch: {:.5}", ypr[1]));
+                            ui.label(format!("Roll: {:.5}", ypr[2]));
+                        });
+                    });
+                }
+        
+                if let Some(acc) = &serial_data.acc {
+                    CollapsingHeader::new("📈 Accelerometer").default_open(true).show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            ui.label(format!("X: {}", acc[0]));
+                            ui.label(format!("Y: {}", acc[1]));
+                            ui.label(format!("Z: {}", acc[2]));
+                        });
+                    });
+                }
+        
+                if let Some(bat) = serial_data.bat {
+                    CollapsingHeader::new("🔋 Battery").default_open(true).show(ui, |ui| {
+                        let battery_progress = (bat as f32 / 1250.0).clamp(0.0, 1.0);
+                        ui.add(ProgressBar::new(battery_progress).desired_width(150.0));
+                        ui.label(format!("Battery level: {}", bat));
+                    });
+                }
+        
+                if let Some(bar) = serial_data.bar {
+                    CollapsingHeader::new("🌡️ Barometer").default_open(true).show(ui, |ui| {
+                        ui.label(format!("{} Pa", bar));
+                    });
+                }
+        
+                if let Some(state) = &serial_data.state {
+                    if state == "FullControl" || state == "Calibration" || state == "YawControl" {
+                        if let Some(yaw_error) = serial_data.yaw_error {
+                            ui.label(format!("🔄 Yaw Error: {:.5}", yaw_error));
+                        }
+                        if let Some(pitch_error) = serial_data.pitch_error {
+                            ui.label(format!("🔄 Pitch Error: {:.5}", pitch_error));
+                        }
+                        if let Some(roll_error) = serial_data.roll_error {
+                            ui.label(format!("🔄 Roll Error: {:.5}", roll_error));
+                        }
+                        if state == "YawControl" || state == "FullControl" {
+                            if let (Some(kp), Some(ki), Some(kd)) =
+                                (serial_data.pid_kp, serial_data.pid_ki, serial_data.pid_kd)
+                            {
+                                ui.label(format!("🛠️ PID Constants: kp={:.5}, ki={:.5}, kd={:.5}", kp, ki, kd));
+                            }
+                        }
+                    }
+                }
+        
+                // Only in Manual mode, display the keyboard YPRL values.
+                // You can do the same CollapsingHeader approach for consistency
+                if self.current_window == AppWindow::Manual {
+                    if let Some(kb) = &serial_data.keyboard_yprl {
+                        ui.add_space(20.0);
+                        CollapsingHeader::new("Keyboard Values").default_open(true).show(ui, |ui| {
+                            Grid::new("keyboard_values_grid").num_columns(4).striped(true).show(ui, |ui| {
+                                let labels = ["Yaw", "Pitch", "Roll", "Lift"];
+                                ui.spacing_mut().item_spacing.x = 10.0;
+                                for (i, &label) in labels.iter().enumerate() {
+                                    ui.label(label);
+                                    let progress = (kb[i] / 500.0).clamp(0.0, 1.0);
+                                    ui.add(ProgressBar::new(progress).desired_width(80.0));
+                                    ui.label(format!("{:.0}", kb[i]));
+                                    ui.end_row();
+                                }
+                            });
+                        });
+                    }
+                }
+            });
+    }
+}
+
+/// Adjust global styling: fonts, rounding, spacing, etc.
+pub fn customize_style(ctx: &egui::Context) {
+    let mut style = (*ctx.style()).clone();
+
+    // Typography
+    style.text_styles.insert(
+        egui::TextStyle::Heading,
+        egui::FontId::new(24.0, egui::FontFamily::Proportional),
+    );
+    style.text_styles.insert(
+        egui::TextStyle::Body,
+        egui::FontId::new(16.0, egui::FontFamily::Proportional),
+    );
+
+    // Spacing & padding
+    style.spacing.item_spacing = egui::vec2(10.0, 10.0);
+    style.spacing.button_padding = egui::vec2(10.0, 6.0);
+
+    ctx.set_style(style);
+}

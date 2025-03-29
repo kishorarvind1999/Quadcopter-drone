@@ -8,7 +8,7 @@ use std::collections::HashMap;
 use std::io::Write;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
-use crate::SerialData;
+use crate::ui_and_keyboard::{SerialData, MyApp, AppWindow};
 
 /// Current state of joystick buttons and axes.
 /// The state now separates lift (throttle) commands from movement (pitch/roll/yaw).
