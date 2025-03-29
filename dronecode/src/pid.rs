@@ -1,47 +1,51 @@
-use alloc::format;
-use tudelft_quadrupel::fixed::FixedI32;
-use tudelft_quadrupel::fixed::types::extra::U6;
-use tudelft_quadrupel::uart::send_bytes;
+use tudelft_quadrupel::fixed::FixedI64;
+use tudelft_quadrupel::fixed::types::extra::U34;
+use tudelft_quadrupel::time::Instant;
 
-pub type I32F6 = FixedI32<U6>;
+pub type I64F34 = FixedI64<U34>;
 
 pub struct PID {
-    pub kp: I32F6, // Proportional gain
-    pub ki: I32F6, // Integral gain
-    pub kd: I32F6, // Derivative gain
-    pub last_error: I32F6,
-    pub last2: I32F6,
-    pub last3: I32F6,
-    pub last4: I32F6,
-    pub last5: I32F6,
-    pub last6: I32F6,
+    pub kp: I64F34, // Proportional gain
+    pub ki: I64F34, // Integral gain
+    pub kd: I64F34, // Derivative gain
+    pub last_error: I64F34,
+    pub last2: I64F34,
+    pub last3: I64F34,
+    pub last4: I64F34,
+    pub last5: I64F34,
+    pub last6: I64F34,
+    pub last_update: Instant
 }
 
 impl PID {
-    pub fn new(kp: f32, ki: f32, kd: f32) -> Self {
+    pub fn new(kp: i16, ki: i16, kd: i16) -> Self {
         let scale = 65536; // multiplying with 2^16 to store as an integer
         Self {
-            kp: I32F6::from_num(kp),
-            ki: I32F6::from_num(ki),
-            kd: I32F6::from_num(kd),
-            last_error: I32F6::from_num(0.0),
-            last2: I32F6::from_num(0.0),
-            last3: I32F6::from_num(0.0),
-            last4: I32F6::from_num(0.0),
-            last5: I32F6::from_num(0.0),
-            last6: I32F6::from_num(0.0),
+            kp: I64F34::from_num(kp),
+            ki: I64F34::from_num(ki),
+            kd: I64F34::from_num(kd),
+            last_error: I64F34::from_num(0.0),
+            last2: I64F34::from_num(0.0),
+            last3: I64F34::from_num(0.0),
+            last4: I64F34::from_num(0.0),
+            last5: I64F34::from_num(0.0),
+            last6: I64F34::from_num(0.0),
+            last_update: Instant::now(),
         }
     }
 
-    pub fn pid_correction(&mut self, setpoint: f32, measured: f32) -> i32 {
+    pub fn pid_correction(&mut self, setpoint: I64F34, measured: I64F34) -> i32 {
         // let scale = 65536; // dividing with 2^16 to get the fractional part
-        let dt = 10; //assume the loop runs every 10ms
+        // let dt = 10; //assume the loop runs every 10ms
 
-        let current_err_f32 = setpoint - measured;
+        let now_val = Instant::now();
+        let dt = now_val.duration_since(self.last_update).as_millis().clamp(1, 100);
+        let dt = I64F34::from_num(dt);
+        self.last_update = now_val;
 
         //convert to fixed point
-        let setpoint = I32F6::from_num(setpoint);
-        let measured = I32F6::from_num(measured);
+        // let setpoint = I64F34::from_num(setpoint);
+        // let measured = I64F34::from_num(measured);
 
         let current_err = setpoint - measured;
 

@@ -1,6 +1,7 @@
 use tudelft_quadrupel::mpu::structs::Quaternion;
+use crate::pid::I64F34;
 
-/// This struct holds the yaw, pitch, and roll that the drone things it is in.
+/// This struct holds the yaw, pitch, and roll that the drone thinks it is in.
 /// The struct is currently implemented using `f32`, you may want to change this to use fixed point arithmetic.
 #[derive(Debug, Copy, Clone)]
 pub struct YawPitchRoll {
@@ -32,6 +33,31 @@ impl From<Quaternion> for YawPitchRoll {
         // roll: (tilt left/right, about X axis)
         let roll = micromath::F32Ext::atan2(gy, gz);
 
+        //convert to fixedpoint
+        // let yaw = I64F34::from_num(yaw);
+        // let pitch = I64F34::from_num(pitch);
+        // let roll = I64F34::from_num(roll);
+
         Self { yaw, pitch, roll }
+    }
+}
+
+
+//used for joystick and keyboard values
+#[derive(Debug)]
+pub struct YawPitchRollLift {
+    pub yaw: i16,
+    pub pitch: i16,
+    pub roll: i16,
+    pub lift: i16,
+}
+impl YawPitchRollLift {
+    pub fn new() -> YawPitchRollLift {
+        YawPitchRollLift {
+            yaw: 0,
+            pitch: 0,
+            roll: 0,
+            lift: 0,
+        }
     }
 }
