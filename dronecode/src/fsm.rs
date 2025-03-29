@@ -391,7 +391,6 @@ impl DroneMode {
 
     pub fn handle_panic_mode(&mut self, message: &Message) {
         if self.last_message != *message || self.ack > 55 || self.bat < 1100 {
-            send_bytes_serialized(b"Entering Panic Mode\n");
             send_bytes_serialized(format!("State: Panic\n").as_bytes());
             Red.on(); // Turn on the red light when entering panic mode
 
@@ -450,9 +449,9 @@ impl DroneMode {
         let motors = compute_motor_values(self.joystick_yprl.yaw + yaw_correction, self.joystick_yprl.pitch, self.joystick_yprl.roll, self.joystick_yprl.lift);
 
         let error = desired_yaw_rate - current_yaw_rate;
-        send_bytes_serialized(format!("Error: {}\tYaw correction: {}\n", error, yaw_correction).as_bytes());
+        // send_bytes_serialized(format!("Error: {}\tYaw correction: {}\n", error, yaw_correction).as_bytes());
         
-        send_bytes_serialized(format!("Yaw - 0: {}, 1: {}, 2: {}, 3: {} \n", motors[0], motors[1], motors[2], motors[3]).as_bytes());
+        // send_bytes_serialized(format!("Yaw - 0: {}, 1: {}, 2: {}, 3: {} \n", motors[0], motors[1], motors[2], motors[3]).as_bytes());
         set_motors(motors)
     }
 
@@ -470,7 +469,7 @@ impl DroneMode {
         let roll_correction = 2 * pid_roll.pid_correction(I64F34::from_num(self.ypr_setpoint.roll), I64F34::from_num(ypr.roll)) as i16;
 
         // let motors = compute_motor_values(self.joystick_yprl.yaw + yaw_correction,self.joystick_yprl.pitch + pitch_correction,self.joystick_yprl.roll + roll_correction, self.joystick_yprl.lift);
-        send_bytes_serialized(format!("Yaw correction: {}\tPitch correction: {}\tRoll correction: {}\n", yaw_correction, pitch_correction, roll_correction).as_bytes());
+        // send_bytes_serialized(format!("Yaw correction: {}\tPitch correction: {}\tRoll correction: {}\n", yaw_correction, pitch_correction, roll_correction).as_bytes());
 
         //pitch and roll correction values are applied only when the joystick pitch and roll is 0
         if self.joystick_yprl.pitch == 0 && self.joystick_yprl.roll == 0 {

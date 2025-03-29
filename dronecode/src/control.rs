@@ -30,7 +30,7 @@ pub fn control_loop() -> ! {
         let bat = read_battery();
         drone.bat = bat;
 
-        if bat <= 1100 && bat >= 100 {
+        if bat <= 1100 && bat >= 400 {
             low_battery_counter += 1;
 
             if low_battery_counter >= 10 { // Only trigger panic if low voltage persists for 100ms
@@ -105,7 +105,7 @@ pub fn control_loop() -> ! {
             send_bytes_serialized(format!("ACC {} {} {}\n", accel.x, accel.y, accel.z).as_bytes());
             send_bytes_serialized(format!("BAT {bat}\n").as_bytes());
             send_bytes_serialized(format!("BAR {pres}\n").as_bytes());
-            if drone.current_mode == States::Manual {
+            if drone.current_mode == States::Safe || drone.current_mode == States::Manual || drone.current_mode == States::YawControl || drone.current_mode == States::FullControl {
                 send_bytes_serialized(format!("Keyboard yprl values: Y {}, P {}, R {}, L {}\n", drone.keyboard_trim_yprl.yaw, drone.keyboard_trim_yprl.pitch, drone.keyboard_trim_yprl.roll, drone.keyboard_trim_yprl.lift).as_bytes());
             }
 
@@ -114,16 +114,16 @@ pub fn control_loop() -> ! {
                 send_bytes_serialized(format!("Pitch error: {}\n",drone.ypr_setpoint.pitch - ypr.pitch).as_bytes());
                 send_bytes_serialized(format!("Roll error: {}\n",drone.ypr_setpoint.roll - ypr.roll).as_bytes());
             }
+
             send_bytes_serialized(format!("State: {:?}\n", state).as_bytes());
+
             if drone.current_mode == States::YawControl {
-                send_bytes_serialized(format!("kp: {:?}\t", pid_yaw.kp).as_bytes());
-                send_bytes_serialized(format!("ki: {:?}\t", pid_yaw.ki).as_bytes());
-                send_bytes_serialized(format!("kd: {:?}\t", pid_yaw.kd).as_bytes());
+                send_bytes_serialized(format!("YAW_PID kp={:?} ki={:?} kd={:?}\n", 
+                    pid_yaw.kp, pid_yaw.ki, pid_yaw.kd).as_bytes());
             }
-            else if drone.current_mode == States::FullControl {
-                send_bytes_serialized(format!("kp: {:?}\t", pid_pitch.kp).as_bytes());
-                send_bytes_serialized(format!("ki: {:?}\t", pid_pitch.ki).as_bytes());
-                send_bytes_serialized(format!("kd: {:?}\t", pid_pitch.kd).as_bytes());
+            else if drone.current_mode == States::FullControl {;
+                send_bytes_serialized(format!("PITCH_ROLL_PID kp={:?} ki={:?} kd={:?}\n", 
+                    pid_pitch.kp, pid_pitch.ki, pid_pitch.kd).as_bytes());
             }
 
             send_bytes_serialized("\n".as_bytes());

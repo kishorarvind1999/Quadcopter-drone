@@ -93,9 +93,12 @@ pub struct SerialData {
     pub yaw_error: Option<f32>,
     pub pitch_error: Option<f32>,
     pub roll_error: Option<f32>,
-    pub pid_kp: Option<f32>,
-    pub pid_ki: Option<f32>,
-    pub pid_kd: Option<f32>,
+    pub pid_yaw_kp: Option<f32>,
+    pub pid_yaw_ki: Option<f32>,
+    pub pid_yaw_kd: Option<f32>,
+    pub pid_pitch_roll_kp: Option<f32>,
+    pub pid_pitch_roll_ki: Option<f32>,
+    pub pid_pitch_roll_kd: Option<f32>,
     pub keyboard_yprl: Option<[f32; 4]>,
     pub ack_neutral: bool,
     pub ack_lift_neutral: bool,
@@ -114,6 +117,8 @@ pub struct MyApp {
     pub pitch_error_history: Vec<[f64; 2]>,
     pub roll_error_history: Vec<[f64; 2]>,
     pub yaw_error_history: Vec<[f64; 2]>,
+    pub low_battery_warning: bool,
+    pub low_battery_timer: Option<std::time::Instant>,
 }
 
 
@@ -182,6 +187,25 @@ impl eframe::App for MyApp {
             if self.yaw_error_history.len() > MAX_HISTORY {
                 self.yaw_error_history.drain(0..(self.yaw_error_history.len() - MAX_HISTORY));
             }
+        }
+
+        // Battery check - runs every frame
+        {
+        let serial_data = self.serial_data.lock().unwrap();
+        if let Some(bat) = serial_data.bat {
+            if bat <= 1100 && bat >= 100 {
+                if self.low_battery_timer.is_none() {
+                    self.low_battery_timer = Some(std::time::Instant::now());
+                }
+                self.low_battery_warning = true;
+            } else {
+                // Reset if battery recovers or if timer expired
+                if self.low_battery_timer.map_or(false, |t| t.elapsed() > std::time::Duration::from_millis(200)) {
+                    self.low_battery_warning = false;
+                    self.low_battery_timer = None;
+                }
+            }
+        }
         }
 
 
@@ -526,13 +550,29 @@ impl MyApp {
                 }
         
                 if let Some(bat) = serial_data.bat {
+                    let is_low = bat <= 1100 && bat >= 100;
                     CollapsingHeader::new("🔋 Battery").default_open(true).show(ui, |ui| {
                         let battery_progress = (bat as f32 / 1250.0).clamp(0.0, 1.0);
-                        ui.add(ProgressBar::new(battery_progress).desired_width(150.0));
-                        ui.label(format!("Battery level: {}", bat));
+                        ui.add(
+                            ProgressBar::new(battery_progress)
+                                .desired_width(150.0)
+                                .fill(if is_low { Color32::RED } else { Color32::LIGHT_BLUE })
+                        );
+                        
+                        ui.label(
+                            egui::RichText::new(format!("Battery level: {}", bat))
+                                .color(if is_low { Color32::RED } else { Color32::WHITE })
+                        );
+                        
+                        if is_low {
+                            ui.label(
+                                egui::RichText::new("⚠️ Warning: Battery critically low!")
+                                    .color(Color32::RED)
+                            );
+                        }
                     });
                 }
-        
+
                 if let Some(bar) = serial_data.bar {
                     CollapsingHeader::new("🌡️ Barometer").default_open(true).show(ui, |ui| {
                         ui.label(format!("{} Pa", bar));
@@ -541,28 +581,75 @@ impl MyApp {
         
                 if let Some(state) = &serial_data.state {
                     if state == "FullControl" || state == "Calibration" || state == "YawControl" {
-                        if let Some(yaw_error) = serial_data.yaw_error {
-                            ui.label(format!("🔄 Yaw Error: {:.5}", yaw_error));
-                        }
-                        if let Some(pitch_error) = serial_data.pitch_error {
-                            ui.label(format!("🔄 Pitch Error: {:.5}", pitch_error));
-                        }
-                        if let Some(roll_error) = serial_data.roll_error {
-                            ui.label(format!("🔄 Roll Error: {:.5}", roll_error));
-                        }
-                        if state == "YawControl" || state == "FullControl" {
-                            if let (Some(kp), Some(ki), Some(kd)) =
-                                (serial_data.pid_kp, serial_data.pid_ki, serial_data.pid_kd)
-                            {
-                                ui.label(format!("🛠️ PID Constants: kp={:.5}, ki={:.5}, kd={:.5}", kp, ki, kd));
+                        // Error values section
+                        CollapsingHeader::new("📉 Control Errors").default_open(true).show(ui, |ui| {
+                            if let Some(yaw_error) = serial_data.yaw_error {
+                                ui.horizontal(|ui| {
+                                    ui.label("Yaw Error:");
+                                    ui.label(format!("{:.5}", yaw_error));
+                                });
                             }
+                            if let Some(pitch_error) = serial_data.pitch_error {
+                                ui.horizontal(|ui| {
+                                    ui.label("Pitch Error:");
+                                    ui.label(format!("{:.5}", pitch_error));
+                                });
+                            }
+                            if let Some(roll_error) = serial_data.roll_error {
+                                ui.horizontal(|ui| {
+                                    ui.label("Roll Error:");
+                                    ui.label(format!("{:.5}", roll_error));
+                                });
+                            }
+                        });
+                
+                        // PID values section
+                        if state == "YawControl" || state == "FullControl" {
+                            CollapsingHeader::new("⚙️ PID Values").default_open(true).show(ui, |ui| {
+                                if let (Some(yaw_kp), Some(yaw_ki), Some(yaw_kd)) = 
+                                    (serial_data.pid_yaw_kp, serial_data.pid_yaw_ki, serial_data.pid_yaw_kd) 
+                                {
+                                    ui.horizontal(|ui| {
+                                        ui.label("Yaw kp:");
+                                        ui.label(format!("{:.1}", yaw_kp));
+                                    });
+                                    ui.horizontal(|ui| {
+                                        ui.label("Yaw ki:");
+                                        ui.label(format!("{:.1}", yaw_ki));
+                                    });
+                                    ui.horizontal(|ui| {
+                                        ui.label("Yaw kd:");
+                                        ui.label(format!("{:.1}", yaw_kd));
+                                    });
+                                }
+                                
+                                if state == "FullControl" {
+                                    if let (Some(pitch_kp), Some(pitch_ki), Some(pitch_kd)) = 
+                                        (serial_data.pid_pitch_roll_kp, serial_data.pid_pitch_roll_ki, serial_data.pid_pitch_roll_kd) 
+                                    {
+                                        ui.separator();
+                                        ui.horizontal(|ui| {
+                                            ui.label("Pitch/Roll kp:");
+                                            ui.label(format!("{:.1}", pitch_kp));
+                                        });
+                                        ui.horizontal(|ui| {
+                                            ui.label("Pitch/Roll ki:");
+                                            ui.label(format!("{:.1}", pitch_ki));
+                                        });
+                                        ui.horizontal(|ui| {
+                                            ui.label("Pitch/Roll kd:");
+                                            ui.label(format!("{:.1}", pitch_kd));
+                                        });
+                                    }
+                                }
+                            });
                         }
                     }
                 }
         
-                // Only in Manual mode, display the keyboard YPRL values.
+                // Display the keyboard YPRL values.
                 // You can do the same CollapsingHeader approach for consistency
-                if self.current_window == AppWindow::Manual {
+                if  self.current_window == AppWindow::Safe ||self.current_window == AppWindow::Manual || self.current_window == AppWindow::YawControlled || self.current_window == AppWindow::FullControl {
                     if let Some(kb) = &serial_data.keyboard_yprl {
                         ui.add_space(20.0);
                         CollapsingHeader::new("Keyboard Values").default_open(true).show(ui, |ui| {

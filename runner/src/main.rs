@@ -66,6 +66,8 @@ fn main() {
         pitch_error_history: Vec::new(),
         roll_error_history: Vec::new(),
         yaw_error_history: Vec::new(),
+        low_battery_warning: false,
+        low_battery_timer: Some(std::time::Instant::now()),
     };
     
 
@@ -198,29 +200,41 @@ fn read_serial_data(port: PathBuf, serial_data: Arc<Mutex<SerialData>>) {
                             {
                                 serial_data.roll_error = Some(roll_error);
                             }
-                        } else if line.contains("kp:") {
+                        } else if line.starts_with("YAW_PID") {
+                            // Parse YAW PID values
                             for token in line.split_whitespace() {
-                                if token.starts_with("kp:") {
-                                    if let Ok(value) =
-                                        token["kp:".len()..].trim().parse::<f32>()
-                                    {
-                                        serial_data.pid_kp = Some(value);
+                                if token.starts_with("kp=") {
+                                    if let Ok(value) = token["kp=".len()..].parse::<f32>() {
+                                        serial_data.pid_yaw_kp = Some(value);
                                     }
-                                } else if token.starts_with("ki:") {
-                                    if let Ok(value) =
-                                        token["ki:".len()..].trim().parse::<f32>()
-                                    {
-                                        serial_data.pid_ki = Some(value);
+                                } else if token.starts_with("ki=") {
+                                    if let Ok(value) = token["ki=".len()..].parse::<f32>() {
+                                        serial_data.pid_yaw_ki = Some(value);
                                     }
-                                } else if token.starts_with("kd:") {
-                                    if let Ok(value) =
-                                        token["kd:".len()..].trim().parse::<f32>()
-                                    {
-                                        serial_data.pid_kd = Some(value);
+                                } else if token.starts_with("kd=") {
+                                    if let Ok(value) = token["kd=".len()..].parse::<f32>() {
+                                        serial_data.pid_yaw_kd = Some(value);
                                     }
                                 }
                             }
-                        }
+                        } else if line.starts_with("PITCH_ROLL_PID") {
+                            // Parse PITCH/ROLL PID values
+                            for token in line.split_whitespace() {
+                                if token.starts_with("kp=") {
+                                    if let Ok(value) = token["kp=".len()..].parse::<f32>() {
+                                        serial_data.pid_pitch_roll_kp = Some(value);
+                                    }
+                                } else if token.starts_with("ki=") {
+                                    if let Ok(value) = token["ki=".len()..].parse::<f32>() {
+                                        serial_data.pid_pitch_roll_ki = Some(value);
+                                    }
+                                } else if token.starts_with("kd=") {
+                                    if let Ok(value) = token["kd=".len()..].parse::<f32>() {
+                                        serial_data.pid_pitch_roll_kd = Some(value);
+                                    }
+                                }
+                            }
+                        }                        
                     }
                 }
             }
