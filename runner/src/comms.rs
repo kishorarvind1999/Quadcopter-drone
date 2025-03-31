@@ -1,8 +1,8 @@
 use postcard::{from_bytes, to_stdvec};
 use serde::{Deserialize, Serialize};
-use tudelft_serial_upload::serial2::SerialPort;
-use std::path::PathBuf;
 use std::io::Write;
+use std::path::PathBuf;
+use tudelft_serial_upload::serial2::SerialPort;
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub(crate) struct Message {
@@ -23,7 +23,6 @@ pub(crate) fn deserialize_message(buffer: &mut Vec<u8>) -> Option<String> {
     let mut result = String::new();
 
     while buffer.len() >= 4 {
-
         //drop bytes until SOM(start of message) is found
         if buffer[0] != 0x02 {
             buffer.remove(0);
@@ -58,8 +57,7 @@ pub(crate) fn deserialize_message(buffer: &mut Vec<u8>) -> Option<String> {
 
     if result.is_empty() {
         None
-    }
-    else {
+    } else {
         Some(result)
     }
 }

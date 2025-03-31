@@ -1,27 +1,24 @@
 use crate::constants::*;
 use eframe::egui;
-use egui::{
-    Color32, ProgressBar, Vec2, Layout, Align, Grid, Frame, CollapsingHeader, Stroke,
-};
-use egui_plot::{Plot, Line, PlotPoints};
-
+use egui::{Align, CollapsingHeader, Color32, Frame, Grid, Layout, ProgressBar, Stroke, Vec2};
+use egui_plot::{Line, Plot, PlotPoints};
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use tudelft_serial_upload::serial2::SerialPort;
 use tudelft_serial_upload::{upload_file_or_stop, PortSelector};
 
-use crate::comms::{Message, serialize_message, send_mode_command};
+use crate::comms::{send_mode_command, serialize_message, Message};
 use crate::joystick_controller::{get_command_name_joystick, read_joystick_ui, JoystickState};
 
 // Plot constants
-const MAX_HISTORY: usize = 1000; 
+const MAX_HISTORY: usize = 1000;
 const Y_AXIS_MIN: f64 = -3.0;
 const Y_AXIS_MAX: f64 = 3.0;
 const YAW_AXIS_MIN: f64 = -200.0;
 const YAW_AXIS_MAX: f64 = 200.0;
 
-/// Returns a human-readable name for non-joystick commands.
+/// Returns a readable name for non-joystick commands.
 pub(crate) fn get_command_name_rest(command: i16) -> &'static str {
     match command {
         MANUAL_MODE => "MANUAL_MODE",
@@ -121,7 +118,6 @@ pub struct MyApp {
     pub low_battery_timer: Option<std::time::Instant>,
 }
 
-
 impl eframe::App for MyApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         // Apply our custom style each frame.
@@ -162,10 +158,12 @@ impl eframe::App for MyApp {
         }
 
         // Update pitch & roll & yaw error histories when in YawControlled or FullControl mode.
-        if self.current_window == AppWindow::YawControlled || self.current_window == AppWindow::FullControl {
+        if self.current_window == AppWindow::YawControlled
+            || self.current_window == AppWindow::FullControl
+        {
             let elapsed = self.start_time.elapsed().as_secs_f64();
             let serial_data = self.serial_data.lock().unwrap();
-            
+
             // Add new points if we have new data
             if let Some(pitch_error) = serial_data.pitch_error {
                 self.pitch_error_history.push([elapsed, pitch_error as f64]);
@@ -176,47 +174,54 @@ impl eframe::App for MyApp {
             if let Some(yaw_error) = serial_data.yaw_error {
                 self.yaw_error_history.push([elapsed, yaw_error as f64]);
             }
-            
+
             // Cap the history to MAX_HISTORY points
             if self.pitch_error_history.len() > MAX_HISTORY {
-                self.pitch_error_history.drain(0..(self.pitch_error_history.len() - MAX_HISTORY));
+                self.pitch_error_history
+                    .drain(0..(self.pitch_error_history.len() - MAX_HISTORY));
             }
             if self.roll_error_history.len() > MAX_HISTORY {
-                self.roll_error_history.drain(0..(self.roll_error_history.len() - MAX_HISTORY));
+                self.roll_error_history
+                    .drain(0..(self.roll_error_history.len() - MAX_HISTORY));
             }
             if self.yaw_error_history.len() > MAX_HISTORY {
-                self.yaw_error_history.drain(0..(self.yaw_error_history.len() - MAX_HISTORY));
+                self.yaw_error_history
+                    .drain(0..(self.yaw_error_history.len() - MAX_HISTORY));
             }
         }
 
         // Battery check - runs every frame
         {
-        let serial_data = self.serial_data.lock().unwrap();
-        if let Some(bat) = serial_data.bat {
-            if bat <= 1100 && bat >= 100 {
-                if self.low_battery_timer.is_none() {
-                    self.low_battery_timer = Some(std::time::Instant::now());
-                }
-                self.low_battery_warning = true;
-            } else {
-                // Reset if battery recovers or if timer expired
-                if self.low_battery_timer.map_or(false, |t| t.elapsed() > std::time::Duration::from_millis(200)) {
-                    self.low_battery_warning = false;
-                    self.low_battery_timer = None;
+            let serial_data = self.serial_data.lock().unwrap();
+            if let Some(bat) = serial_data.bat {
+                if bat <= 1100 && bat >= 400 {
+                    if self.low_battery_timer.is_none() {
+                        self.low_battery_timer = Some(std::time::Instant::now());
+                    }
+                    self.low_battery_warning = true;
+                } else {
+                    // Reset if battery recovers or if timer expired
+                    if self.low_battery_timer.map_or(false, |t| {
+                        t.elapsed() > std::time::Duration::from_millis(200)
+                    }) {
+                        self.low_battery_warning = false;
+                        self.low_battery_timer = None;
+                    }
                 }
             }
         }
-        }
-
 
         // Top panel: Display the current state in a large, centered header.
         egui::TopBottomPanel::top("state_panel").show(ctx, |ui| {
             ui.vertical_centered(|ui| {
                 ui.add_space(10.0);
                 ui.heading(
-                    egui::RichText::new(format!("🔹 Current State: {}", self.current_window.as_str()))
-                        .size(32.0)
-                        .strong(),
+                    egui::RichText::new(format!(
+                        "🔹 Current State: {}",
+                        self.current_window.as_str()
+                    ))
+                    .size(32.0)
+                    .strong(),
                 );
                 ui.add_space(10.0);
             });
@@ -227,12 +232,20 @@ impl eframe::App for MyApp {
             ui.vertical_centered(|ui| {
                 let joystick = self.joystick_state.lock().unwrap();
                 let movement_info = if let Some(ref msg) = joystick.last_movement_message {
-                    format!("Movement: {} ({})", get_command_name_joystick(msg.command), msg.value)
+                    format!(
+                        "Movement: {} ({})",
+                        get_command_name_joystick(msg.command),
+                        msg.value
+                    )
                 } else {
                     "Movement: Neutral (0)".to_string()
                 };
                 let lift_info = if let Some(ref msg) = joystick.last_lift_message {
-                    format!("Lift: {} ({})", get_command_name_joystick(msg.command), msg.value)
+                    format!(
+                        "Lift: {} ({})",
+                        get_command_name_joystick(msg.command),
+                        msg.value
+                    )
                 } else {
                     "Lift: Neutral (0)".to_string()
                 };
@@ -256,7 +269,6 @@ impl eframe::App for MyApp {
         ctx.request_repaint();
     }
 }
-
 
 impl MyApp {
     /// Handle keyboard input events.
@@ -296,8 +308,14 @@ impl MyApp {
                     if let Some(command) = command {
                         // For mode commands, value 0 is used except for trim increments
                         let value = match key {
-                            egui::Key::A | egui::Key::ArrowRight | egui::Key::ArrowUp | egui::Key::W => 5,
-                            egui::Key::Z | egui::Key::ArrowLeft | egui::Key::ArrowDown | egui::Key::Q => -5,
+                            egui::Key::A
+                            | egui::Key::ArrowRight
+                            | egui::Key::ArrowUp
+                            | egui::Key::W => 5,
+                            egui::Key::Z
+                            | egui::Key::ArrowLeft
+                            | egui::Key::ArrowDown
+                            | egui::Key::Q => -5,
                             _ => 0,
                         };
 
@@ -305,7 +323,9 @@ impl MyApp {
                         let serialized = serialize_message(&message);
                         println!("Sending bytes to drone: {:?}\n", serialized);
 
-                        if let Ok(mut serial) = SerialPort::open(PathBuf::from("/dev/ttyUSB0"), 115200) {
+                        if let Ok(mut serial) =
+                            SerialPort::open(PathBuf::from("/dev/ttyUSB0"), 115200)
+                        {
                             let _ = serial.write_all(&serialized);
                         }
 
@@ -374,20 +394,22 @@ impl MyApp {
             });
             ui.separator();
             ui.add_space(10.0);
-            
+
             // Show the error plots only in YawControlled or FullControl mode.
-            if self.current_window == AppWindow::YawControlled || self.current_window == AppWindow::FullControl {
+            if self.current_window == AppWindow::YawControlled
+                || self.current_window == AppWindow::FullControl
+            {
                 // Pitch & Roll Error Plot
                 ui.collapsing("📊 Pitch & Roll Error Over Time", |ui| {
-                    use egui_plot::{Plot, Line, PlotPoints};
-                    
+                    use egui_plot::{Line, Plot, PlotPoints};
+
                     // Manual legend
                     ui.horizontal(|ui| {
                         ui.label("Legend:");
                         ui.colored_label(Color32::from_rgb(255, 200, 50), "Pitch Error");
                         ui.colored_label(Color32::from_rgb(255, 100, 100), "Roll Error");
                     });
-                    
+
                     Plot::new("pitch_roll_error_plot")
                         .height(250.0)
                         .width(ui.available_width())
@@ -397,30 +419,32 @@ impl MyApp {
                         .y_axis_label("Error (rad)")
                         .x_axis_label("Time (s)")
                         .show(ui, |plot_ui| {
-                            let pitch_line = Line::new(PlotPoints::from(self.pitch_error_history.clone()))
-                                .color(Color32::from_rgb(255, 200, 50))
-                                .width(2.5);
-                            
-                            let roll_line = Line::new(PlotPoints::from(self.roll_error_history.clone()))
-                                .color(Color32::from_rgb(255, 100, 100))
-                                .width(2.5);
-                            
+                            let pitch_line =
+                                Line::new(PlotPoints::from(self.pitch_error_history.clone()))
+                                    .color(Color32::from_rgb(255, 200, 50))
+                                    .width(2.5);
+
+                            let roll_line =
+                                Line::new(PlotPoints::from(self.roll_error_history.clone()))
+                                    .color(Color32::from_rgb(255, 100, 100))
+                                    .width(2.5);
+
                             plot_ui.line(pitch_line);
                             plot_ui.line(roll_line);
                         });
                 });
                 ui.add_space(10.0);
-                
+
                 // Yaw Error Plot
                 ui.collapsing("📊 Yaw Error Over Time", |ui| {
-                    use egui_plot::{Plot, Line, PlotPoints};
-                    
+                    use egui_plot::{Line, Plot, PlotPoints};
+
                     // Manual legend
                     ui.horizontal(|ui| {
                         ui.label("Legend:");
                         ui.colored_label(Color32::from_rgb(100, 150, 255), "Yaw Error");
                     });
-                    
+
                     Plot::new("yaw_error_plot")
                         .height(250.0)
                         .width(ui.available_width())
@@ -430,17 +454,20 @@ impl MyApp {
                         .y_axis_label("Error (deg)")
                         .x_axis_label("Time (s)")
                         .show(ui, |plot_ui| {
-                            let yaw_line = Line::new(PlotPoints::from(self.yaw_error_history.clone()))
-                                .color(Color32::from_rgb(100, 150, 255))  // Blue color
-                                .width(2.5);
-                            
+                            let yaw_line =
+                                Line::new(PlotPoints::from(self.yaw_error_history.clone()))
+                                    .color(Color32::from_rgb(100, 150, 255)) // Blue color
+                                    .width(2.5);
+
                             plot_ui.line(yaw_line);
                         });
                 });
                 ui.add_space(10.0);
             }
 
-            if self.current_window == AppWindow::YawControlled || self.current_window == AppWindow::FullControl {
+            if self.current_window == AppWindow::YawControlled
+                || self.current_window == AppWindow::FullControl
+            {
                 CollapsingHeader::new("⚙️ Control Tuning")
                     .default_open(true)
                     .show(ui, |ui| {
@@ -467,12 +494,11 @@ impl MyApp {
                     });
                 ui.add_space(10.0);
             }
-            
+
             // Then show serial data as before.
             self.show_serial_data_section(ui);
         });
     }
-    
 
     /// The Panic mode window with a warning, motor values, and an option to return to Safe mode.
     fn show_panic_window(&mut self, ctx: &egui::Context) {
@@ -510,161 +536,192 @@ impl MyApp {
             .show(ui, |ui| {
                 ui.heading("📡 Serial Data");
                 ui.separator();
-        
+
                 let serial_data = self.serial_data.lock().unwrap();
-        
+
                 if let Some(mtr) = &serial_data.mtr {
-                    CollapsingHeader::new("🚀 Motor Speeds").default_open(true).show(ui, |ui| {
-                        ui.columns(4, |cols| {
-                            for (i, col) in cols.iter_mut().enumerate() {
-                                let speed = mtr[i];
-                                let progress = (speed as f32 / 500.0).clamp(0.0, 1.0);
-                                col.vertical_centered(|ui| {
-                                    ui.label(format!("M{}", i + 1));
-                                    ui.add(ProgressBar::new(progress).desired_width(80.0));
-                                    ui.label(format!("{}", speed));
-                                });
-                            }
+                    CollapsingHeader::new("🚀 Motor Speeds")
+                        .default_open(true)
+                        .show(ui, |ui| {
+                            ui.columns(4, |cols| {
+                                for (i, col) in cols.iter_mut().enumerate() {
+                                    let speed = mtr[i];
+                                    let progress = (speed as f32 / 500.0).clamp(0.0, 1.0);
+                                    col.vertical_centered(|ui| {
+                                        ui.label(format!("M{}", i + 1));
+                                        ui.add(ProgressBar::new(progress).desired_width(80.0));
+                                        ui.label(format!("{}", speed));
+                                    });
+                                }
+                            });
                         });
-                    });
                 }
-        
+
                 if let Some(ypr) = &serial_data.ypr {
-                    CollapsingHeader::new("🧭 Yaw, Pitch, Roll").default_open(true).show(ui, |ui| {
-                        ui.horizontal(|ui| {
-                            ui.label(format!("Yaw: {:.5}", ypr[0]));
-                            ui.label(format!("Pitch: {:.5}", ypr[1]));
-                            ui.label(format!("Roll: {:.5}", ypr[2]));
+                    CollapsingHeader::new("🧭 Yaw, Pitch, Roll")
+                        .default_open(true)
+                        .show(ui, |ui| {
+                            ui.horizontal(|ui| {
+                                ui.label(format!("Yaw: {:.5}", ypr[0]));
+                                ui.label(format!("Pitch: {:.5}", ypr[1]));
+                                ui.label(format!("Roll: {:.5}", ypr[2]));
+                            });
                         });
-                    });
                 }
-        
+
                 if let Some(acc) = &serial_data.acc {
-                    CollapsingHeader::new("📈 Accelerometer").default_open(true).show(ui, |ui| {
-                        ui.horizontal(|ui| {
-                            ui.label(format!("X: {}", acc[0]));
-                            ui.label(format!("Y: {}", acc[1]));
-                            ui.label(format!("Z: {}", acc[2]));
+                    CollapsingHeader::new("📈 Accelerometer")
+                        .default_open(true)
+                        .show(ui, |ui| {
+                            ui.horizontal(|ui| {
+                                ui.label(format!("X: {}", acc[0]));
+                                ui.label(format!("Y: {}", acc[1]));
+                                ui.label(format!("Z: {}", acc[2]));
+                            });
                         });
-                    });
                 }
-        
+
                 if let Some(bat) = serial_data.bat {
                     let is_low = bat <= 1100 && bat >= 100;
-                    CollapsingHeader::new("🔋 Battery").default_open(true).show(ui, |ui| {
-                        let battery_progress = (bat as f32 / 1250.0).clamp(0.0, 1.0);
-                        ui.add(
-                            ProgressBar::new(battery_progress)
-                                .desired_width(150.0)
-                                .fill(if is_low { Color32::RED } else { Color32::LIGHT_BLUE })
-                        );
-                        
-                        ui.label(
-                            egui::RichText::new(format!("Battery level: {}", bat))
-                                .color(if is_low { Color32::RED } else { Color32::WHITE })
-                        );
-                        
-                        if is_low {
-                            ui.label(
-                                egui::RichText::new("⚠️ Warning: Battery critically low!")
-                                    .color(Color32::RED)
+                    CollapsingHeader::new("🔋 Battery")
+                        .default_open(true)
+                        .show(ui, |ui| {
+                            let battery_progress = (bat as f32 / 1250.0).clamp(0.0, 1.0);
+                            ui.add(
+                                ProgressBar::new(battery_progress)
+                                    .desired_width(150.0)
+                                    .fill(if is_low {
+                                        Color32::RED
+                                    } else {
+                                        Color32::LIGHT_BLUE
+                                    }),
                             );
-                        }
-                    });
+
+                            ui.label(
+                                egui::RichText::new(format!("Battery level: {}", bat))
+                                    .color(if is_low { Color32::RED } else { Color32::WHITE }),
+                            );
+
+                            if is_low {
+                                ui.label(
+                                    egui::RichText::new("⚠️ Warning: Battery critically low!")
+                                        .color(Color32::RED),
+                                );
+                            }
+                        });
                 }
 
                 if let Some(bar) = serial_data.bar {
-                    CollapsingHeader::new("🌡️ Barometer").default_open(true).show(ui, |ui| {
-                        ui.label(format!("{} Pa", bar));
-                    });
+                    CollapsingHeader::new("🌡️ Barometer")
+                        .default_open(true)
+                        .show(ui, |ui| {
+                            ui.label(format!("{} Pa", bar));
+                        });
                 }
-        
+
                 if let Some(state) = &serial_data.state {
                     if state == "FullControl" || state == "Calibration" || state == "YawControl" {
                         // Error values section
-                        CollapsingHeader::new("📉 Control Errors").default_open(true).show(ui, |ui| {
-                            if let Some(yaw_error) = serial_data.yaw_error {
-                                ui.horizontal(|ui| {
-                                    ui.label("Yaw Error:");
-                                    ui.label(format!("{:.5}", yaw_error));
-                                });
-                            }
-                            if let Some(pitch_error) = serial_data.pitch_error {
-                                ui.horizontal(|ui| {
-                                    ui.label("Pitch Error:");
-                                    ui.label(format!("{:.5}", pitch_error));
-                                });
-                            }
-                            if let Some(roll_error) = serial_data.roll_error {
-                                ui.horizontal(|ui| {
-                                    ui.label("Roll Error:");
-                                    ui.label(format!("{:.5}", roll_error));
-                                });
-                            }
-                        });
-                
-                        // PID values section
-                        if state == "YawControl" || state == "FullControl" {
-                            CollapsingHeader::new("⚙️ PID Values").default_open(true).show(ui, |ui| {
-                                if let (Some(yaw_kp), Some(yaw_ki), Some(yaw_kd)) = 
-                                    (serial_data.pid_yaw_kp, serial_data.pid_yaw_ki, serial_data.pid_yaw_kd) 
-                                {
+                        CollapsingHeader::new("📉 Control Errors")
+                            .default_open(true)
+                            .show(ui, |ui| {
+                                if let Some(yaw_error) = serial_data.yaw_error {
                                     ui.horizontal(|ui| {
-                                        ui.label("Yaw kp:");
-                                        ui.label(format!("{:.1}", yaw_kp));
-                                    });
-                                    ui.horizontal(|ui| {
-                                        ui.label("Yaw ki:");
-                                        ui.label(format!("{:.1}", yaw_ki));
-                                    });
-                                    ui.horizontal(|ui| {
-                                        ui.label("Yaw kd:");
-                                        ui.label(format!("{:.1}", yaw_kd));
+                                        ui.label("Yaw Error:");
+                                        ui.label(format!("{:.5}", yaw_error));
                                     });
                                 }
-                                
-                                if state == "FullControl" {
-                                    if let (Some(pitch_kp), Some(pitch_ki), Some(pitch_kd)) = 
-                                        (serial_data.pid_pitch_roll_kp, serial_data.pid_pitch_roll_ki, serial_data.pid_pitch_roll_kd) 
-                                    {
-                                        ui.separator();
-                                        ui.horizontal(|ui| {
-                                            ui.label("Pitch/Roll kp:");
-                                            ui.label(format!("{:.1}", pitch_kp));
-                                        });
-                                        ui.horizontal(|ui| {
-                                            ui.label("Pitch/Roll ki:");
-                                            ui.label(format!("{:.1}", pitch_ki));
-                                        });
-                                        ui.horizontal(|ui| {
-                                            ui.label("Pitch/Roll kd:");
-                                            ui.label(format!("{:.1}", pitch_kd));
-                                        });
-                                    }
+                                if let Some(pitch_error) = serial_data.pitch_error {
+                                    ui.horizontal(|ui| {
+                                        ui.label("Pitch Error:");
+                                        ui.label(format!("{:.5}", pitch_error));
+                                    });
+                                }
+                                if let Some(roll_error) = serial_data.roll_error {
+                                    ui.horizontal(|ui| {
+                                        ui.label("Roll Error:");
+                                        ui.label(format!("{:.5}", roll_error));
+                                    });
                                 }
                             });
+
+                        // PID values section
+                        if state == "YawControl" || state == "FullControl" {
+                            CollapsingHeader::new("⚙️ PID Values")
+                                .default_open(true)
+                                .show(ui, |ui| {
+                                    if let (Some(yaw_kp), Some(yaw_ki), Some(yaw_kd)) = (
+                                        serial_data.pid_yaw_kp,
+                                        serial_data.pid_yaw_ki,
+                                        serial_data.pid_yaw_kd,
+                                    ) {
+                                        ui.horizontal(|ui| {
+                                            ui.label("Yaw kp:");
+                                            ui.label(format!("{:.1}", yaw_kp));
+                                        });
+                                        ui.horizontal(|ui| {
+                                            ui.label("Yaw ki:");
+                                            ui.label(format!("{:.1}", yaw_ki));
+                                        });
+                                        ui.horizontal(|ui| {
+                                            ui.label("Yaw kd:");
+                                            ui.label(format!("{:.1}", yaw_kd));
+                                        });
+                                    }
+
+                                    if state == "FullControl" {
+                                        if let (Some(pitch_kp), Some(pitch_ki), Some(pitch_kd)) = (
+                                            serial_data.pid_pitch_roll_kp,
+                                            serial_data.pid_pitch_roll_ki,
+                                            serial_data.pid_pitch_roll_kd,
+                                        ) {
+                                            ui.separator();
+                                            ui.horizontal(|ui| {
+                                                ui.label("Pitch/Roll kp:");
+                                                ui.label(format!("{:.1}", pitch_kp));
+                                            });
+                                            ui.horizontal(|ui| {
+                                                ui.label("Pitch/Roll ki:");
+                                                ui.label(format!("{:.1}", pitch_ki));
+                                            });
+                                            ui.horizontal(|ui| {
+                                                ui.label("Pitch/Roll kd:");
+                                                ui.label(format!("{:.1}", pitch_kd));
+                                            });
+                                        }
+                                    }
+                                });
                         }
                     }
                 }
-        
+
                 // Display the keyboard YPRL values.
                 // You can do the same CollapsingHeader approach for consistency
-                if  self.current_window == AppWindow::Safe ||self.current_window == AppWindow::Manual || self.current_window == AppWindow::YawControlled || self.current_window == AppWindow::FullControl {
+                if self.current_window == AppWindow::Safe
+                    || self.current_window == AppWindow::Manual
+                    || self.current_window == AppWindow::YawControlled
+                    || self.current_window == AppWindow::FullControl
+                {
                     if let Some(kb) = &serial_data.keyboard_yprl {
                         ui.add_space(20.0);
-                        CollapsingHeader::new("Keyboard Values").default_open(true).show(ui, |ui| {
-                            Grid::new("keyboard_values_grid").num_columns(4).striped(true).show(ui, |ui| {
-                                let labels = ["Yaw", "Pitch", "Roll", "Lift"];
-                                ui.spacing_mut().item_spacing.x = 10.0;
-                                for (i, &label) in labels.iter().enumerate() {
-                                    ui.label(label);
-                                    let progress = (kb[i] / 500.0).clamp(0.0, 1.0);
-                                    ui.add(ProgressBar::new(progress).desired_width(80.0));
-                                    ui.label(format!("{:.0}", kb[i]));
-                                    ui.end_row();
-                                }
+                        CollapsingHeader::new("Keyboard Values")
+                            .default_open(true)
+                            .show(ui, |ui| {
+                                Grid::new("keyboard_values_grid")
+                                    .num_columns(4)
+                                    .striped(true)
+                                    .show(ui, |ui| {
+                                        let labels = ["Yaw", "Pitch", "Roll", "Lift"];
+                                        ui.spacing_mut().item_spacing.x = 10.0;
+                                        for (i, &label) in labels.iter().enumerate() {
+                                            ui.label(label);
+                                            let progress = (kb[i] / 500.0).clamp(0.0, 1.0);
+                                            ui.add(ProgressBar::new(progress).desired_width(80.0));
+                                            ui.label(format!("{:.0}", kb[i]));
+                                            ui.end_row();
+                                        }
+                                    });
                             });
-                        });
                     }
                 }
             });

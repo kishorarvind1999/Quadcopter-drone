@@ -1,5 +1,5 @@
-use tudelft_quadrupel::fixed::FixedI64;
 use tudelft_quadrupel::fixed::types::extra::U34;
+use tudelft_quadrupel::fixed::FixedI64;
 use tudelft_quadrupel::time::Instant;
 
 pub type I64F34 = FixedI64<U34>;
@@ -14,7 +14,7 @@ pub struct PID {
     pub last4: I64F34,
     pub last5: I64F34,
     pub last6: I64F34,
-    pub last_update: Instant
+    pub last_update: Instant,
 }
 
 impl PID {
@@ -39,7 +39,10 @@ impl PID {
         // let dt = 10; //assume the loop runs every 10ms
 
         let now_val = Instant::now();
-        let dt = now_val.duration_since(self.last_update).as_millis().clamp(1, 100);
+        let dt = now_val
+            .duration_since(self.last_update)
+            .as_millis()
+            .clamp(1, 100);
         let dt = I64F34::from_num(dt);
         self.last_update = now_val;
 
@@ -55,8 +58,17 @@ impl PID {
         // let d_term = self.kd * (current_err - 2 * self.last_error + self.previous_error);
 
         let p_term = self.kp * current_err;
-        let d_term = self.kd * ((current_err - self.last_error)/dt);
-        let i_term = self.ki * ((current_err + self.last_error + self.last2 + self.last3 + self.last4 + self.last5 + self.last6)/7) * dt;
+        let d_term = self.kd * ((current_err - self.last_error) / dt);
+        let i_term = self.ki
+            * ((current_err
+                + self.last_error
+                + self.last2
+                + self.last3
+                + self.last4
+                + self.last5
+                + self.last6)
+                / 7)
+            * dt;
 
         // Compute final output
         let output = p_term + i_term + d_term;
