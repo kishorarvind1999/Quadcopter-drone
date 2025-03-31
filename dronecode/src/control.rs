@@ -20,9 +20,9 @@ pub fn control_loop() -> ! {
     let mut drone = DroneMode::new(); //start drone in safe mode
     let mut message = Message::new();
     let mut joystick = Joystick::new();
-    let mut pid_yaw = PID::new(10, 0, 0);
-    let mut pid_pitch = PID::new(96, 3, 95);
-    let mut pid_roll = PID::new(96, 3, 95);
+    let mut pid_yaw = PID::new(5, 0, 0);
+    let mut pid_pitch = PID::new(1, 1, 1);
+    let mut pid_roll = PID::new(1, 1, 1);
     let mut pid_height = PID::new(1, 0, 5);
     let mut flag = false;
     let mut low_battery_counter = 0; // Counter for low battery occurrences

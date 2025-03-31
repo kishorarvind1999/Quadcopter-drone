@@ -1,6 +1,9 @@
+use alloc::format;
 use tudelft_quadrupel::fixed::types::extra::U34;
 use tudelft_quadrupel::fixed::FixedI64;
 use tudelft_quadrupel::time::Instant;
+
+use crate::comms::{send_bytes_serialized, Message};
 
 pub type I64F34 = FixedI64<U34>;
 
@@ -14,7 +17,6 @@ pub struct PID {
     pub last4: I64F34,
     pub last5: I64F34,
     pub last6: I64F34,
-    pub last_update: Instant,
 }
 
 impl PID {
@@ -30,21 +32,13 @@ impl PID {
             last4: I64F34::from_num(0.0),
             last5: I64F34::from_num(0.0),
             last6: I64F34::from_num(0.0),
-            last_update: Instant::now(),
         }
     }
 
-    pub fn pid_correction(&mut self, setpoint: I64F34, measured: I64F34) -> i32 {
+    pub fn pid_correction(&mut self, setpoint: I64F34, measured: I64F34, dt: f32) -> i32 {
         // let scale = 65536; // dividing with 2^16 to get the fractional part
         // let dt = 10; //assume the loop runs every 10ms
 
-        let now_val = Instant::now();
-        let dt = now_val
-            .duration_since(self.last_update)
-            .as_millis()
-            .clamp(1, 100);
-        let dt = I64F34::from_num(dt);
-        self.last_update = now_val;
 
         //convert to fixed point
         // let setpoint = I64F34::from_num(setpoint);
@@ -58,7 +52,7 @@ impl PID {
         // let d_term = self.kd * (current_err - 2 * self.last_error + self.previous_error);
 
         let p_term = self.kp * current_err;
-        let d_term = self.kd * ((current_err - self.last_error) / dt);
+        let d_term = self.kd * ((current_err - self.last_error) / I64F34::from_num(dt));
         let i_term = self.ki
             * ((current_err
                 + self.last_error
@@ -68,7 +62,7 @@ impl PID {
                 + self.last5
                 + self.last6)
                 / 7)
-            * dt;
+            * I64F34::from_num(dt);
 
         // Compute final output
         let output = p_term + i_term + d_term;

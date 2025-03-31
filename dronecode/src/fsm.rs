@@ -86,6 +86,7 @@ pub struct DroneMode {
     pub yaw_bw: ButterWorthFilter,
     pub pitch_bw: ButterWorthFilter,
     pub roll_bw: ButterWorthFilter,
+    pub print_accum_ms: f32,
 }
 
 impl DroneMode {
@@ -121,6 +122,7 @@ impl DroneMode {
             yaw_bw: ButterWorthFilter::new(2.0),
             pitch_bw: ButterWorthFilter::new(2.0),
             roll_bw: ButterWorthFilter::new(2.0),
+            print_accum_ms: 0.0,
         }
     }
 
@@ -357,7 +359,7 @@ impl DroneMode {
             self.current_mode = States::Panic;
         }
 
-        self.process_state(message, ypr, joystick, pid_yaw, pid_pitch, pid_roll, pid_height);
+        self.process_state(message, ypr, pid_yaw, pid_pitch, pid_roll, pid_height);
     }
 
     ///call the corresponding fn based on current state
@@ -365,7 +367,6 @@ impl DroneMode {
         &mut self,
         message: &Message,
         ypr: &YawPitchRoll,
-        joystick: &Joystick,
         pid_yaw: &mut PID,
         pid_pitch: &mut PID,
         pid_roll: &mut PID,
@@ -574,7 +575,7 @@ impl DroneMode {
         let desired_yaw_rate = I64F34::from_num(self.joystick_yprl.yaw / 10); //scale yaw values from -200/200 -> -20/20
 
         // get the correction value from PID controller and add that to the motor values + ensure motor values are between 180-500
-        let yaw_correction = pid_yaw.pid_correction(desired_yaw_rate, current_yaw_rate) as i16;
+        let yaw_correction = pid_yaw.pid_correction(desired_yaw_rate, current_yaw_rate, self.last_dtt) as i16;
 
         let motors = compute_motor_values(
             self.joystick_yprl.yaw + yaw_correction,
@@ -609,23 +610,29 @@ impl DroneMode {
 
         //get the correction value from PID controller and add that to the motor values + ensure motor values are between 180-500
         let yaw_correction =
-            pid_yaw.pid_correction(desired_yaw_rate, I64F34::from_num(current_yaw_rate)) as i16;
-        let pitch_correction = pid_pitch.pid_correction(
+            pid_yaw.pid_correction(desired_yaw_rate, I64F34::from_num(current_yaw_rate), self.last_dtt) as i16;
+        let pitch_correction = 2 * pid_pitch.pid_correction(
             I64F34::from_num(self.ypr_setpoint.pitch),
-            I64F34::from_num(ypr.pitch),
+            I64F34::from_num(ypr.pitch), self.last_dtt
         ) as i16;
-        let roll_correction = pid_roll.pid_correction(
+        let roll_correction = 2* pid_roll.pid_correction(
             I64F34::from_num(self.ypr_setpoint.roll),
-            I64F34::from_num(ypr.roll),
+            I64F34::from_num(ypr.roll), self.last_dtt
         ) as i16;
 
-        send_bytes_serialized(
-            format!(
-                "Yaw correction: {}\tPitch correction: {}\tRoll correction: {}\n",
-                yaw_correction, pitch_correction, roll_correction
-            )
-            .as_bytes(),
-        );
+         // Accumulate dt (assumed to be in milliseconds) and print every 100 ms.
+         self.print_accum_ms += self.last_dtt;
+         if self.print_accum_ms >= 100.0 {
+             send_bytes_serialized(
+                 format!(
+                     "Yaw correction: {}\tPitch correction: {}\tRoll correction: {}\n",
+                     yaw_correction, pitch_correction, roll_correction
+                 )
+                 .as_bytes(),
+             );
+             // Reset the accumulator after printing.
+             self.print_accum_ms = 0.0;
+         }
 
         // Pitch and Roll correction values are applied only when the joystick pitch and roll is 0
         if self.joystick_yprl.pitch == 0 && self.joystick_yprl.roll == 0 {
@@ -673,25 +680,25 @@ impl DroneMode {
         let target_pressure = self.pressure_setpoint as f32 + (self.joystick_yprl.lift as f32) * -1.0;
 
         let yaw_correction =
-        pid_yaw.pid_correction(desired_yaw_rate, I64F34::from_num(current_yaw_rate)) as i16;
+        pid_yaw.pid_correction(desired_yaw_rate, I64F34::from_num(current_yaw_rate), self.last_dtt) as i16;
         let pitch_correction = pid_pitch.pid_correction(
             I64F34::from_num(self.ypr_setpoint.pitch),
-            I64F34::from_num(ypr.pitch),
+            I64F34::from_num(ypr.pitch), self.last_dtt
         ) as i16;
         let roll_correction = pid_roll.pid_correction(
             I64F34::from_num(self.ypr_setpoint.roll),
-            I64F34::from_num(ypr.roll),
+            I64F34::from_num(ypr.roll), self.last_dtt
         ) as i16;
 
-        let height_correction = pid_height.pid_correction(I64F34::from_num(target_pressure), I64F34::from_num(current_pressure));
+        let height_correction = pid_height.pid_correction(I64F34::from_num(target_pressure), I64F34::from_num(current_pressure), self.last_dtt);
 
         let motors = compute_motor_values(self.joystick_yprl.yaw + yaw_correction as i16,self.joystick_yprl.pitch + pitch_correction as i16, self.joystick_yprl.roll + roll_correction as i16, self.joystick_yprl.lift + height_correction as i16);
 
 
-        send_bytes_serialized(format!(
-            "\tCorrection: {:.2} \t Error {} \n",
-            height_correction, target_pressure - current_pressure
-        ).as_bytes());
+        // send_bytes_serialized(format!(
+        //     "\t Correction: {:.2} \t Error {} \n",
+        //     height_correction, target_pressure - current_pressure
+        // ).as_bytes());
 
         set_motors(motors);
     }
@@ -707,10 +714,6 @@ fn compute_motor_values(yaw: i16, pitch: i16, roll: i16, lift: i16) -> [u16; 4] 
     let lift = adjust_throttle(lift);
     let ypr_max = get_ypr_max(  lift);
 
-    // let pitch = adjust_input(pitch, ypr_max);
-    // let yaw =adjust_input(yaw, ypr_max);
-    // let roll =adjust_input(roll, ypr_max);
-
     let m0_correction = adjust_input(pitch - yaw, ypr_max);
     let m1_correction = adjust_input(-roll + yaw, ypr_max);
     let m2_correction = adjust_input(-pitch - yaw, ypr_max);
@@ -721,10 +724,6 @@ fn compute_motor_values(yaw: i16, pitch: i16, roll: i16, lift: i16) -> [u16; 4] 
         motors[1] = (lift + m1_correction).max(0) as u16;
         motors[2] = (lift + m2_correction).max(0) as u16;
         motors[3] = (lift + m3_correction).max(0) as u16;
-        // motors[0] = (lift + pitch - yaw + OFFSET as i16).max(0) as u16;
-        // motors[1] = (lift - roll + yaw + OFFSET as i16).max(0) as u16;
-        // motors[2] = (lift - pitch - yaw + OFFSET as i16).max(0) as u16;
-        // motors[3] = (lift + roll + yaw + OFFSET as i16).max(0) as u16;
     }
     // send_bytes_serialized(format!(" Compute motor values - 0: {}, 1: {}, 2: {}, 3: {} \n", motors[0], motors[1], motors[2], motors[3]).as_bytes());
     motors
