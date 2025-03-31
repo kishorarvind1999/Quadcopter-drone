@@ -32,7 +32,7 @@ pub fn control_loop() -> ! {
         let bat = read_battery();
         drone.bat = bat;
 
-        if bat <= 1100 && bat >= 400 {
+        if bat <= 1050 && bat >= 400 {
             low_battery_counter += 1;
 
             if low_battery_counter >= 10 {
@@ -71,13 +71,13 @@ pub fn control_loop() -> ! {
         //check for input message (joystick/keyboard) and change the state
         if let Some(m) = comms::check_for_input() {
             if m.command != ACKNOWLEDGE_MESSAGE {
-                send_bytes_serialized(
-                    format!(
-                        "\nReceived command: {}\tReceived value: {}\n",
-                        m.command, m.value
-                    )
-                    .as_bytes(),
-                );
+                // send_bytes_serialized(
+                //     format!(
+                //         "\nReceived command: {}\tReceived value: {}\n",
+                //         m.command, m.value
+                //     )
+                //     .as_bytes(),
+                // );
             } else {
                 send_bytes_serialized("\nACKNOWLEDGEMENT_RECEIVED\n".as_bytes());
             }
@@ -99,13 +99,12 @@ pub fn control_loop() -> ! {
                 });
             }
 
-
             message = m;
+            joystick.set_joystick_value(&message); //store joystick value for future
             drone.ack = 0;
             flag = false;
         }
 
-        joystick.set_joystick_value(&message); //store joystick value for future
         drone.process_input(
             &message,
             &joystick,
@@ -158,6 +157,7 @@ pub fn control_loop() -> ! {
                 || drone.current_mode == States::YawControl
                 || drone.current_mode == States::FullControl
                 || drone.current_mode == States::HeightControl
+                || drone.current_mode == States::RawSensing
             {
                 send_bytes_serialized(
                     format!(
@@ -174,8 +174,7 @@ pub fn control_loop() -> ! {
             if drone.current_mode == States::FullControl
                 || drone.current_mode == States::YawControl
                 || drone.current_mode == States::Calibration || drone.current_mode == States::HeightControl
-                || drone.current_mode == States::RawSensing || drone.current_mode==States::ReadLogs
-            {
+                || drone.current_mode == States::RawSensing || drone.current_mode==States::RawSensing {
                 send_bytes_serialized(format!("Yaw error: {}\n", yaw_error).as_bytes());
                 send_bytes_serialized(
                     format!("Pitch error: {}\n", drone.ypr_setpoint.pitch - ypr.pitch).as_bytes(),
@@ -195,7 +194,7 @@ pub fn control_loop() -> ! {
                     )
                     .as_bytes(),
                 );
-            } else if drone.current_mode == States::FullControl {
+            } else if drone.current_mode == States::FullControl || drone.current_mode == States::RawSensing {
                 send_bytes_serialized(
                     format!(
                         "PITCH_ROLL_PID kp={:?} ki={:?} kd={:?}\n",

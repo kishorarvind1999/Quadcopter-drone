@@ -109,6 +109,9 @@ pub struct SerialData {
     pub ack_lift_neutral: bool,
     pub ack_exit_joystick: bool,
     pub acknowledgement: bool,
+    pub joystick_not_neutral_message: bool,
+    pub joystick_not_neutral_timer: Option<std::time::Instant>,
+
 }
 
 /// Our UI application.
@@ -169,7 +172,8 @@ impl eframe::App for MyApp {
 
         // Update pitch & roll & yaw error histories when in YawControlled or FullControl mode.
         if self.current_window == AppWindow::YawControlled
-            || self.current_window == AppWindow::FullControl
+            || self.current_window == AppWindow::FullControl || self.current_window == AppWindow::HeightControl
+            || self.current_window == AppWindow::RawSensing
         {
             let elapsed = self.start_time.elapsed().as_secs_f64();
             let serial_data = self.serial_data.lock().unwrap();
@@ -295,6 +299,8 @@ impl MyApp {
                         egui::Key::Num3 => Some(CALIBRATION_MODE),
                         egui::Key::Num4 => Some(YAW_CONTROLLED_MODE),
                         egui::Key::Num5 => Some(FULL_CONTROL_MODE),
+                        egui::Key::Num6 => Some(RAW_SENSING_MODE),
+                        egui::Key::Num7 => Some(HEIGHT_CONTROL_MODE),
 
                         egui::Key::Escape | egui::Key::Space => Some(KB_PANIC_MODE),
                         egui::Key::A => Some(KB_TRIM_THROTTLE_UP),
@@ -356,10 +362,32 @@ impl MyApp {
         }
     }
 
+    fn show_joystick_not_neutral_message(&mut self, ui: &mut egui::Ui) {
+        let mut serial_data = self.serial_data.lock().unwrap();
+        
+        // Check if we should show the message
+        if serial_data.joystick_not_neutral_message {
+            // Show the warning message
+            ui.colored_label(
+                Color32::from_rgb(255, 100, 100),
+                "⚠️ Cannot switch - joystick not in neutral position!",
+            );
+            
+            // Check if 1 second has passed
+            if let Some(timer) = serial_data.joystick_not_neutral_timer {
+                if timer.elapsed() >= std::time::Duration::from_secs(1) {
+                    serial_data.joystick_not_neutral_message = false;
+                    serial_data.joystick_not_neutral_timer = None;
+                }
+            }
+        }
+    }
+
     /// The Safe window shows mode buttons and serial data.
     fn show_safe_window(&mut self, ctx: &egui::Context) {
         egui::CentralPanel::default().show(ctx, |ui| {
             // A framed group to separate Mode Transitions visually
+            self.show_joystick_not_neutral_message(ui);
             Frame::group(ui.style())
                 .fill(ui.style().visuals.extreme_bg_color)
                 .rounding(5.0)
@@ -385,10 +413,10 @@ impl MyApp {
                             if ui.button("⚠️ Panic Mode").clicked() {
                                 send_mode_command(KB_PANIC_MODE);
                             }
-                            if ui.button("🚀 HEIGHT-Control Mode").clicked() {
+                            if ui.button("🚀 Height-Control Mode").clicked() {
                                 send_mode_command(HEIGHT_CONTROL_MODE);
                             }
-                            if ui.button("📟 Raw Sensing Mode").clicked() {
+                            if ui.button("📟 Raw-sensing Mode").clicked() {
                                 send_mode_command(RAW_SENSING_MODE);
                                 self.current_window = AppWindow::RawSensing;
                             }
@@ -603,7 +631,7 @@ impl MyApp {
                 }
 
                 if let Some(bat) = serial_data.bat {
-                    let is_low = bat <= 1100 && bat >= 100;
+                    let is_low = bat <= 1050 && bat >= 400;
                     CollapsingHeader::new("🔋 Battery")
                         .default_open(true)
                         .show(ui, |ui| {
@@ -641,7 +669,7 @@ impl MyApp {
                 }
 
                 if let Some(state) = &serial_data.state {
-                    if state == "FullControl" || state == "Calibration" || state == "YawControl" {
+                    if state == "FullControl" || state == "Calibration" || state == "YawControl" || state == "HeightControl" || state == "RawSensing" {
                         // Error values section
                         CollapsingHeader::new("📉 Control Errors")
                             .default_open(true)
@@ -690,7 +718,7 @@ impl MyApp {
                                         });
                                     }
 
-                                    if state == "FullControl" || state == "RawSensing" || state=="ReadLogs" {
+                                    if state == "FullControl" || state == "RawSensing" {
                                         if let (Some(pitch_kp), Some(pitch_ki), Some(pitch_kd)) = (
                                             serial_data.pid_pitch_roll_kp,
                                             serial_data.pid_pitch_roll_ki,

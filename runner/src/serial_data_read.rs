@@ -25,6 +25,7 @@ enum DroneMessage {
     Acknowledgement,
     YawPid { kp: f32, ki: f32, kd: f32 },
     PitchRollPid { kp: f32, ki: f32, kd: f32 },
+    JoystickNotNeutral,
     Unknown(String),
 }
 
@@ -52,6 +53,8 @@ impl DroneMessage {
             } else {
                 DroneMessage::Unknown(line.to_string())
             }
+        } else if line.contains("Cannot switch as joystick is not in neutral") {
+            DroneMessage::JoystickNotNeutral
         } else if line.starts_with("Keyboard yprl values:") {
             let content = line["Keyboard yprl values:".len()..].trim();
             let mut yprl = [0.0; 4];
@@ -180,6 +183,10 @@ impl DroneMessage {
             DroneMessage::AckExit => serial_data.ack_exit_joystick = true,
             DroneMessage::AckLiftNeutral => serial_data.ack_lift_neutral = true,
             DroneMessage::Acknowledgement => serial_data.acknowledgement = true,
+            DroneMessage::JoystickNotNeutral => {
+                serial_data.joystick_not_neutral_message = true;
+                serial_data.joystick_not_neutral_timer = Some(std::time::Instant::now());
+            }
             DroneMessage::YawPid { kp, ki, kd } => {
                 serial_data.pid_yaw_kp = Some(*kp);
                 serial_data.pid_yaw_ki = Some(*ki);
