@@ -146,6 +146,8 @@ impl eframe::App for MyApp {
                     "FullControl" => AppWindow::FullControl,
                     "HeightControl" => AppWindow::HeightControl,
                     "RawSensing" => AppWindow::RawSensing,
+                    "ReadLogs" => AppWindow::ReadLogs,
+
                     _ => self.current_window.clone(),
                 };
             }
@@ -417,7 +419,9 @@ impl MyApp {
 
             // Show the error plots only in YawControlled or FullControl mode.
             if self.current_window == AppWindow::YawControlled
-                || self.current_window == AppWindow::FullControl || self.current_window == AppWindow::HeightControl || self.current_window == AppWindow::RawSensing
+                || self.current_window == AppWindow::FullControl
+                || self.current_window == AppWindow::HeightControl
+                || self.current_window == AppWindow::RawSensing
             {
                 // Pitch & Roll Error Plot
                 ui.collapsing("📊 Pitch & Roll Error Over Time", |ui| {
@@ -486,8 +490,9 @@ impl MyApp {
             }
 
             if self.current_window == AppWindow::YawControlled
-                || self.current_window == AppWindow::FullControl || self.current_window == AppWindow::HeightControl || self.current_window == AppWindow::RawSensing 
-
+                || self.current_window == AppWindow::FullControl
+                || self.current_window == AppWindow::HeightControl
+                || self.current_window == AppWindow::RawSensing
             {
                 CollapsingHeader::new("⚙️ Control Tuning")
                     .default_open(true)
@@ -641,7 +646,7 @@ impl MyApp {
                 }
 
                 if let Some(state) = &serial_data.state {
-                    if state == "FullControl" || state == "Calibration" || state == "YawControl" {
+                    if state == "FullControl" || state == "Calibration" || state == "YawControl" || state=="ReadLogs" {
                         // Error values section
                         CollapsingHeader::new("📉 Control Errors")
                             .default_open(true)
@@ -667,7 +672,11 @@ impl MyApp {
                             });
 
                         // PID values section
-                        if state == "YawControl" || state == "FullControl" || state == "RawSensing" || state=="ReadLogs" {
+                        if state == "YawControl"
+                            || state == "FullControl"
+                            || state == "RawSensing"
+                            || state == "ReadLogs"
+                        {
                             CollapsingHeader::new("⚙️ PID Values")
                                 .default_open(true)
                                 .show(ui, |ui| {
@@ -690,7 +699,10 @@ impl MyApp {
                                         });
                                     }
 
-                                    if state == "FullControl" || state == "RawSensing" || state=="ReadLogs" {
+                                    if state == "FullControl"
+                                        || state == "RawSensing"
+                                        || state == "ReadLogs"
+                                    {
                                         if let (Some(pitch_kp), Some(pitch_ki), Some(pitch_kd)) = (
                                             serial_data.pid_pitch_roll_kp,
                                             serial_data.pid_pitch_roll_ki,
