@@ -25,6 +25,7 @@ mod yaw_pitch_roll;
 mod pid;
 mod kalman_filter;
 mod butterworth_filter;
+// mod logging;
 
 /// The heap size of your drone code in bytes.
 /// Note: there are 8192 bytes of RAM available.
@@ -48,6 +49,7 @@ fn main() -> ! {
             initialize(addr_of_mut!(HEAP_MEMORY), true);
         }
     }
+    // logging::log_flash_data();
     control_loop()
 }
 

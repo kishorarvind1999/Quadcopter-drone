@@ -73,6 +73,11 @@ pub const KI_CONST_MINUS: i16 = 37;
 // raw mode mapping
 pub const RAW_SENSING_MODE: i16 = 38;
 
+// todo: check flash stuff
+static mut FLASH_INDEX: u32 = 0x000000; // Start address
+static mut FLASH_READ_INDEX: u32 = 0x000000; // Start address
+
+
 #[derive(Debug)]
 pub enum StateError {
     ModeError,
@@ -89,6 +94,7 @@ pub enum States {
     FullControl,
     RawSensing,
     HeightControl,
+    ReadLogs,
 }
 
 pub struct DroneMode {
@@ -429,13 +435,17 @@ impl DroneMode {
                 }
             }
             States::Calibration => self.handle_calibration_mode(message, ypr),
-            States::RawSensing => {
-                self.handle_raw_sensing_mode(&message, &ypr, &joystick, pid_yaw, pid_full)
-            }
+
             States::YawControl => self.handle_yaw_control_mode(&message, &ypr, pid_yaw),
             States::FullControl => {
                 self.handle_full_control_mode(&message, &ypr, joystick, pid_yaw, pid_full)
             }
+            States::RawSensing => {
+                self.handle_raw_sensing_mode(&message, &ypr, &joystick, pid_yaw, pid_full)
+            }
+            States::ReadLogs => self.handle_log_mode(),
+
+
 
             _ => {}
         }
@@ -542,7 +552,43 @@ impl DroneMode {
                 roll: 0,
                 lift: 0,
             };
-            //send_bytes(b"In safe mode\n");
+            // unsafe{
+            // send_bytes(b"In safe mode\n");
+            // let mut byte_buffer = [0u8];
+            // loop{
+            //     let read_val=flash::flash_read_bytes(FLASH_READ_INDEX, &mut byte_buffer);
+            //     send_bytes(format!("flash data {:?} ", byte_buffer).as_bytes());
+            //     if FLASH_INDEX==FLASH_READ_INDEX{
+            //         break;
+            //     }
+            //     FLASH_READ_INDEX+=24;
+
+            // }
+            //     // flash::flash_read_byte(address)
+            // }
+        }
+    }
+
+    pub fn handle_log_mode(&mut self) {
+        if self.current_mode == States::Safe {
+            send_bytes(b"Reading log data \n");
+            self.handle_safe_mode();;
+            unsafe{
+            send_bytes(b"In safe mode\n");
+            let mut byte_buffer = [0u8];
+            loop{
+                let read_val=flash::flash_read_bytes(FLASH_READ_INDEX, &mut byte_buffer);
+                send_bytes(format!("flash data {:?} ", byte_buffer).as_bytes());
+                if FLASH_INDEX==FLASH_READ_INDEX{
+                    break;
+                }
+                FLASH_READ_INDEX+=24;
+
+            }
+            send_bytes(b"Reading done \n");
+
+                // flash::flash_read_byte(address)
+            }
         }
     }
 
@@ -681,7 +727,22 @@ impl DroneMode {
                 self.joystick_yprl.lift,
             );
         }
+        unsafe {
+            let buffer: [f32; 6] = [ypr.yaw as f32, ypr.pitch as f32, ypr.roll as f32, ypr.yaw as f32, ypr.pitch as f32, ypr.roll as f32];
+            let mut byte_buffer = [0u8; 24]; // 6 * 4 bytes each
+            for i in 0..6 {
+                byte_buffer[i * 4..(i + 1) * 4].copy_from_slice(&buffer[i].to_ne_bytes());
+            }
+            flash::flash_write_bytes(FLASH_INDEX, &byte_buffer).unwrap();
+            // flash::flash_write_bytes(FLASH_INDEX, &buffer).unwrap();
 
+            // let buffer=[ypr.yaw as f32];
+            // let buffer =ypr.yaw as u8;
+            // let mut byte_buffer=[]
+            // flash::flash_write_byte(FLASH_INDEX,buffer);
+
+            FLASH_INDEX += 24; //unsafe 
+        }
         set_motors(motors)
     }
 
@@ -704,9 +765,6 @@ impl DroneMode {
         let mut motors = self.handle_manual_mode(message);
 
         let now_val = Instant::now();
-        // let dt = I32F6::from_num(now_val.duration_since(self.last_update).as_millis())
-        //     .max(I32F6::from_num(10))
-        //     .min(I32F6::from_num(100)); // Limit dt to avoid instability
 
         let dt = now_val.duration_since(self.last_update).as_millis() as f32;
         self.last_update = now_val; // Update timestamp
@@ -722,6 +780,17 @@ impl DroneMode {
         let pitch_g = gyro.x;
         let roll_g = gyro.y;
 
+        // todo: flash memory stuff
+        // unsafe {
+        //     let buffer: [f32; 6] = [yaw_acc as f32, pitch_acc as f32, roll_acc as f32, yaw_g as f32, pitch_g as f32, roll_g as f32];
+        //     let mut byte_buffer = [0u8; 24]; // 6 * 4 bytes each
+        //     for i in 0..6 {
+        //         byte_buffer[i * 4..(i + 1) * 4].copy_from_slice(&buffer[i].to_ne_bytes());
+        //     }
+        //     flash::flash_write_bytes(FLASH_INDEX, &byte_buffer).unwrap();
+        //     FLASH_INDEX += 24; //unsafe 
+        // }
+
         let yaw_rate_rads = (gyro.z as f32 / 16.4) * (PI / 180.0);
         let pitch_rate_rads = (gyro.x as f32 / 16.4) * (PI / 180.0);
         let roll_rate_rads = (gyro.y as f32 / 16.4) * (PI / 180.0);
@@ -733,6 +802,14 @@ impl DroneMode {
             yaw_g as f32,
             dt,
         );
+
+        // send_bytes(
+        //     format!(
+        //         "Yaw raw angle: {}\tPitch raw angle: {}\tRoll raw angle: {}\n",
+        //         yaw_angle, pitch_angle, roll_angle
+        //     )
+        //     .as_bytes(),
+        // );
 
         // yaw_angle=yaw_angle;
         // roll_angle = roll_angle / I32F6::from_num(10);
@@ -751,9 +828,24 @@ impl DroneMode {
         //     ,yaw_angle, pitch_angle, roll_angle,
         // ).as_bytes());
 
-        // write_bytes(dst, val, count);
-        // flash::flash_write_bytes(address, (yaw_angle.to_num()).as_bytes());
-        // flash::flash_read_bytes(address, buffer);
+        send_bytes(format!(
+            "Raw measured: Yaw : {} Pitch : {} Roll : {}\n"
+            ,yaw_angle, pitch_angle, roll_angle,
+        ).as_bytes());
+
+
+        // send_bytes(
+        //     format!(
+        //         "Yaw filter angle: {}\tPitch filter angle: {}\tRoll filter angle: {}\n",
+        //         yaw_angle, pitch_angle, roll_angle
+        //     )
+        //     .as_bytes(),
+        // );
+        send_bytes(format!(
+            "dmp: Yaw : {} Pitch : {} Roll : {}\n"
+            ,ypr.yaw, ypr.pitch, ypr.roll,
+        ).as_bytes());
+
 
         let yaw_correction =
             pid_yaw.pid_correction(desired_yaw_rate as f32, current_yaw_rate) as i16;
@@ -776,10 +868,10 @@ impl DroneMode {
             );
         }
 
-        send_bytes(format!(
-            "Raw Acc: Yaw Acc: {} Pitch Acc: {} Roll Acc: {} | Yaw Gyro: {} Pitch Gyro: {} Roll Gyro: {}\n",
-            yaw_acc, pitch_acc, roll_acc, yaw_g, pitch_g, roll_g
-        ).as_bytes());
+        // send_bytes(format!(
+        //     "Raw Acc: Yaw Acc: {} Pitch Acc: {} Roll Acc: {} | Yaw Gyro: {} Pitch Gyro: {} Roll Gyro: {}\n",
+        //     yaw_acc, pitch_acc, roll_acc, yaw_g, pitch_g, roll_g
+        // ).as_bytes());
 
         send_bytes(
             format!(
@@ -812,7 +904,7 @@ impl DroneMode {
         gyro_z: f32,
         dt: f32,
     ) -> (f32, f32, f32) {
-        let yaw_angle = gyro_z * dt * 5.0;
+        let yaw_angle = gyro_z * dt * 5.0; //todo: check yaw
 
         let pitch_angle = micromath::F32Ext::atan2(
             -accel_x,

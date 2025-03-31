@@ -17,6 +17,7 @@ mod joystick_controller;
 // mod joystick;
 mod keyboard;
 mod constants;
+// mod flash_logs;
 mod comms;
 
 // use crate::joystick::{get_command_name_joystick, read_joystick_ui, JoystickState};
@@ -32,6 +33,7 @@ pub(crate) fn get_command_name_rest(command: i16) -> &'static str {
         YAW_CONTROLLED_MODE => "YAW_CONTROLLED_MODE",
         FULL_CONTROL_MODE => "FULL_CONTROL_MODE",
         RAW_SENSING_MODE => "RAW_SENSING_MODE",
+        READ_LOGS => "READ_LOGS",
         KP_CONST_PLUS => "KP_CONST_PLUS",
         KP_CONST_MINUS => "KP_CONST_MINUS",
         KI_CONST_PLUS => "KI_CONST_PLUS",
@@ -70,6 +72,7 @@ enum AppWindow {
     YawControlled,
     FullControl,
     RawSensing,
+    ReadLogs,
 }
 
 
@@ -83,6 +86,8 @@ impl AppWindow {
             AppWindow::YawControlled => "YawControl",
             AppWindow::FullControl => "FullControl",
             AppWindow::RawSensing => "RawSensing",
+            AppWindow::ReadLogs => "ReadLogs",
+
 
         }
     }
@@ -295,6 +300,7 @@ impl MyApp {
                         );
                     }
 
+
                     if ui.button("🚀 Full-Control Mode").clicked() {
                         send_mode_command(FULL_CONTROL_MODE);
                         println!(
@@ -305,6 +311,7 @@ impl MyApp {
 
                     if ui.button("📟 Raw Sensing Mode").clicked() {
                         send_mode_command(RAW_SENSING_MODE);
+                        self.current_window = AppWindow::RawSensing;
                         println!(
                             "Sending Command: {} with value: 0",
                             get_command_name_rest(RAW_SENSING_MODE)
@@ -317,6 +324,14 @@ impl MyApp {
                         println!(
                             "Sending Command: {} with value: 0",
                             get_command_name_rest(KB_PANIC_MODE)
+                        );
+                    }
+                    if ui.button("Read Logs").clicked() {
+                        send_mode_command(READ_LOGS);
+                        println!(
+                            "Sending Command: {} with value: 0",
+                            get_command_name_rest(READ_LOGS),
+                            1
                         );
                     }
                 });
@@ -340,9 +355,9 @@ impl MyApp {
                     );
                 }
                 if self.current_window == AppWindow::YawControlled
-                    || self.current_window == AppWindow::FullControl 
                     || self.current_window == AppWindow::RawSensing 
-                {
+                    || self.current_window == AppWindow::FullControl 
+                    {
                     ui.separator();
                     ui.heading("⚙️ Control Tuning");
                     ui.horizontal(|ui| {

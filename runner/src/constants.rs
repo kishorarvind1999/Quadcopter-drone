@@ -49,3 +49,4 @@ pub const KI_CONST_MINUS: i16 = 37;
 
 // Raw mode temp
 pub const RAW_SENSING_MODE: i16 = 38;
+pub const READ_LOGS:i16=39;
