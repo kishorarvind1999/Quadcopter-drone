@@ -67,6 +67,7 @@ fn main() {
         pitch_error_history: Vec::new(),
         roll_error_history: Vec::new(),
         yaw_error_history: Vec::new(),
+        barometer_history: Vec::new(),
         low_battery_warning: false,
         low_battery_timer: Some(std::time::Instant::now()),
     };

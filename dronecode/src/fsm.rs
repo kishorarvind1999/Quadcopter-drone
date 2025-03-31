@@ -615,7 +615,9 @@ impl DroneMode {
         let desired_yaw_rate = I64F34::from_num(self.joystick_yprl.yaw / 10); //scale yaw values from -200/200 -> -20/20
 
         // get the correction value from PID controller and add that to the motor values + ensure motor values are between 180-500
-        let yaw_correction = pid_yaw.pid_correction(desired_yaw_rate, current_yaw_rate, self.last_dtt) as i16;
+        let yaw_correction = apply_deadband(
+            pid_yaw.pid_correction(desired_yaw_rate, current_yaw_rate, self.last_dtt) as i16,
+        );
 
         let motors = compute_motor_values(
             self.joystick_yprl.yaw + yaw_correction,
@@ -655,16 +657,15 @@ impl DroneMode {
         let desired_yaw_rate = (self.joystick_yprl.yaw / 10) as f64;
     
         // Get PID corrections
-        let yaw_correction =
-        pid_yaw.pid_correction(I64F34::from_num(desired_yaw_rate), I64F34::from_num(current_yaw_rate), self.last_dtt) as i16;
-        let pitch_correction = pid_pitch.pid_correction(
-            I64F34::from_num(self.ypr_setpoint.pitch),
-            I64F34::from_num(ypr.pitch), self.last_dtt
-        ) as i16;
-        let roll_correction = pid_roll.pid_correction(
-            I64F34::from_num(self.ypr_setpoint.roll),
-            I64F34::from_num(ypr.roll), self.last_dtt
-        ) as i16;
+        let yaw_correction = apply_deadband(
+        pid_yaw.pid_correction(I64F34::from_num(desired_yaw_rate), I64F34::from_num(current_yaw_rate), self.last_dtt) as i16,
+        );
+        let pitch_correction = apply_deadband(
+            2 * pid_pitch.pid_correction(I64F34::from_num(self.ypr_setpoint.pitch), I64F34::from_num(ypr.pitch), self.last_dtt) as i16,
+        );
+        let roll_correction = apply_deadband(
+            2 * pid_roll.pid_correction(I64F34::from_num(self.ypr_setpoint.roll), I64F34::from_num(ypr.roll), self.last_dtt) as i16,
+        );
     
         // Accumulate dt (assumed to be in milliseconds) and print every 100 ms.
         self.print_accum_ms += self.last_dtt;
@@ -806,7 +807,13 @@ impl DroneMode {
             self.last_dtt,
         );
 
-
+        // send_bytes_serialized(
+        //     format!(
+        //         "yaw angle: {} \tDtt: {}, dmp yaw: {} \n",
+        //         yaw_angle, self.last_dtt, ypr.yaw
+        //     )
+        //     .as_bytes(),
+        // );
 
 
         yaw_angle = self.yaw_kf.update(yaw_angle, yaw_rate_rads, self.last_dtt);
@@ -815,6 +822,15 @@ impl DroneMode {
 
         let desired_yaw_rate = self.joystick_yprl.yaw / 10;
         let current_yaw_rate = self.get_yaw_angle_rate(yaw_angle) / 10.0; 
+
+        // send_bytes_serialized(
+        //     format!(
+        //         "after yaw angle: {} \tDtt: {} \n",
+        //         yaw_angle, self.last_dtt
+        //     )
+        //     .as_bytes(),
+        // );
+
 
         //   * I32F6::from_num(10000.0); //multiply with scale to get it in range -20/20
 
@@ -842,6 +858,19 @@ impl DroneMode {
             I64F34::from_num(roll_angle), self.last_dtt
         ) as i16;
 
+        self.print_accum_ms += self.last_dtt;
+        if self.print_accum_ms >= 300.0 {
+            send_bytes_serialized(
+                format!(
+                    "ypr raw P: {} r {} y {} \n",
+                    pitch_angle, roll_angle, yaw_angle
+                )
+                .as_bytes(),
+            );
+            // Reset the accumulator after printing.
+            self.print_accum_ms = 0.0;
+        }
+
         if self.joystick_yprl.pitch == 0 && self.joystick_yprl.roll == 0 {
             motors = compute_motor_values(
                 self.joystick_yprl.yaw + yaw_correction,
@@ -864,18 +893,18 @@ impl DroneMode {
         // ).as_bytes());
 
 
-        self.print_accum_ms += self.last_dtt;
-        if self.print_accum_ms >= 100.0 {
-            send_bytes_serialized(
-                format!(
-                    "Yaw correction: {} \tPitch correction: {} \tRoll correction: {}\n",
-                    yaw_correction, pitch_correction, roll_correction
-                )
-                .as_bytes(),
-            );
-            // Reset the accumulator after printing.
-            self.print_accum_ms = 0.0;
-        }
+        // self.print_accum_ms += self.last_dtt;
+        // if self.print_accum_ms >= 200.0 {
+        //     send_bytes_serialized(
+        //         format!(
+        //             "Yaw correction: {} \tPitch correction: {} \tRoll correction: {}\n",
+        //             yaw_correction, pitch_correction, roll_correction
+        //         )
+        //         .as_bytes(),
+        //     );
+        //     // Reset the accumulator after printing.
+        //     self.print_accum_ms = 0.0;
+        // }
         
 
         set_motors(motors)
@@ -984,5 +1013,16 @@ impl<'a> Write for FmtBuffer<'a> {
         self.buffer[self.position..][..bytes.len()].copy_from_slice(bytes);
         self.position += bytes.len();
         Ok(())
+    }
+}
+
+// Define a deadband threshold
+const CORRECTION_DEADBAND: i16 = 5;
+
+fn apply_deadband(value: i16) -> i16 {
+    if value.abs() < CORRECTION_DEADBAND {
+        0
+    } else {
+        value
     }
 }

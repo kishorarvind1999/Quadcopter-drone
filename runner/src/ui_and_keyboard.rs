@@ -125,6 +125,7 @@ pub struct MyApp {
     pub pitch_error_history: Vec<[f64; 2]>,
     pub roll_error_history: Vec<[f64; 2]>,
     pub yaw_error_history: Vec<[f64; 2]>,
+    pub barometer_history: Vec<[f64; 2]>,
     pub low_battery_warning: bool,
     pub low_battery_timer: Option<std::time::Instant>,
 }
@@ -188,6 +189,9 @@ impl eframe::App for MyApp {
             if let Some(yaw_error) = serial_data.yaw_error {
                 self.yaw_error_history.push([elapsed, yaw_error as f64]);
             }
+            if let Some(bar) = serial_data.bar {
+                self.barometer_history.push([elapsed, bar as f64]);
+            }
 
             // Cap the history to MAX_HISTORY points
             if self.pitch_error_history.len() > MAX_HISTORY {
@@ -202,6 +206,11 @@ impl eframe::App for MyApp {
                 self.yaw_error_history
                     .drain(0..(self.yaw_error_history.len() - MAX_HISTORY));
             }
+            if self.barometer_history.len() > MAX_HISTORY {
+                self.barometer_history
+                    .drain(0..(self.barometer_history.len() - MAX_HISTORY));
+            }        
+
         }
 
         // Battery check - runs every frame
@@ -442,6 +451,36 @@ impl MyApp {
             });
             ui.separator();
             ui.add_space(10.0);
+
+            if self.current_window == AppWindow::HeightControl {
+                // Barometer Plot
+                ui.collapsing("📊 Barometer Readings Over Time", |ui| {
+                    use egui_plot::{Line, Plot, PlotPoints};
+            
+                    // Manual legend
+                    ui.horizontal(|ui| {
+                        ui.label("Legend:");
+                        ui.colored_label(Color32::from_rgb(100, 200, 100), "Pressure (Pa)");
+                    });
+            
+                    Plot::new("barometer_plot")
+                        .height(250.0)
+                        .width(ui.available_width())
+                        .view_aspect(2.0)
+                        .include_y(102880.0)  // Minimum y-axis value
+                        .include_y(103000.0) // Maximum y-axis value
+                        .y_axis_label("Pressure (Pa)")
+                        .x_axis_label("Time (s)")
+                        .show(ui, |plot_ui| {
+                            let bar_line = Line::new(PlotPoints::from(self.barometer_history.clone()))
+                                .color(Color32::from_rgb(100, 200, 100)) // Green color
+                                .width(2.5);
+            
+                            plot_ui.line(bar_line);
+                        });
+                });
+                ui.add_space(10.0);
+            }
 
             // Show the error plots only in YawControlled or FullControl mode.
             if self.current_window == AppWindow::YawControlled
