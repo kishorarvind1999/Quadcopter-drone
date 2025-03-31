@@ -885,58 +885,69 @@ impl DroneMode {
             pitch_acc as f32,
             roll_acc as f32,
             yaw_acc as f32,
-            yaw_g as f32,
+            yaw_rate_rads as f32,
             self.last_dtt,
         );
 
-
-
-
+        send_bytes_serialized(
+            format!(
+                "Yaw angle: {} ",
+                yaw_angle,
+            )
+            .as_bytes(),
+        );
         yaw_angle = self.yaw_kf.update(yaw_angle, yaw_rate_rads, self.last_dtt);
         pitch_angle = self.pitch_kf.update(pitch_angle, pitch_rate_rads, self.last_dtt);
         roll_angle = self.roll_kf.update(roll_angle, roll_rate_rads, self.last_dtt);
 
-        let desired_yaw_rate = self.joystick_yprl.yaw / 10;
-        let current_yaw_rate = self.get_yaw_angle_rate(yaw_angle) / 1000.0; 
+        let desired_yaw_rate = self.joystick_yprl.yaw; //todo: 
+        let current_yaw_rate = self.get_yaw_angle_rate(yaw_angle);  //todo
 
         //   * I32F6::from_num(10000.0); //multiply with scale to get it in range -20/20
 
-        // send_bytes_serialized(format!(
-        //     "dmp: Yaw :{}
-        //      \n"
-        //     ,ypr.yaw, 
-        // ).as_bytes());
-
-
-
         send_bytes_serialized(format!(
-            "dmp: Yaw : {} Pitch : {} Roll : {}\n"
-            ,ypr.yaw, ypr.pitch, ypr.roll,
+            "dmp: yaw :{}
+             \n"
+            ,ypr.yaw, 
         ).as_bytes());
 
-        // send_bytes_serialized(format!("current yaw {}",current_yaw_rate).as_bytes());
 
-        send_bytes_serialized(
-            format!(
-                "Yaw filtered: {} ",
-                current_yaw_rate,
-            )
-            .as_bytes(),
-        );
-        send_bytes_serialized(
-            format!(
-                "Pitch filtered: {} ",
-                pitch_angle,
-            )
-            .as_bytes(),
-        );
-        send_bytes_serialized(
-            format!(
-                "Roll filtered: {} ",
-                roll_angle,
-            )
-            .as_bytes(),
-        );
+
+        // send_bytes_serialized(format!(
+        //     "dmp: Yaw : {} Pitch : {} Roll : {}\n"
+        //     ,ypr.yaw, ypr.pitch, ypr.roll,
+        // ).as_bytes());
+
+        // // send_bytes_serialized(format!("current yaw {}",current_yaw_rate).as_bytes());
+   
+        // send_bytes_serialized(
+        //     format!(
+        //         "Yaw rate: {} ",
+        //         current_yaw_rate,
+        //     )
+        //     .as_bytes(),
+        // );
+        // send_bytes_serialized(
+        //     format!(
+        //         "Yaw des: {} ",
+        //         desired_yaw_rate,
+        //     )
+        //     .as_bytes(),
+        // );
+        // send_bytes_serialized(
+        //     format!(
+        //         "Pitch filtered: {} ",
+        //         pitch_angle,
+        //     )
+        //     .as_bytes(),
+        // );
+        // send_bytes_serialized(
+        //     format!(
+        //         "Roll filtered: {} ",
+        //         roll_angle,
+        //     )
+        //     .as_bytes(),
+        // );
         let yaw_correction =
         pid_yaw.pid_correction(I64F34::from_num(desired_yaw_rate), I64F34::from_num(current_yaw_rate), self.last_dtt) as i16;
         let pitch_correction = 2 * pid_pitch.pid_correction(
@@ -964,10 +975,27 @@ impl DroneMode {
             );
         }
 
-        // send_bytes(format!(
-        //     "Raw Acc: Yaw Acc: {} Pitch Acc: {} Roll Acc: {} | Yaw Gyro: {} Pitch Gyro: {} Roll Gyro: {}\n",
-        //     yaw_acc, pitch_acc, roll_acc, yaw_g, pitch_g, roll_g
-        // ).as_bytes());
+        send_bytes_serialized(
+            format!(
+                "Yaw correction: {} ",
+                yaw_correction,
+            )
+            .as_bytes(),
+        );
+        // send_bytes_serialized(
+        //     format!(
+        //         "Pitch correction: {} ",
+        //         pitch_correction,
+        //     )
+        //     .as_bytes(),
+        // );
+        // send_bytes_serialized(
+        //     format!(
+        //         "Roll correction: {} ",
+        //         roll_correction,
+        //     )
+        //     .as_bytes(),
+        // );
 
         // send_bytes_serialized(
         //     format!(
@@ -997,7 +1025,7 @@ impl DroneMode {
         let yaw_angle = gyro_z * dt * 5.0; //todo: check yaw
 
         let pitch_angle = micromath::F32Ext::atan2(
-            -accel_x,
+            accel_x,
             micromath::F32Ext::sqrt(accel_y * accel_y + accel_z * accel_z),
         );
         let roll_angle = micromath::F32Ext::atan2(accel_y, accel_z);
