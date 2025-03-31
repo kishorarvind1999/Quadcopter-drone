@@ -82,5 +82,5 @@ fn main() {
             Ok(Box::new(app))
         }),
     )
-    .unwrap();
+        .unwrap();
 }

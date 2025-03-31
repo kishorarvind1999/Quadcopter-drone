@@ -42,13 +42,13 @@ impl JoystickState {
             .filter(|(axis, _)| **axis != Axis::Unknown) // ignore throttle axis
             .all(|(_, &v)| v.abs() < 0.1)
             && self.buttons.values().all(|&v| v == 0.0);
-            
+
             // If all non-throttle inputs are neutral and throttle is not even present,
             // then the overall state is NEUTRAL.
             // MIGHT NEED TO DELETE THE SELF.axes.contains_key...
             if others_neutral {
                 self.current_movement_command = Some(NEUTRAL);
-            } else { 
+            } else {
                 // Pitch: LeftStickY (forward/backward)
                 if let Some(&pitch) = self.axes.get(&Axis::LeftStickY) {
                     if pitch > 0.3 {
@@ -99,13 +99,13 @@ impl JoystickState {
                     if let Some(throttle) = self.axes.get(&Axis::Unknown) {
                         let inverted = -*throttle;
                         let normalized = (inverted + 1.0) / 2.0; // Normalize to [0,1]
-                
+
                         let throttle_value = if normalized < 0.2 {
                             200.0 * (normalized / 0.2) // Reach 200 faster
                         } else {
                             200.0 + (normalized - 0.2) / 0.80 * 200.0 // Spread 200-400 over remaining range
                         };
-                
+
                         throttle_value as i16
                     } else {
                         0
@@ -149,7 +149,7 @@ impl JoystickState {
                     }
                 })
                 .unwrap_or(0),
-            
+
                 PITCH_DOWN | PITCH_UP => self
                     .axes
                     .get(&Axis::LeftStickY)
@@ -164,14 +164,14 @@ impl JoystickState {
                                 200.0 + ((adjusted - 0.2) / 0.8 * 300.0)
                             };
                             if v > 0.0 {
-                                -mapped_value as i16 
+                                -mapped_value as i16
                             } else {
                                 mapped_value as i16
                             }
                         }
                     })
                     .unwrap_or(0),
-                
+
 
                 YAW_RIGHT | YAW_LEFT => self
                 .axes
@@ -194,12 +194,12 @@ impl JoystickState {
                     }
                 })
                 .unwrap_or(0),
-    
+
                 // For EXIT or NEUTRAL, no value is needed.
                 EXIT | NEUTRAL => 0,
                 _ => 0,
             };
-    
+
             Some(Message { command, value })
         } else {
             None
@@ -399,7 +399,7 @@ pub fn read_joystick_ui(
                 let yaw_neutral   = state.axes.get(&Axis::RightZ).map(|&v| v.abs() < 0.1).unwrap_or(true);
     
                 let force_safe_mode = !(throttle_neutral && pitch_neutral && roll_neutral && yaw_neutral);
-    
+
                 if force_safe_mode {
                     println!("Joystick reconnected, but inputs are not neutral. Staying in SAFE mode.");
                     state.current_movement_command = Some(NEUTRAL);
@@ -449,7 +449,7 @@ pub fn read_joystick_ui(
         // Send commands every 10 ms if a joystick is connected.
         if joystick_was_connected && last_command_time.elapsed() >= command_interval {
             let mut state = shared_state.lock().unwrap();
-    
+
             // Handle movement commands.
             if let Some(new_movement) = state.to_movement_message() {
                 let mut serial_data = serial_data.lock().unwrap();
@@ -464,7 +464,7 @@ pub fn read_joystick_ui(
                         serial.write_all(&serialized).unwrap();
                         state.last_movement_message = Some(new_movement);
                         last_resend_time_movement = Instant::now();
-                    } 
+                    }
                     // Resend only if we haven't received an ACK
                     else if !ack_received && re_sending_fix && last_resend_time_movement.elapsed() >= critical_resend_interval {
                         println!("Re-sending Movement Neutral due to no ACK.");
@@ -481,7 +481,7 @@ pub fn read_joystick_ui(
                         serial.write_all(&serialized).unwrap();
                         state.last_movement_message = Some(new_movement);
                         last_resend_time_movement_exit = Instant::now();
-                    } 
+                    }
                     // Resend only if we haven't received an ACK
                     else if !ack_received_exit && last_resend_time_movement_exit.elapsed() >= critical_resend_interval {
                         println!("Re-sending Movement EXIT due to no ACK.");
@@ -512,7 +512,7 @@ pub fn read_joystick_ui(
 
                 if new_lift.command == LIFT_NEUTRAL {
                     // println!("ACK Lift Neutral status every loop: {}", ack_received);
-            
+
                     // Only send LIFT_NEUTRAL if the last message was NOT LIFT_NEUTRAL
                     if state.last_lift_message.as_ref().map(|m| m.command) != Some(LIFT_NEUTRAL) {
                         // ack_received = false;
@@ -521,7 +521,7 @@ pub fn read_joystick_ui(
                         serial.write_all(&serialized).unwrap();
                         state.last_lift_message = Some(new_lift);
                         last_resend_time_lift = Instant::now();
-                    } 
+                    }
                     // Resend only if we haven't received an ACK
                     else if !ack_received && re_sending_fix && last_resend_time_lift.elapsed() >= critical_resend_interval {
                         // count += 1;
@@ -532,7 +532,7 @@ pub fn read_joystick_ui(
                         last_resend_time_lift = Instant::now();
                         last_acknowledge_time = Instant::now();
                     }
-                } 
+                }
                 // If it's a different lift command, send it normally
                 else if state.last_lift_message.as_ref() != Some(&new_lift) {
                     serial_data.ack_lift_neutral = false; // Reset ack_lift_neutral when switching lift command
@@ -545,8 +545,8 @@ pub fn read_joystick_ui(
                     last_acknowledge_time = Instant::now();
                 }
             }
-            
-    
+
+
             last_command_time = Instant::now();
         }
 

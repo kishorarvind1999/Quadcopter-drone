@@ -62,6 +62,7 @@ pub enum AppWindow {
     Calibration,
     YawControlled,
     FullControl,
+    HeightControl,
 }
 
 impl AppWindow {
@@ -73,6 +74,7 @@ impl AppWindow {
             AppWindow::Calibration => "Calibration",
             AppWindow::YawControlled => "YawControl",
             AppWindow::FullControl => "FullControl",
+            AppWindow::HeightControl => "HeightControl",
         }
     }
 }
@@ -136,6 +138,7 @@ impl eframe::App for MyApp {
                     "Calibration" => AppWindow::Calibration,
                     "YawControl" => AppWindow::YawControlled,
                     "FullControl" => AppWindow::FullControl,
+                    "HeightControl" => AppWindow::HeightControl,
                     _ => self.current_window.clone(),
                 };
             }
@@ -375,6 +378,9 @@ impl MyApp {
                             if ui.button("⚠️ Panic Mode").clicked() {
                                 send_mode_command(KB_PANIC_MODE);
                             }
+                            if ui.button("🚀 HEIGHT-Control Mode").clicked() {
+                                send_mode_command(HEIGHT_CONTROL_MODE);
+                            }
                         });
                     });
                 });
@@ -397,7 +403,7 @@ impl MyApp {
 
             // Show the error plots only in YawControlled or FullControl mode.
             if self.current_window == AppWindow::YawControlled
-                || self.current_window == AppWindow::FullControl
+                || self.current_window == AppWindow::FullControl || self.current_window == AppWindow::HeightControl
             {
                 // Pitch & Roll Error Plot
                 ui.collapsing("📊 Pitch & Roll Error Over Time", |ui| {
@@ -466,7 +472,7 @@ impl MyApp {
             }
 
             if self.current_window == AppWindow::YawControlled
-                || self.current_window == AppWindow::FullControl
+                || self.current_window == AppWindow::FullControl || self.current_window == AppWindow::HeightControl
             {
                 CollapsingHeader::new("⚙️ Control Tuning")
                     .default_open(true)
@@ -701,6 +707,7 @@ impl MyApp {
                     || self.current_window == AppWindow::Manual
                     || self.current_window == AppWindow::YawControlled
                     || self.current_window == AppWindow::FullControl
+                    || self.current_window == AppWindow::HeightControl
                 {
                     if let Some(kb) = &serial_data.keyboard_yprl {
                         ui.add_space(20.0);
