@@ -331,7 +331,6 @@ impl MyApp {
                         println!(
                             "Sending Command: {} with value: 0",
                             get_command_name_rest(READ_LOGS),
-                            1
                         );
                     }
                 });
@@ -503,7 +502,7 @@ impl MyApp {
         }
     
         if let Some(state) = &serial_data.state {
-            if state == "FullControl" || state == "Calibration" || state == "YawControl" || state == "RawSensing" {
+            if state == "FullControl" || state == "Calibration" || state == "YawControl" || state == "RawSensing" || state=="ReadLogs" {
                 if let Some(yaw_error) = serial_data.yaw_error {
                     ui.vertical_centered(|ui| {
                         ui.label("🔄 Yaw Error:");

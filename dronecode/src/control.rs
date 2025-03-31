@@ -17,6 +17,7 @@ use crate::pid::PID;
 
 
 pub fn control_loop() -> ! {
+
     set_tick_frequency(100);
     set_motor_max(500);
     let mut last = Instant::now();
@@ -115,7 +116,7 @@ pub fn control_loop() -> ! {
                 send_bytes(format!("Keyboard yprl values: Y {}, P {}, R {}, L {}\n", drone.keyboard_trim_yprl.yaw, drone.keyboard_trim_yprl.pitch, drone.keyboard_trim_yprl.roll, drone.keyboard_trim_yprl.lift).as_bytes());
             }
 
-            if drone.current_mode == States::FullControl || drone.current_mode == States::YawControl || drone.current_mode == States::Calibration {
+            if drone.current_mode == States::FullControl || drone.current_mode == States::YawControl || drone.current_mode == States::Calibration  ||  drone.current_mode == States::RawSensing || drone.current_mode==States::ReadLogs {
                 // send_bytes(format!("Yaw error: {}\n",yaw_error).as_bytes());
                 send_bytes(format!("Pitch error: {}\n",drone.ypr_setpoint.pitch - ypr.pitch).as_bytes());
                 send_bytes(format!("Roll error: {}\n",drone.ypr_setpoint.roll - ypr.roll).as_bytes());
