@@ -1,3 +1,9 @@
+// use tudelft_quadrupel::fixed::FixedI32;
+// use tudelft_quadrupel::fixed::types::extra::U6;
+
+// pub type f32 = FixedI32<U6>;
+
+
 #[derive(Debug, Clone, Copy)]
 pub struct KalmanFilter {
     pub angle_noise: f32,
@@ -15,13 +21,13 @@ impl KalmanFilter {
     // initialize Kalman Filter
     pub fn new() -> Self {
         KalmanFilter {
-            angle_noise: 0.0001,
-            bias_noise: 0.0001,
+            angle_noise: 0.001,
+            bias_noise: 0.001,
             measurement_noise: 0.001,
             angle: 0.,
             bias: 0.,
             rate: 0.,
-            error_covariance: [[0.1, 0.], [0., 0.1]],
+            error_covariance: [[0.1,0.], [0.,0.1]],
         }
     }
 

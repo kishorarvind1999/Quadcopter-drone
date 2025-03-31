@@ -14,6 +14,7 @@ use tudelft_quadrupel::mpu::{read_dmp_bytes, read_raw};
 use tudelft_quadrupel::time::{set_tick_frequency, wait_for_next_tick, Instant};
 
 pub fn control_loop() -> ! {
+
     set_tick_frequency(100);
     set_motor_max(500);
     let mut last = Instant::now();
@@ -21,8 +22,8 @@ pub fn control_loop() -> ! {
     let mut message = Message::new();
     let mut joystick = Joystick::new();
     let mut pid_yaw = PID::new(5, 0, 0);
-    let mut pid_pitch = PID::new(1, 1, 1);
-    let mut pid_roll = PID::new(1, 1, 1);
+    let mut pid_pitch = PID::new(87, 4,40);
+    let mut pid_roll = PID::new(87, 4, 40);
     let mut pid_height = PID::new(1, 0, 5);
     let mut flag = false;
     let mut low_battery_counter = 0; // Counter for low battery occurrences
@@ -173,6 +174,7 @@ pub fn control_loop() -> ! {
             if drone.current_mode == States::FullControl
                 || drone.current_mode == States::YawControl
                 || drone.current_mode == States::Calibration || drone.current_mode == States::HeightControl
+                || drone.current_mode == States::RawSensing || drone.current_mode==States::ReadLogs
             {
                 send_bytes_serialized(format!("Yaw error: {}\n", yaw_error).as_bytes());
                 send_bytes_serialized(

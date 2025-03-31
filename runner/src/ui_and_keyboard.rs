@@ -25,6 +25,8 @@ pub(crate) fn get_command_name_rest(command: i16) -> &'static str {
         CALIBRATION_MODE => "CALIBRATION_MODE",
         YAW_CONTROLLED_MODE => "YAW_CONTROLLED_MODE",
         FULL_CONTROL_MODE => "FULL_CONTROL_MODE",
+        RAW_SENSING_MODE => "RAW_SENSING_MODE",
+        READ_LOGS => "READ_LOGS",
         KP_CONST_PLUS => "KP_CONST_PLUS",
         KP_CONST_MINUS => "KP_CONST_MINUS",
         KI_CONST_PLUS => "KI_CONST_PLUS",
@@ -63,6 +65,8 @@ pub enum AppWindow {
     YawControlled,
     FullControl,
     HeightControl,
+    RawSensing,
+    ReadLogs,
 }
 
 impl AppWindow {
@@ -75,6 +79,8 @@ impl AppWindow {
             AppWindow::YawControlled => "YawControl",
             AppWindow::FullControl => "FullControl",
             AppWindow::HeightControl => "HeightControl",
+            AppWindow::RawSensing => "RawSensing",
+            AppWindow::ReadLogs => "ReadLogs",
         }
     }
 }
@@ -139,6 +145,7 @@ impl eframe::App for MyApp {
                     "YawControl" => AppWindow::YawControlled,
                     "FullControl" => AppWindow::FullControl,
                     "HeightControl" => AppWindow::HeightControl,
+                    "RawSensing" => AppWindow::RawSensing,
                     _ => self.current_window.clone(),
                 };
             }
@@ -381,6 +388,13 @@ impl MyApp {
                             if ui.button("🚀 HEIGHT-Control Mode").clicked() {
                                 send_mode_command(HEIGHT_CONTROL_MODE);
                             }
+                            if ui.button("📟 Raw Sensing Mode").clicked() {
+                                send_mode_command(RAW_SENSING_MODE);
+                                self.current_window = AppWindow::RawSensing;
+                            }
+                            if ui.button("Read Logs").clicked() {
+                                send_mode_command(READ_LOGS);
+                            }
                         });
                     });
                 });
@@ -403,7 +417,7 @@ impl MyApp {
 
             // Show the error plots only in YawControlled or FullControl mode.
             if self.current_window == AppWindow::YawControlled
-                || self.current_window == AppWindow::FullControl || self.current_window == AppWindow::HeightControl
+                || self.current_window == AppWindow::FullControl || self.current_window == AppWindow::HeightControl || self.current_window == AppWindow::RawSensing
             {
                 // Pitch & Roll Error Plot
                 ui.collapsing("📊 Pitch & Roll Error Over Time", |ui| {
@@ -472,7 +486,8 @@ impl MyApp {
             }
 
             if self.current_window == AppWindow::YawControlled
-                || self.current_window == AppWindow::FullControl || self.current_window == AppWindow::HeightControl
+                || self.current_window == AppWindow::FullControl || self.current_window == AppWindow::HeightControl || self.current_window == AppWindow::RawSensing 
+
             {
                 CollapsingHeader::new("⚙️ Control Tuning")
                     .default_open(true)
@@ -652,7 +667,7 @@ impl MyApp {
                             });
 
                         // PID values section
-                        if state == "YawControl" || state == "FullControl" {
+                        if state == "YawControl" || state == "FullControl" || state == "RawSensing" || state=="ReadLogs" {
                             CollapsingHeader::new("⚙️ PID Values")
                                 .default_open(true)
                                 .show(ui, |ui| {
@@ -675,7 +690,7 @@ impl MyApp {
                                         });
                                     }
 
-                                    if state == "FullControl" {
+                                    if state == "FullControl" || state == "RawSensing" || state=="ReadLogs" {
                                         if let (Some(pitch_kp), Some(pitch_ki), Some(pitch_kd)) = (
                                             serial_data.pid_pitch_roll_kp,
                                             serial_data.pid_pitch_roll_ki,
@@ -708,6 +723,8 @@ impl MyApp {
                     || self.current_window == AppWindow::YawControlled
                     || self.current_window == AppWindow::FullControl
                     || self.current_window == AppWindow::HeightControl
+                    || self.current_window == AppWindow::RawSensing
+                    || self.current_window == AppWindow::ReadLogs
                 {
                     if let Some(kb) = &serial_data.keyboard_yprl {
                         ui.add_space(20.0);

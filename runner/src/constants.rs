@@ -38,6 +38,7 @@ pub const FULL_CONTROL_MODE: i16 = 29;
 pub const NO_JOYSTICK_CONNECTED: i16 = 30;
 pub const ACKNOWLEDGE_MESSAGE: i16 = 31;
 
+
 // Command mappings for yaw control tuning (for UI buttons)
 pub const KP_CONST_PLUS: i16 = 32;
 pub const KP_CONST_MINUS: i16 = 33;
@@ -46,4 +47,7 @@ pub const KD_CONST_MINUS: i16 = 35;
 pub const KI_CONST_PLUS: i16 = 36;
 pub const KI_CONST_MINUS: i16 = 37;
 
-pub const HEIGHT_CONTROL_MODE: i16 = 39;
+// Extra Modes
+pub const HEIGHT_CONTROL_MODE: i16 = 38;
+pub const RAW_SENSING_MODE: i16 = 39;
+pub const READ_LOGS:i16=40;

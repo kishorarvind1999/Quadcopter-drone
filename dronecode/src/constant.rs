@@ -47,4 +47,6 @@ pub const KI_CONST_PLUS: i16 = 36;
 pub const KI_CONST_MINUS: i16 = 37;
 
 // Extra Modes
-pub const HEIGHT_CONTROL_MODE: i16 = 39;
+pub const HEIGHT_CONTROL_MODE: i16 = 38;
+pub const RAW_SENSING_MODE: i16 = 39;
+pub const READ_LOGS:i16=40;
