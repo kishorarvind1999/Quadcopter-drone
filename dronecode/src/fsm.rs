@@ -791,30 +791,17 @@ impl DroneMode {
             dt,
         );
 
-        // send_bytes(
-        //     format!(
-        //         "Yaw raw angle: {}\tPitch raw angle: {}\tRoll raw angle: {}\n",
-        //         yaw_angle, pitch_angle, roll_angle
-        //     )
-        //     .as_bytes(),
-        // );
 
-        // yaw_angle=yaw_angle;
-        // roll_angle = roll_angle / I32F6::from_num(10);
+
 
         yaw_angle = self.yaw_kf.update(yaw_angle, yaw_rate_rads, dt);
         pitch_angle = self.pitch_kf.update(pitch_angle, pitch_rate_rads, dt);
         roll_angle = self.roll_kf.update(roll_angle, roll_rate_rads, dt);
 
-        let desired_yaw_rate = self.joystick_yprl.yaw / 10; //scale yaw values from -200/200 -> -20/20
-        let current_yaw_rate = self.get_yaw_angle_rate(yaw_angle, dt) / 10000.0; //multiply with scale to get it in range -20/20
+        let desired_yaw_rate = self.joystick_yprl.yaw / 10;
+        let current_yaw_rate = self.get_yaw_angle_rate(yaw_angle, dt) / 10.0; 
 
         //   * I32F6::from_num(10000.0); //multiply with scale to get it in range -20/20
-
-        // send_bytes(format!(
-        //     "Raw measured: Yaw : {} Pitch : {} Roll : {}\n"
-        //     ,yaw_angle, pitch_angle, roll_angle,
-        // ).as_bytes());
 
         // send_bytes(format!(
         //     "Raw measured: Yaw : {} Pitch : {} Roll : {}\n"
@@ -822,13 +809,7 @@ impl DroneMode {
         // ).as_bytes());
 
 
-        // send_bytes(
-        //     format!(
-        //         "Yaw filter angle: {}\tPitch filter angle: {}\tRoll filter angle: {}\n",
-        //         yaw_angle, pitch_angle, roll_angle
-        //     )
-        //     .as_bytes(),
-        // );
+
         // send_bytes(format!(
         //     "dmp: Yaw : {} Pitch : {} Roll : {}\n"
         //     ,ypr.yaw, ypr.pitch, ypr.roll,
