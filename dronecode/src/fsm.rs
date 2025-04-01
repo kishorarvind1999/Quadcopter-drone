@@ -670,18 +670,18 @@ impl DroneMode {
             pid_roll.pid_correction(I64F34::from_num(self.ypr_setpoint.roll), I64F34::from_num(ypr.roll), self.last_dtt) as i16;
     
         // Accumulate dt (assumed to be in milliseconds) and print every 100 ms.
-        self.print_accum_ms += self.last_dtt;
-        if self.print_accum_ms >= 200.0 {
-            send_bytes_serialized(
-                format!(
-                    "Yaw correction: {}\tPitch correction: {}\tRoll correction: {}\n",
-                    yaw_correction, pitch_correction, roll_correction
-                )
-                .as_bytes(),
-            );
-            // Reset the accumulator after printing.
-            self.print_accum_ms = 0.0;
-        }
+        // self.print_accum_ms += self.last_dtt;
+        // if self.print_accum_ms >= 200.0 {
+        //     send_bytes_serialized(
+        //         format!(
+        //             "Yaw correction: {}\tPitch correction: {}\tRoll correction: {}\n",
+        //             yaw_correction, pitch_correction, roll_correction
+        //         )
+        //         .as_bytes(),
+        //     );
+        //     // Reset the accumulator after printing.
+        //     self.print_accum_ms = 0.0;
+        // }
     
         // Declare motors before using
         let mut motors: [u16; 4];
@@ -690,8 +690,8 @@ impl DroneMode {
         if self.joystick_yprl.pitch == 0 && self.joystick_yprl.roll == 0 {
             motors = compute_motor_values(
                 self.joystick_yprl.yaw + yaw_correction,
-                pitch_correction,
-                roll_correction,
+                pitch_correction + self.keyboard_trim_yprl.pitch,
+                roll_correction + self.keyboard_trim_yprl.roll,
                 self.joystick_yprl.lift,
             );
         } else {
