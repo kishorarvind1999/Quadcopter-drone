@@ -5,7 +5,7 @@ use crate::butterworth_filter::ButterWorthFilter;
 use crate::comms::{send_bytes_serialized, Message};
 use crate::kalman_filter::KalmanFilter;
 use crate::pid::{I64F34, PID};
-use crate::yaw_pitch_roll::{YawPitchRoll, YawPitchRollLift};
+use crate::yaw_pitch_roll::{angle_calc, YawPitchRoll, YawPitchRollLift};
 use crate::{constant::*, pid};
 use alloc::format;
 use alloc::string::ToString;
@@ -79,13 +79,13 @@ pub struct DroneMode {
     pub joystick_yprl: YawPitchRollLift,
     pub keyboard_trim_yprl: YawPitchRollLift,
     pub ack: i16,
-    pub last_yaw: f32,
+    pub last_yaw: I64F34,
     pub bat: u16,
-    pub last_dtt: f32,
+    pub last_dtt: I64F34,
     pub yaw_bw: ButterWorthFilter,
     pub pitch_bw: ButterWorthFilter,
     pub roll_bw: ButterWorthFilter,
-    pub print_accum_ms: f32,
+    pub print_accum_ms: I64F34,
     pub yaw_kf: KalmanFilter,
     pub pitch_kf: KalmanFilter,
     pub roll_kf: KalmanFilter,
@@ -100,9 +100,9 @@ impl DroneMode {
             pending_mode: None,
             // ypr_setpoint: YawPitchRoll {yaw: I64F34::from_num(0.0), pitch: I64F34::from_num(0.0), roll: I64F34::from_num(0.0)},
             ypr_setpoint: YawPitchRoll {
-                yaw: 0.0,
-                pitch: 0.0,
-                roll: 0.0,
+                yaw: I64F34::from_num(0),
+                pitch: I64F34::from_num(0),
+                roll: I64F34::from_num(0),
             },
             pressure_setpoint: 0,
             joystick_yprl: YawPitchRollLift {
@@ -119,17 +119,17 @@ impl DroneMode {
             },
             ack: 0,
 
-            // raw modre values
+            // raw mode values
             yaw_kf: KalmanFilter::new(),
             pitch_kf: KalmanFilter::new(),
             roll_kf: KalmanFilter::new(),
-            last_yaw: 0.0,
+            last_yaw: I64F34::from_num(0),
             bat: 0,
-            last_dtt: 10.0,
-            yaw_bw: ButterWorthFilter::new(2.0),
-            pitch_bw: ButterWorthFilter::new(2.0),
-            roll_bw: ButterWorthFilter::new(2.0),
-            print_accum_ms: 0.0,
+            last_dtt: I64F34::from_num(10),
+            yaw_bw: ButterWorthFilter::new(I64F34::from_num(2)),
+            pitch_bw: ButterWorthFilter::new(I64F34::from_num(2)),
+            roll_bw: ButterWorthFilter::new(I64F34::from_num(2)),
+            print_accum_ms: I64F34::from_num(0),
         }
     }
 
@@ -617,12 +617,12 @@ impl DroneMode {
         // set joystick_yprl values in drone struct - same as manual mode
         let _ = self.handle_manual_mode(message);
 
-        let current_yaw_rate = I64F34::from_num(self.get_yaw_rate(ypr) * 10000.0);
-        let desired_yaw_rate = I64F34::from_num(self.joystick_yprl.yaw / 10); //scale yaw values from -200/200 -> -20/20
+        let current_yaw_rate = self.get_yaw_rate(ypr) * 10000;
+        let desired_yaw_rate = self.joystick_yprl.yaw / 10; //scale yaw values from -200/200 -> -20/20
 
         // get the correction value from PID controller and add that to the motor values + ensure motor values are between 180-500
         let yaw_correction = 
-            pid_yaw.pid_correction(desired_yaw_rate, current_yaw_rate, self.last_dtt) as i16;
+            pid_yaw.pid_correction(I64F34::from_num(desired_yaw_rate), current_yaw_rate, self.last_dtt) as i16;
 
         let motors = compute_motor_values(
             self.joystick_yprl.yaw + yaw_correction,
@@ -632,7 +632,7 @@ impl DroneMode {
         );
         
 
-        let error = desired_yaw_rate - current_yaw_rate;
+        let error = I64F34::from_num(desired_yaw_rate) - current_yaw_rate;
         // Accumulate dt (assumed to be in milliseconds) and print every 100 ms.
         self.print_accum_ms += self.last_dtt;
         if self.print_accum_ms >= 100.0 {
@@ -640,7 +640,7 @@ impl DroneMode {
                 format!("Error: {} \tYaw correction: {} \n", error, yaw_correction).as_bytes(),
             );
             // Reset the accumulator after printing.
-            self.print_accum_ms = 0.0;
+            self.print_accum_ms = I64F34::from_num(0);
         }
 
         // send_bytes_serialized(format!("Yaw - 0: {}, 1: {}, 2: {}, 3: {} \n", motors[0], motors[1], motors[2], motors[3]).as_bytes());
@@ -658,16 +658,16 @@ impl DroneMode {
         // Calculate motor values from joystick input (same as manual mode)
         let _ = self.handle_manual_mode(message);
     
-        let current_yaw_rate = self.get_yaw_rate(ypr) * 10000.0;
+        let current_yaw_rate = self.get_yaw_rate(ypr) * 10000;
         let desired_yaw_rate = (self.joystick_yprl.yaw / 10) as f64;
     
         // Get PID corrections
         let yaw_correction = 
-        pid_yaw.pid_correction(I64F34::from_num(desired_yaw_rate), I64F34::from_num(current_yaw_rate), self.last_dtt) as i16;
+        pid_yaw.pid_correction(I64F34::from_num(desired_yaw_rate), current_yaw_rate, self.last_dtt) as i16;
         let pitch_correction = 
-            pid_pitch.pid_correction(I64F34::from_num(self.ypr_setpoint.pitch), I64F34::from_num(ypr.pitch), self.last_dtt) as i16;
+            pid_pitch.pid_correction(self.ypr_setpoint.pitch, ypr.pitch, self.last_dtt) as i16;
         let roll_correction = 
-            pid_roll.pid_correction(I64F34::from_num(self.ypr_setpoint.roll), I64F34::from_num(ypr.roll), self.last_dtt) as i16;
+            pid_roll.pid_correction(self.ypr_setpoint.roll, ypr.roll, self.last_dtt) as i16;
     
         // Accumulate dt (assumed to be in milliseconds) and print every 100 ms.
         self.print_accum_ms += self.last_dtt;
@@ -680,7 +680,7 @@ impl DroneMode {
                 .as_bytes(),
             );
             // Reset the accumulator after printing.
-            self.print_accum_ms = 0.0;
+            self.print_accum_ms = I64F34::from_num(0);
         }
     
         // Declare motors before using
@@ -709,7 +709,7 @@ impl DroneMode {
     
     
     // Change get_yaw_rate so it uses the dt provided by the control loop.
-    pub fn get_yaw_rate(&mut self, ypr: &YawPitchRoll) -> f32 {
+    pub fn get_yaw_rate(&mut self, ypr: &YawPitchRoll) -> I64F34 {
         // use the dt provided from the control loop (last_dtt)
         let dt = self.last_dtt;
         // send_bytes_serialized(format!("Dtt {} - \n", dt).as_bytes());
@@ -728,32 +728,32 @@ impl DroneMode {
     ) {
         let _ = self.handle_manual_mode(message);
 
-        let yaw_angle = self.yaw_bw.apply(ypr.yaw);
-        let pitch_angle = self.pitch_bw.apply(ypr.pitch);
-        let roll_angle = self.roll_bw.apply(ypr.roll);
+        let yaw_angle = self.yaw_bw.apply_fixedpoint(ypr.yaw);
+        let pitch_angle = self.pitch_bw.apply_fixedpoint(ypr.pitch);
+        let roll_angle = self.roll_bw.apply_fixedpoint(ypr.roll);
 
         // let current_yaw_rate = self.get_yaw_rate(ypr) * I64F34::from_num(10000.0); //multiply with scale to get it in range -20/20
-        let current_yaw_rate = self.get_yaw_rate(ypr) * 10000.0;
+        let current_yaw_rate = self.get_yaw_rate(ypr) * 10000;
         let desired_yaw_rate = I64F34::from_num(self.joystick_yprl.yaw / 10); //scale yaw values from -200/200 -> -20/20
 
-        let current_pressure = read_pressure() as f32;
+        let current_pressure = read_pressure();
 
         let target_pressure =
-            self.pressure_setpoint as f32 + (self.joystick_yprl.lift as f32) * -1.0;
+            self.pressure_setpoint as i16 + self.joystick_yprl.lift * -1;
 
         let yaw_correction = pid_yaw.pid_correction(
             desired_yaw_rate,
-            I64F34::from_num(current_yaw_rate),
+            current_yaw_rate,
             self.last_dtt,
         ) as i16;
         let pitch_correction = pid_pitch.pid_correction(
-            I64F34::from_num(self.ypr_setpoint.pitch),
-            I64F34::from_num(ypr.pitch),
+            self.ypr_setpoint.pitch,
+            ypr.pitch,
             self.last_dtt,
         ) as i16;
         let roll_correction = pid_roll.pid_correction(
-            I64F34::from_num(self.ypr_setpoint.roll),
-            I64F34::from_num(ypr.roll),
+            self.ypr_setpoint.roll,
+            ypr.roll,
             self.last_dtt,
         ) as i16;
 
@@ -824,11 +824,11 @@ impl DroneMode {
         let pitch_rate_rads = (gyro.x as f32 / 16.4) * (PI / 180.0);
         let roll_rate_rads = (gyro.y as f32 / 16.4) * (PI / 180.0);
 
-        let (mut yaw_angle, mut pitch_angle, mut roll_angle) = self.get_ypr_angles(
-            pitch_acc as f32,
-            roll_acc as f32,
-            yaw_acc as f32,
-            yaw_rate_rads as f32,
+        let (mut yaw_angle, mut pitch_angle, mut roll_angle) = self.get_ypr_angles_fixedpoint(
+            I64F34::from_num(pitch_acc),
+            I64F34::from_num(roll_acc),
+            I64F34::from_num(yaw_acc),
+            I64F34::from_num(yaw_rate_rads),
             self.last_dtt,
         );
 
@@ -914,7 +914,7 @@ impl DroneMode {
 //             send_bytes_serialized(format!("Roll correction: {}\t ", roll_correction,).as_bytes());
 // // 
             // Reset the accumulator after printing.
-            self.print_accum_ms = 0.0;
+            self.print_accum_ms = I64F34::from_num(0);
         }
 
         // Pitch and Roll correction values are applied only when the joystick pitch and roll is 0
@@ -976,6 +976,26 @@ impl DroneMode {
 
         // (I32F6::from_num(yaw_angle), I32F6::from_num(pitch_angle), I32F6::from_num(roll_angle))
         (I64F34::from_num(yaw_angle), I64F34::from_num(pitch_angle), I64F34::from_num(roll_angle))
+    }
+
+    pub fn get_ypr_angles_fixedpoint(
+        &mut self,
+        accel_x: I64F34,
+        accel_y: I64F34,
+        accel_z: I64F34,
+        gyro_z: I64F34,
+        dt: I64F34,
+    ) -> (I64F34, I64F34, I64F34) {
+        let yaw_angle = gyro_z * dt; // *5.0
+
+        let pitch_angle = angle_calc(
+            accel_x,
+            (accel_y * accel_y + accel_z * accel_z).sqrt(),
+            I64F34::from_num(0)
+        );
+        let roll_angle = angle_calc(accel_y, accel_z, I64F34::from_num(0));
+
+        (yaw_angle, pitch_angle, roll_angle)
     }
 }
 

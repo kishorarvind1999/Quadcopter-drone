@@ -35,7 +35,7 @@ impl PID {
         }
     }
 
-    pub fn pid_correction(&mut self, setpoint: I64F34, measured: I64F34, dt: f32) -> i32 {
+    pub fn pid_correction(&mut self, setpoint: I64F34, measured: I64F34, dt: I64F34) -> i32 {
         // let scale = 65536; // dividing with 2^16 to get the fractional part
         // let dt = 10; //assume the loop runs every 10ms
 
