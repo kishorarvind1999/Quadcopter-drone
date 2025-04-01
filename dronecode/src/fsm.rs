@@ -5,14 +5,11 @@ use crate::butterworth_filter::ButterWorthFilter;
 use crate::comms::{send_bytes_serialized, Message};
 use crate::kalman_filter::KalmanFilter;
 use crate::pid::{I64F34, PID};
-use crate::yaw_pitch_roll::{angle_calc, YawPitchRoll, YawPitchRollLift};
+use crate::yaw_pitch_roll::{angle_calc, YawPitchRoll, YawPitchRollLift, DEG_TO_RAD, GYRO_SCALE};
 use crate::{constant::*, pid};
 use alloc::format;
 use alloc::string::ToString;
-use core::f32::consts::PI;
 use core::fmt::Write;
-use core::ptr::write_bytes;
-use core::result::Result;
 use micromath::F32Ext;
 use tudelft_quadrupel::barometer::read_pressure;
 use tudelft_quadrupel::fixed::traits::FixedSigned;
@@ -20,8 +17,7 @@ use tudelft_quadrupel::flash;
 use tudelft_quadrupel::led::Led::{Green, Red, Yellow};
 use tudelft_quadrupel::motor::{get_motors, set_motors};
 use tudelft_quadrupel::mpu::read_raw;
-use tudelft_quadrupel::time::{assembly_delay, Instant};
-use tudelft_quadrupel::time::{set_tick_frequency, wait_for_next_tick};
+use tudelft_quadrupel::time::assembly_delay;
 
 static mut FLASH_INDEX: u32 = 0x000000; // Start address
 static mut FLASH_READ_INDEX: u32 = 0x000000; // Start read address
@@ -800,35 +796,43 @@ impl DroneMode {
         let pitch_g = gyro.x;
         let roll_g = gyro.y;
 
-        unsafe {
-            let buffer: [f32; 6] = [
-                yaw_acc as f32, pitch_acc as f32, roll_acc as f32, 
-                yaw_g as f32, pitch_g as f32, roll_g as f32
-            ];
-            // send_bytes_serialized(format!("****** ya {},pa {},ra {}, yg {}, pg {}, rg {}", yaw_acc, pitch_acc, roll_acc, yaw_g, pitch_g, roll_g).as_bytes());
-            let mut byte_buffer = [0u8; 24]; // 6 floats * 4 bytes
-        
-            for i in 0..6 {
-                byte_buffer[i * 4..(i + 1) * 4].copy_from_slice(&buffer[i].to_ne_bytes());
-            }
-        
-            // Write in 8-byte chunks
-            for chunk in byte_buffer.chunks(8) {
+        let buffer: [i16; 6] = [
+            yaw_acc, pitch_acc, roll_acc,
+            yaw_g, pitch_g, roll_g
+        ];
+        // send_bytes_serialized(format!("****** ya {},pa {},ra {}, yg {}, pg {}, rg {}", yaw_acc, pitch_acc, roll_acc, yaw_g, pitch_g, roll_g).as_bytes());
+        let mut byte_buffer = [0u8; 12]; // 6 i16 * 2 bytes
+
+        for i in 0..6 {
+            byte_buffer[i * 2..(i + 1) * 2].copy_from_slice(&buffer[i].to_ne_bytes());
+        }
+
+        // Write in 8-byte chunks
+        for chunk in byte_buffer.chunks(8) {
+            unsafe {
                 flash::flash_write_bytes(FLASH_INDEX, chunk).unwrap();
                 FLASH_INDEX += 8; // Move forward by 8 bytes per write
             }
         }
-        
 
-        let yaw_rate_rads = (gyro.z as f32 / 16.4) * (PI / 180.0);
-        let pitch_rate_rads = (gyro.x as f32 / 16.4) * (PI / 180.0);
-        let roll_rate_rads = (gyro.y as f32 / 16.4) * (PI / 180.0);
+        // let yaw_rate_rads = (gyro.z as f32 / 16.4) * (PI / 180.0);
+        // let pitch_rate_rads = (gyro.x as f32 / 16.4) * (PI / 180.0);
+        // let roll_rate_rads = (gyro.y as f32 / 16.4) * (PI / 180.0);
+
+        let gyro_z = I64F34::from_num(gyro.z);
+        let gyro_x = I64F34::from_num(gyro.x);
+        let gyro_y = I64F34::from_num(gyro.y);
+
+        // Convert gyro readings to radians per second using fixed-point arithmetic
+        let yaw_rate_rads = (gyro_z / GYRO_SCALE) * DEG_TO_RAD;
+        let pitch_rate_rads = (gyro_x / GYRO_SCALE) * DEG_TO_RAD;
+        let roll_rate_rads = (gyro_y / GYRO_SCALE) * DEG_TO_RAD;
 
         let (mut yaw_angle, mut pitch_angle, mut roll_angle) = self.get_ypr_angles_fixedpoint(
             I64F34::from_num(pitch_acc),
             I64F34::from_num(roll_acc),
             I64F34::from_num(yaw_acc),
-            I64F34::from_num(yaw_rate_rads),
+            yaw_rate_rads,
             self.last_dtt,
         );
 
@@ -836,18 +840,16 @@ impl DroneMode {
         // let mut pitch_angle=I64F34::from_num(pitch_angle_val);
         // let mut roll_angle=I64F34::from_num(roll_angle_val);
 
-
-
         yaw_angle = self.
         yaw_kf
-        .update(I64F34::from_num(yaw_angle), I64F34::from_num(yaw_rate_rads), I64F34::from_num(self.last_dtt));
+        .update(yaw_angle, yaw_rate_rads, self.last_dtt);
 
         pitch_angle = self
             .pitch_kf
-            .update(I64F34::from_num(pitch_angle), I64F34::from_num(pitch_rate_rads), I64F34::from_num(self.last_dtt));
+            .update(pitch_angle, pitch_rate_rads, self.last_dtt);
         roll_angle = self
             .roll_kf
-            .update(I64F34::from_num(roll_angle), I64F34::from_num(roll_rate_rads), I64F34::from_num(self.last_dtt));
+            .update(roll_angle, roll_rate_rads, self.last_dtt);
 
         // let desired_yaw_rate = self.joystick_yprl.yaw/10;
         let desired_yaw_rate = I64F34::from_num(self.joystick_yprl.yaw / 10); //scale yaw values from -200/200 -> -20/20

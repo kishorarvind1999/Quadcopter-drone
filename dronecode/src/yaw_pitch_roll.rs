@@ -1,6 +1,13 @@
 use crate::pid::I64F34;
 use tudelft_quadrupel::mpu::structs::Quaternion;
 
+pub const ARCTAN_CONSTANT_1: I64F34 = I64F34::unwrapped_from_str("0.273");
+pub const ARCTAN_CONSTANT_2: I64F34 = I64F34::unwrapped_from_str("1.0584");
+pub const PI_BY_TWO: I64F34 = I64F34::unwrapped_from_str("1.5707");
+pub const PI: I64F34 = I64F34::unwrapped_from_str("3.1415");
+pub const GYRO_SCALE: I64F34 = I64F34::unwrapped_from_str("16.4");
+pub const DEG_TO_RAD: I64F34 = I64F34::unwrapped_from_str("0.01745");
+
 /// This struct holds the yaw, pitch, and roll that the drone thinks it is in.
 /// The struct is currently implemented using `f32`, you may want to change this to use fixed point arithmetic.
 #[derive(Debug, Copy, Clone)]
@@ -56,10 +63,6 @@ impl From<Quaternion> for YawPitchRoll {
     }
 }
 
-
-pub const ARCTAN_CONSTANT_1: I64F34 = I64F34::unwrapped_from_str("0.273");
-pub const ARCTAN_CONSTANT_2: I64F34 = I64F34::unwrapped_from_str("1.0584");
-pub const PI_BY_TWO: I64F34 = I64F34::unwrapped_from_str("1.5707");
 pub fn angle_calc(x: I64F34, y: I64F34, z: I64F34) -> I64F34 {
     let denominator = y.hypot(z);
     let mut angle = I64F34::ZERO;
