@@ -116,7 +116,7 @@ import struct
 
 def plot_filtered_values(terminal_data):
     """Extract and plot yaw, pitch, and roll filtered values."""
-    pattern = r"Pitch filtered:\s*(-?\d+\.\d+)\s*Roll filtered:\s*(-?\d+\.\d+)\s*Yaw filtered:\s*(-?\d+\.\d+)"
+    pattern = r"Yaw filtered:\s*(-?\d+\.\d+)\s*Pitch filtered:\s*(-?\d+\.\d+)\s*Roll filtered:\s*(-?\d+\.\d+)"
     matches = re.findall(pattern, terminal_data)
     
     if not matches:
@@ -200,7 +200,7 @@ def plot_sensor_data(yaw_acc, pitch_acc, roll_acc, yaw_gyro, pitch_gyro, roll_gy
 
     plt.subplot(3, 1, 1)
     plt.plot(time_steps, yaw_acc, label="Yaw Acc", color="r")
-    plt.plot(time_steps, yaw_gyro, label="Yaw Gyro", color="r", linestyle="dashed")
+    plt.plot(time_steps, yaw_gyro, label="Yaw Gyro", color="y", linestyle="dashed")
     plt.title("Yaw Accelerometer & Gyro")
     plt.xlabel("Time Step")
     plt.ylabel("Yaw")
@@ -208,7 +208,7 @@ def plot_sensor_data(yaw_acc, pitch_acc, roll_acc, yaw_gyro, pitch_gyro, roll_gy
 
     plt.subplot(3, 1, 2)
     plt.plot(time_steps, pitch_acc, label="Pitch Acc", color="b")
-    plt.plot(time_steps, pitch_gyro, label="Pitch Gyro", color="b", linestyle="dashed")
+    plt.plot(time_steps, pitch_gyro, label="Pitch Gyro", color="y", linestyle="dashed")
     plt.title("Pitch Accelerometer & Gyro")
     plt.xlabel("Time Step")
     plt.ylabel("Pitch")
@@ -216,7 +216,7 @@ def plot_sensor_data(yaw_acc, pitch_acc, roll_acc, yaw_gyro, pitch_gyro, roll_gy
 
     plt.subplot(3, 1, 3)
     plt.plot(time_steps, roll_acc, label="Roll Acc", color="g")
-    plt.plot(time_steps, roll_gyro, label="Roll Gyro", color="g", linestyle="dashed")
+    plt.plot(time_steps, roll_gyro, label="Roll Gyro", color="y", linestyle="dashed")
     plt.title("Roll Accelerometer & Gyro")
     plt.xlabel("Time Step")
     plt.ylabel("Roll")
