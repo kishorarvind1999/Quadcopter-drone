@@ -22,8 +22,8 @@ pub fn control_loop() -> ! {
     let mut message = Message::new();
     let mut joystick = Joystick::new();
     let mut pid_yaw = PID::new(5, 0, 0);
-    let mut pid_pitch = PID::new(87, 4,40);
-    let mut pid_roll = PID::new(87, 4, 40);
+    let mut pid_pitch = PID::new(110, 2,213);
+    let mut pid_roll = PID::new(110, 2, 213);
     let mut pid_height = PID::new(1, 0, 5);
     let mut flag = false;
     let mut low_battery_counter = 0; // Counter for low battery occurrences

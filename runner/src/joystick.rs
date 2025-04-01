@@ -40,7 +40,7 @@ impl JoystickState {
             // Ignore throttle axis (LeftStickY) for movement.
             let others_neutral = self.axes.iter()
             .filter(|(axis, _)| **axis != Axis::Unknown) // ignore throttle axis
-            .all(|(_, &v)| v.abs() < 0.1)
+            .all(|(_, &v)| v.abs() < 0.2)
             && self.buttons.values().all(|&v| v == 0.0);
 
             // If all non-throttle inputs are neutral and throttle is not even present,

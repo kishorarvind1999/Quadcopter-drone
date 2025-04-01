@@ -423,9 +423,9 @@ impl DroneMode {
                 self.joystick_yprl.pitch = if pitch.abs() < 25 {
                     0
                 } else if pitch > 0 {
-                    pitch + 25
+                    ((pitch + 25) * 2 ) / 9
                 } else {
-                    pitch - 25
+                    ((pitch - 25) * 2 ) / 9
                 };
             }
             ROLL_LEFT | ROLL_RIGHT => {
@@ -433,9 +433,9 @@ impl DroneMode {
                 self.joystick_yprl.roll = if roll.abs() < 25 {
                     0
                 } else if roll > 0 {
-                    roll - 25
+                    ((roll + 25) * 2) / 9
                 } else {
-                    roll + 25
+                    ((roll - 25) * 2) / 9
                 };
             }
             YAW_LEFT | YAW_RIGHT => {
@@ -443,9 +443,9 @@ impl DroneMode {
                 self.joystick_yprl.yaw = if yaw.abs() < 25 {
                     0
                 } else if yaw > 0 {
-                    yaw - 25
+                    ((yaw + 25) * 2) / 10
                 } else {
-                    yaw + 25
+                    ((yaw - 25) * 2) / 10
                 };
             }
 
@@ -615,9 +615,8 @@ impl DroneMode {
         let desired_yaw_rate = I64F34::from_num(self.joystick_yprl.yaw / 10); //scale yaw values from -200/200 -> -20/20
 
         // get the correction value from PID controller and add that to the motor values + ensure motor values are between 180-500
-        let yaw_correction = apply_deadband(
-            pid_yaw.pid_correction(desired_yaw_rate, current_yaw_rate, self.last_dtt) as i16,
-        );
+        let yaw_correction = 
+            pid_yaw.pid_correction(desired_yaw_rate, current_yaw_rate, self.last_dtt) as i16;
 
         let motors = compute_motor_values(
             self.joystick_yprl.yaw + yaw_correction,
@@ -657,15 +656,12 @@ impl DroneMode {
         let desired_yaw_rate = (self.joystick_yprl.yaw / 10) as f64;
     
         // Get PID corrections
-        let yaw_correction = apply_deadband(
-        pid_yaw.pid_correction(I64F34::from_num(desired_yaw_rate), I64F34::from_num(current_yaw_rate), self.last_dtt) as i16,
-        );
-        let pitch_correction = apply_deadband(
-            2 * pid_pitch.pid_correction(I64F34::from_num(self.ypr_setpoint.pitch), I64F34::from_num(ypr.pitch), self.last_dtt) as i16,
-        );
-        let roll_correction = apply_deadband(
-            2 * pid_roll.pid_correction(I64F34::from_num(self.ypr_setpoint.roll), I64F34::from_num(ypr.roll), self.last_dtt) as i16,
-        );
+        let yaw_correction = 
+        pid_yaw.pid_correction(I64F34::from_num(desired_yaw_rate), I64F34::from_num(current_yaw_rate), self.last_dtt) as i16;
+        let pitch_correction = 
+            pid_pitch.pid_correction(I64F34::from_num(self.ypr_setpoint.pitch), I64F34::from_num(ypr.pitch), self.last_dtt) as i16;
+        let roll_correction = 
+            pid_roll.pid_correction(I64F34::from_num(self.ypr_setpoint.roll), I64F34::from_num(ypr.roll), self.last_dtt) as i16;
     
         // Accumulate dt (assumed to be in milliseconds) and print every 100 ms.
         self.print_accum_ms += self.last_dtt;
