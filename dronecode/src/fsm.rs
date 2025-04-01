@@ -143,6 +143,9 @@ impl DroneMode {
         pid_pitch: &mut PID,
         pid_roll: &mut PID,
         pid_height: &mut PID,
+        pid_yaw_raw: &mut PID,
+        pid_pitch_raw: &mut PID,
+        pid_roll_raw: &mut PID,
     ) {
         // Helper closure to try switching modes requiring the joystick to be neutral.
         let try_switch_mode = |target_state: States, mode_msg: &str| -> States {
@@ -315,44 +318,44 @@ impl DroneMode {
                 EXIT | KB_PANIC_MODE => States::Panic,
                 KB_SAFE_MODE => States::Safe,
                 KP_CONST_PLUS | KB_TRIM_ROLL_PITCH_CONTROL_P_UP => {
-                    pid_pitch.kp += I64F34::from_num(1);
-                    pid_roll.kp += I64F34::from_num(1);
+                    pid_pitch_raw.kp += I64F34::from_num(1);
+                    pid_roll_raw.kp += I64F34::from_num(1);
                     States::RawSensing
                 }
                 KP_CONST_MINUS | KB_TRIM_ROLL_PITCH_CONTROL_P_DOWN => {
-                    if pid_pitch.kp > 0 {
-                        pid_pitch.kp -= I64F34::from_num(1);
+                    if pid_pitch_raw.kp > 0 {
+                        pid_pitch_raw.kp -= I64F34::from_num(1);
                     }
-                    if pid_roll.kp > 0 {
-                        pid_roll.kp -= I64F34::from_num(1);
+                    if pid_roll_raw.kp > 0 {
+                        pid_roll_raw.kp -= I64F34::from_num(1);
                     }
                     States::RawSensing
                 }
                 KD_CONST_PLUS | KB_TRIM_ROLL_PITCH_CONTROL_D_UP => {
-                    pid_pitch.kd += I64F34::from_num(1);
-                    pid_roll.kd += I64F34::from_num(1);
+                    pid_pitch_raw.kd += I64F34::from_num(1);
+                    pid_roll_raw.kd += I64F34::from_num(1);
                     States::RawSensing
                 }
                 KD_CONST_MINUS | KB_TRIM_ROLL_PITCH_CONTROL_D_DOWN => {
-                    if pid_pitch.kd > 0 {
-                        pid_pitch.kd -= I64F34::from_num(1);
+                    if pid_pitch_raw.kd > 0 {
+                        pid_pitch_raw.kd -= I64F34::from_num(1);
                     }
-                    if pid_roll.kd > 0 {
-                        pid_roll.kd -= I64F34::from_num(1);
+                    if pid_roll_raw.kd > 0 {
+                        pid_roll_raw.kd -= I64F34::from_num(1);
                     }
                     States::RawSensing
                 }
                 KI_CONST_PLUS => {
-                    pid_pitch.ki += I64F34::from_num(1);
-                    pid_roll.ki += I64F34::from_num(1);
+                    pid_pitch_raw.ki += I64F34::from_num(1);
+                    pid_roll_raw.ki += I64F34::from_num(1);
                     States::RawSensing
                 }
                 KI_CONST_MINUS => {
-                    if pid_pitch.ki > 0 {
-                        pid_pitch.ki -= I64F34::from_num(1);
+                    if pid_pitch_raw.ki > 0 {
+                        pid_pitch_raw.ki -= I64F34::from_num(1);
                     }
-                    if pid_roll.ki > 0 {
-                        pid_roll.ki -= I64F34::from_num(1);
+                    if pid_roll_raw.ki > 0 {
+                        pid_roll_raw.ki -= I64F34::from_num(1);
                     }
                     States::RawSensing
                 }
@@ -371,7 +374,7 @@ impl DroneMode {
             self.current_mode = States::Panic;
         }
 
-        self.process_state(message, ypr, pid_yaw, pid_pitch, pid_roll, pid_height);
+        self.process_state(message, ypr, pid_yaw, pid_pitch, pid_roll, pid_height,pid_yaw_raw, pid_pitch_raw, pid_roll_raw);
     }
 
     
@@ -384,6 +387,9 @@ impl DroneMode {
         pid_pitch: &mut PID,
         pid_roll: &mut PID,
         pid_height: &mut PID,
+        pid_yaw_raw: &mut PID,
+        pid_pitch_raw: &mut PID,
+        pid_roll_raw: &mut PID,
     ) {
         match self.current_mode {
             States::Safe => self.handle_safe_mode(),
@@ -398,7 +404,7 @@ impl DroneMode {
             States::Calibration => self.handle_calibration_mode(message, ypr),
             States::YawControl => self.handle_yaw_control_mode(message, ypr, pid_yaw),
             States::FullControl => self.handle_full_control_mode(message, ypr, pid_yaw, pid_pitch, pid_roll),
-            States::RawSensing => self.handle_raw_sensing_mode(message, ypr, pid_yaw, pid_pitch, pid_roll),
+            States::RawSensing => self.handle_raw_sensing_mode(message, ypr, pid_yaw_raw, pid_pitch_raw, pid_roll_raw),
             States::ReadLogs => self.handle_log_mode(),
 
 
@@ -518,7 +524,7 @@ impl DroneMode {
                 let mut byte_buffer: [u8; 8] = [0u8; 8];
                 loop {
                     let _read_val = flash::flash_read_bytes(FLASH_READ_INDEX, &mut byte_buffer);
-                    send_bytes_serialized(format!("flash data {:?} ", byte_buffer).as_bytes());
+                    // send_bytes_serialized(format!("flash data {:?} ", byte_buffer).as_bytes());
                     if FLASH_INDEX <= FLASH_READ_INDEX {
                         break;
                     }
@@ -782,9 +788,9 @@ impl DroneMode {
         &mut self,
         message: &Message,
         ypr: &YawPitchRoll,
-        pid_yaw: &mut PID,
-        pid_pitch: &mut PID,
-        pid_roll: &mut PID,
+        pid_yaw_raw: &mut PID,
+        pid_pitch_raw: &mut PID,
+        pid_roll_raw: &mut PID,
     ) {
         // send_bytes_serialized(b"Raw Mode\n");
         let mut motors = self.handle_manual_mode(message);
@@ -854,17 +860,17 @@ impl DroneMode {
 
         let current_yaw_rate = self.get_yaw_angle_rate(yaw_angle) *I64F34::from_num( -10.0);
 
-        let yaw_correction = pid_yaw.pid_correction(
+        let yaw_correction = pid_yaw_raw.pid_correction(
             desired_yaw_rate,
             current_yaw_rate,
             self.last_dtt,
         ) as i16;
-        let pitch_correction = 2 * pid_pitch.pid_correction(
+        let pitch_correction = 2 * pid_pitch_raw.pid_correction(
             I64F34::from_num(self.ypr_setpoint.pitch),
             pitch_angle,
             self.last_dtt,
         ) as i16;
-        let roll_correction = 2 * pid_roll.pid_correction(
+        let roll_correction = 2 * pid_roll_raw.pid_correction(
             I64F34::from_num(self.ypr_setpoint.roll),
             roll_angle,
             self.last_dtt,
@@ -939,13 +945,17 @@ impl DroneMode {
         //     yaw_acc, pitch_acc, roll_acc, yaw_g, pitch_g, roll_g
         // ).as_bytes());
 
-        send_bytes_serialized(
-            format!(
-                "Yaw correction: {} \tPitch correction: {} \tRoll correction: {}\n",
-                yaw_correction, pitch_correction, roll_correction
-            )
-            .as_bytes(),
-        );
+        // send_bytes_serialized(
+        //     format!(
+        //         "Yaw correction: {} \tPitch correction: {} \tRoll correction: {}\n",
+        //         yaw_correction, pitch_correction, roll_correction
+        //     )
+        //     .as_bytes(),
+        // );
+
+            send_bytes_serialized(format!("Yaw correction: {}\t  ", yaw_correction, ).as_bytes());
+            send_bytes_serialized(format!("Pitch correction: {}\t ", pitch_correction,).as_bytes());
+            send_bytes_serialized(format!("Roll correction: {}\t ", roll_correction,).as_bytes());
 
         set_motors(motors)
     }

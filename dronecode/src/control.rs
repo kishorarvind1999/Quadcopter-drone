@@ -24,6 +24,9 @@ pub fn control_loop() -> ! {
     let mut pid_pitch = PID::new(49, 5,174);
     let mut pid_roll = PID::new(49, 5, 174);
     let mut pid_height = PID::new(1, 0, 5);
+    let mut pid_yaw_raw = PID::new(13, 1, 2);
+    let mut pid_pitch_raw = PID::new(25, 1,1);
+    let mut pid_roll_raw = PID::new(25, 1, 5);
     let mut flag = false;
     let mut low_battery_counter = 0; // Counter for low battery occurrences
 
@@ -110,6 +113,9 @@ pub fn control_loop() -> ! {
             &mut pid_pitch,
             &mut pid_roll,
             &mut pid_height,
+            &mut pid_yaw_raw,
+            &mut pid_pitch_raw,
+            &mut pid_roll_raw,
         ); //change the state based on input
         drone.last_yaw = ypr.yaw;
 
