@@ -520,22 +520,22 @@ impl DroneMode {
     pub fn handle_log_mode(&mut self) {
         if self.current_mode == States::ReadLogs {
             // send_bytes_serialized(b"Reading log data \n");
-            // unsafe {
-            //     let mut byte_buffer: [u8; 8] = [0u8; 8];
-            //     loop {
-            //         let _read_val = flash::flash_read_bytes(FLASH_READ_INDEX, &mut byte_buffer);
-            //         send_bytes_serialized(format!("flash data {:?} ", byte_buffer).as_bytes());
-            //         if FLASH_INDEX <= FLASH_READ_INDEX {
-            //             break;
-            //         }
-            //         FLASH_READ_INDEX += 8;
-            //     }
+            unsafe {
+                let mut byte_buffer: [u8; 8] = [0u8; 8];
+                loop {
+                    let _read_val = flash::flash_read_bytes(FLASH_READ_INDEX, &mut byte_buffer);
+                    // send_bytes_serialized(format!("flash data {:?} ", byte_buffer).as_bytes());
+                    if FLASH_INDEX <= FLASH_READ_INDEX {
+                        break;
+                    }
+                    FLASH_READ_INDEX += 8;
+                }
 
-            //     // send_bytes_serialized(b"Reading done \n");
-            //     // send_bytes_serialized(b"Flash erased \n");
-            //     // flash::flash_read_byte(address)
-            // }
-            // let _read_val = flash::flash_chip_erase();
+                // send_bytes_serialized(b"Reading done \n");
+                // send_bytes_serialized(b"Flash erased \n");
+                // flash::flash_read_byte(address)
+            }
+            let _read_val = flash::flash_chip_erase();
             self.current_mode = States::Safe;
             self.handle_safe_mode();
         }
@@ -806,24 +806,24 @@ impl DroneMode {
         let pitch_g = gyro.x;
         let roll_g = gyro.y;
 
-        // unsafe {
-        //     let buffer: [f32; 6] = [
-        //         yaw_acc as f32, pitch_acc as f32, roll_acc as f32, 
-        //         yaw_g as f32, pitch_g as f32, roll_g as f32
-        //     ];
-        //     // send_bytes_serialized(format!("****** ya {},pa {},ra {}, yg {}, pg {}, rg {}", yaw_acc, pitch_acc, roll_acc, yaw_g, pitch_g, roll_g).as_bytes());
-        //     let mut byte_buffer = [0u8; 24]; // 6 floats * 4 bytes
+        unsafe {
+            let buffer: [f32; 6] = [
+                yaw_acc as f32, pitch_acc as f32, roll_acc as f32, 
+                yaw_g as f32, pitch_g as f32, roll_g as f32
+            ];
+            // send_bytes_serialized(format!("****** ya {},pa {},ra {}, yg {}, pg {}, rg {}", yaw_acc, pitch_acc, roll_acc, yaw_g, pitch_g, roll_g).as_bytes());
+            let mut byte_buffer = [0u8; 24]; // 6 floats * 4 bytes
         
-        //     for i in 0..6 {
-        //         byte_buffer[i * 4..(i + 1) * 4].copy_from_slice(&buffer[i].to_ne_bytes());
-        //     }
+            for i in 0..6 {
+                byte_buffer[i * 4..(i + 1) * 4].copy_from_slice(&buffer[i].to_ne_bytes());
+            }
         
-        //     // Write in 8-byte chunks
-        //     for chunk in byte_buffer.chunks(8) {
-        //         flash::flash_write_bytes(FLASH_INDEX, chunk).unwrap();
-        //         FLASH_INDEX += 8; // Move forward by 8 bytes per write
-        //     }
-        // }
+            // Write in 8-byte chunks
+            for chunk in byte_buffer.chunks(8) {
+                flash::flash_write_bytes(FLASH_INDEX, chunk).unwrap();
+                FLASH_INDEX += 8; // Move forward by 8 bytes per write
+            }
+        }
         
 
         let yaw_rate_rads = (gyro.z as f32 / 16.4) * (PI / 180.0);
