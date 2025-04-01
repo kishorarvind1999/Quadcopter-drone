@@ -14,7 +14,6 @@ use tudelft_quadrupel::mpu::{read_dmp_bytes, read_raw};
 use tudelft_quadrupel::time::{set_tick_frequency, wait_for_next_tick, Instant};
 
 pub fn control_loop() -> ! {
-
     set_tick_frequency(100);
     set_motor_max(500);
     let mut last = Instant::now();
@@ -51,9 +50,7 @@ pub fn control_loop() -> ! {
         // let dt = now.duration_since(last);
         // last = now;
         let now = Instant::now();
-        let dt = now.duration_since(last)
-            .as_millis()
-            .clamp(1, 100) as f32;
+        let dt = now.duration_since(last).as_millis().clamp(1, 100) as f32;
         last = now;
         drone.last_dtt = dt;
 
@@ -112,7 +109,8 @@ pub fn control_loop() -> ! {
             &mut pid_yaw,
             &mut pid_pitch,
             &mut pid_roll,
-            &mut pid_height); //change the state based on input
+            &mut pid_height,
+        ); //change the state based on input
         drone.last_yaw = ypr.yaw;
 
         if message.command > 9 && message.command < 26
@@ -174,7 +172,8 @@ pub fn control_loop() -> ! {
             if drone.current_mode == States::FullControl
                 || drone.current_mode == States::YawControl
                 || drone.current_mode == States::Calibration || drone.current_mode == States::HeightControl
-                || drone.current_mode == States::RawSensing || drone.current_mode==States::RawSensing {
+                || drone.current_mode == States::RawSensing || drone.current_mode==States::ReadLogs
+            {
                 send_bytes_serialized(format!("Yaw error: {}\n", yaw_error).as_bytes());
                 send_bytes_serialized(
                     format!("Pitch error: {}\n", drone.ypr_setpoint.pitch - ypr.pitch).as_bytes(),
@@ -202,8 +201,7 @@ pub fn control_loop() -> ! {
                     )
                     .as_bytes(),
                 );
-            }
-            else if drone.current_mode == States::HeightControl {
+            } else if drone.current_mode == States::HeightControl {
                 send_bytes_serialized(format!("kp: {:?}\t", pid_height.kp).as_bytes());
                 send_bytes_serialized(format!("ki: {:?}\t", pid_height.ki).as_bytes());
                 send_bytes_serialized(format!("kd: {:?}\t", pid_height.kd).as_bytes());
