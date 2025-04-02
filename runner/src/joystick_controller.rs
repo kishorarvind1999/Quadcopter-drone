@@ -234,7 +234,56 @@ pub fn read_joystick_ui(
     let mut last_resend_time_ack = Instant::now();
     let critical_resend_interval_ack = Duration::from_millis(30);
 
-    std::thread::sleep(Duration::from_secs(1)); // wait for 1s before sending commands over UART
+    std::thread::sleep(Duration::from_secs(2)); // wait for 2s before sending commands over UART
+
+    {
+        // Drain any pending joystick events.
+        let mut gilrs_lock = gilrs.lock().unwrap();
+        while let Some(GilrsEvent { event, .. }) = gilrs_lock.next_event() {
+            let mut state = shared_state.lock().unwrap();
+            match event {
+                EventType::ButtonPressed(button, _) => {
+                    state.buttons.insert(button, 1.0);
+                }
+                EventType::ButtonReleased(button, _) => {
+                    state.buttons.insert(button, 0.0);
+                }
+                EventType::AxisChanged(axis, value, _) => {
+                    state.axes.insert(axis, value);
+                }
+                _ => {}
+            }
+        }
+    }
+    {
+        // Update the state based on the current inputs.
+        let mut state = shared_state.lock().unwrap();
+        state.map_to_commands();
+
+        // Send initial movement command if available.
+        if let Some(initial_movement) = state.to_movement_message() {
+            let serialized = serialize_message(&initial_movement);
+            serial.write_all(&serialized).unwrap();
+            state.last_movement_message = Some(initial_movement.clone());
+            println!(
+                "Initial Movement Command Sent: {} with value {}",
+                get_command_name_joystick(initial_movement.command),
+                initial_movement.value
+            );
+        }
+
+        // Send initial lift command if available.
+        if let Some(initial_lift) = state.to_lift_message() {
+            let serialized = serialize_message(&initial_lift);
+            serial.write_all(&serialized).unwrap();
+            state.last_lift_message = Some(initial_lift.clone());
+            println!(
+                "Initial Lift Command Sent: {} with value {}",
+                get_command_name_joystick(initial_lift.command),
+                initial_lift.value
+            );
+        }
+    }
 
     loop {
         // Check joystick connection periodically.

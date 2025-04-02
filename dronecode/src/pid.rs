@@ -7,7 +7,7 @@ use crate::comms::{send_bytes_serialized, Message};
 
 pub type I64F34 = FixedI64<U34>;
 
-pub struct PID {
+pub struct Pid {
     pub kp: I64F34, // Proportional gain
     pub ki: I64F34, // Integral gain
     pub kd: I64F34, // Derivative gain
@@ -19,7 +19,7 @@ pub struct PID {
     pub last6: I64F34,
 }
 
-impl PID {
+impl Pid {
     pub fn new(kp: i16, ki: i16, kd: i16) -> Self {
         let scale = 65536; // multiplying with 2^16 to store as an integer
         Self {

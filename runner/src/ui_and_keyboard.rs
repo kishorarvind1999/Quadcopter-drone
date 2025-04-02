@@ -9,8 +9,8 @@ use tudelft_serial_upload::serial2::SerialPort;
 use tudelft_serial_upload::{upload_file_or_stop, PortSelector};
 
 use crate::comms::{send_mode_command, serialize_message, Message};
-// use crate::joystick_controller::{get_command_name_joystick, read_joystick_ui, JoystickState};
-use crate::joystick::{get_command_name_joystick, read_joystick_ui, JoystickState};
+use crate::joystick_controller::{get_command_name_joystick, read_joystick_ui, JoystickState};
+// use crate::joystick::{get_command_name_joystick, read_joystick_ui, JoystickState};
 
 // Plot constants
 const MAX_HISTORY: usize = 1000;

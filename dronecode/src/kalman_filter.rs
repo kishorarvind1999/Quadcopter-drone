@@ -80,6 +80,6 @@ impl KalmanFilter {
         self.error_covariance[1][0] -= kalman_gain[1] * temp_00;
         self.error_covariance[1][1] -= kalman_gain[1] * temp_01;
 
-        return self.angle;
+        self.angle
     }
 }

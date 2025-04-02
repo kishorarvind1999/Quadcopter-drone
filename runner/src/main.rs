@@ -1,5 +1,4 @@
 use eframe::egui;
-use egui::{Align, Grid, Layout, ProgressBar, Vec2};
 
 use crate::comms::Message;
 use crate::constants::*;
@@ -13,16 +12,16 @@ use std::time::Duration;
 use tudelft_serial_upload::serial2::SerialPort;
 use tudelft_serial_upload::{upload_file_or_stop, PortSelector};
 
-// mod joystick_controller;
+mod joystick_controller;
 mod ui_and_keyboard;
-mod joystick;
+// mod joystick;
 mod comms;
 mod constants;
 mod serial_data_read;
 
-use crate::joystick::{get_command_name_joystick, read_joystick_ui, JoystickState};
+// use crate::joystick::{get_command_name_joystick, read_joystick_ui, JoystickState};
 use crate::comms::{send_mode_command, serialize_message};
-// use crate::joystick_controller::{get_command_name_joystick, read_joystick_ui, JoystickState};
+use crate::joystick_controller::{get_command_name_joystick, read_joystick_ui, JoystickState};
 use crate::serial_data_read::read_serial_data;
 use crate::ui_and_keyboard::{customize_style, AppWindow, MyApp, SerialData};
 

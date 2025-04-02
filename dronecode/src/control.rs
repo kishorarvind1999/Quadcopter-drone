@@ -2,7 +2,7 @@ use crate::comms;
 use crate::comms::{send_bytes_serialized, Message};
 use crate::constant::*;
 use crate::fsm::{DroneMode, Joystick, States};
-use crate::pid::{I64F34, PID};
+use crate::pid::{I64F34, Pid};
 use crate::yaw_pitch_roll::YawPitchRoll;
 use alloc::format;
 use tudelft_quadrupel::barometer::read_pressure;
@@ -20,13 +20,13 @@ pub fn control_loop() -> ! {
     let mut drone = DroneMode::new(); //start drone in safe mode
     let mut message = Message::new();
     let mut joystick = Joystick::new();
-    let mut pid_yaw = PID::new(5, 0, 0);
-    let mut pid_pitch = PID::new(76, 2,544);
-    let mut pid_roll = PID::new(76, 2, 544);
-    let mut pid_height = PID::new(1, 0, 5);
-    let mut pid_yaw_raw = PID::new(10, 0, 0);
-    let mut pid_pitch_raw = PID::new(70, 1,180);
-    let mut pid_roll_raw: PID = PID::new(70, 1, 180);
+    let mut pid_yaw = Pid::new(5, 0, 0);
+    let mut pid_pitch = Pid::new(76, 2,544);
+    let mut pid_roll = Pid::new(76, 2, 544);
+    let mut pid_height = Pid::new(1, 0, 5);
+    let mut pid_yaw_raw = Pid::new(10, 0, 0);
+    let mut pid_pitch_raw = Pid::new(70, 1,180);
+    let mut pid_roll_raw = Pid::new(70, 1, 180);
     let mut flag = false;
     let mut low_battery_counter = 0; // Counter for low battery occurrences
 
