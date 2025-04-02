@@ -510,9 +510,9 @@ impl DroneMode {
     pub fn handle_log_mode(&mut self) {
         if self.current_mode == States::ReadLogs {
             // send_bytes_serialized(b"Reading log data \n");
-            unsafe {
-                let mut byte_buffer: [u8; 8] = [0u8; 8];
-                loop {
+            let mut byte_buffer: [u8; 8] = [0u8; 8];
+            loop {
+                unsafe {
                     let _read_val = flash::flash_read_bytes(FLASH_READ_INDEX, &mut byte_buffer);
                     send_bytes_serialized(format!("flash data {:?} ", byte_buffer).as_bytes());
                     if FLASH_INDEX <= FLASH_READ_INDEX {
@@ -520,10 +520,6 @@ impl DroneMode {
                     }
                     FLASH_READ_INDEX += 8;
                 }
-
-                // send_bytes_serialized(b"Reading done \n");
-                // send_bytes_serialized(b"Flash erased \n");
-                // flash::flash_read_byte(address)
             }
             let _read_val = flash::flash_chip_erase();
             self.current_mode = States::Safe;
@@ -658,12 +654,9 @@ impl DroneMode {
         let desired_yaw_rate = (self.joystick_yprl.yaw / 10) as f64;
     
         // Get PID corrections
-        let yaw_correction = 
-        pid_yaw.pid_correction(I64F34::from_num(desired_yaw_rate), current_yaw_rate, self.last_dtt) as i16;
-        let pitch_correction = 
-            pid_pitch.pid_correction(self.ypr_setpoint.pitch, ypr.pitch, self.last_dtt) as i16;
-        let roll_correction = 
-            pid_roll.pid_correction(self.ypr_setpoint.roll, ypr.roll, self.last_dtt) as i16;
+        let yaw_correction = pid_yaw.pid_correction(I64F34::from_num(desired_yaw_rate), current_yaw_rate, self.last_dtt) as i16;
+        let pitch_correction = pid_pitch.pid_correction(self.ypr_setpoint.pitch, ypr.pitch, self.last_dtt) as i16;
+        let roll_correction = pid_roll.pid_correction(self.ypr_setpoint.roll, ypr.roll, self.last_dtt) as i16;
     
         // Accumulate dt (assumed to be in milliseconds) and print every 100 ms.
         self.print_accum_ms += self.last_dtt;
