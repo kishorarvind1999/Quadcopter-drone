@@ -799,25 +799,37 @@ impl DroneMode {
         let yaw_g = gyro.z;
         let pitch_g = gyro.x;
         let roll_g = gyro.y;
+        let buffer: [i16; 6] = [yaw_acc, pitch_acc, roll_acc, yaw_g, pitch_g, roll_g];
+        // send_bytes_serialized(format!("****** ya {},pa {},ra {}, yg {}, pg {}, rg {}", yaw_acc, pitch_acc, roll_acc, yaw_g, pitch_g, roll_g).as_bytes());
+        const FLASH_SIZE: u32 = 128 * 1024; // 128 KB flash
+        let mut byte_buffer = [0u8; 12]; // 6 i16 * 2 bytes
 
-        unsafe {
-            let buffer: [f32; 6] = [
-                yaw_acc as f32, pitch_acc as f32, roll_acc as f32, 
-                yaw_g as f32, pitch_g as f32, roll_g as f32
-            ];
-            // send_bytes_serialized(format!("****** ya {},pa {},ra {}, yg {}, pg {}, rg {}", yaw_acc, pitch_acc, roll_acc, yaw_g, pitch_g, roll_g).as_bytes());
-            let mut byte_buffer = [0u8; 24]; // 6 floats * 4 bytes
-        
-            for i in 0..6 {
-                byte_buffer[i * 4..(i + 1) * 4].copy_from_slice(&buffer[i].to_ne_bytes());
+        for (i, &val) in buffer.iter().enumerate() {
+            let bytes = val.to_ne_bytes();
+            let start = i * 2;
+            if start + 2 > byte_buffer.len() {
+                send_bytes_serialized(b"Index out of bounds\n");
+                // return;
             }
-        
-            // Write in 8-byte chunks
-            for chunk in byte_buffer.chunks(8) {
-                flash::flash_write_bytes(FLASH_INDEX, chunk).unwrap();
-                FLASH_INDEX += 8; // Move forward by 8 bytes per write
+            byte_buffer[start..start + 2].copy_from_slice(&bytes);
+        }
+
+
+        for chunk in byte_buffer.chunks(8) {
+            unsafe {
+                if FLASH_INDEX + 8 > FLASH_SIZE {
+                    send_bytes_serialized(b"Flash Full.\n");
+                    // return;
+                    break;
+                }
+                if let Err(e) = flash::flash_write_bytes(FLASH_INDEX, chunk) {
+                    send_bytes_serialized(b"Flash write error\n");
+                    break;
+                }
+                FLASH_INDEX += 8;
             }
         }
+
         
 
         let yaw_rate_rads = (gyro.z as f32 / 16.4) * (PI / 180.0);
