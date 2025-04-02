@@ -50,9 +50,9 @@ pub fn control_loop() -> ! {
         // let dt = now.duration_since(last);
         // last = now;
         let now = Instant::now();
-        let dt = now.duration_since(last).as_millis().clamp(1, 100) as f32;
+        let dt = now.duration_since(last).as_millis().clamp(1, 100);
         last = now;
-        drone.last_dtt = dt;
+        drone.last_dtt = I64F34::from_num(dt);
 
         drone.ack += 1;
 
@@ -61,7 +61,7 @@ pub fn control_loop() -> ! {
         let (accel, _) = read_raw().unwrap();
         let pres = read_pressure();
         let state = drone.current_mode;
-        let current_yaw_rate = I64F34::from_num(drone.get_yaw_rate(&ypr) * 10000.0); //multiply with scale to get it in range -20/20
+        let current_yaw_rate = drone.get_yaw_rate(&ypr) * 10000; //multiply with scale to get it in range -20/20
         let desired_yaw_rate = I64F34::from_num(drone.joystick_yprl.yaw / 10); //scale yaw values from -200/200 -> -20/20
         let yaw_error = desired_yaw_rate - current_yaw_rate;
 

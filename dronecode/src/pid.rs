@@ -17,6 +17,7 @@ pub struct PID {
     pub last4: I64F34,
     pub last5: I64F34,
     pub last6: I64F34,
+    pub last_errors: [I64F34; 20]
 }
 
 impl PID {
@@ -32,50 +33,30 @@ impl PID {
             last4: I64F34::from_num(0.0),
             last5: I64F34::from_num(0.0),
             last6: I64F34::from_num(0.0),
+            last_errors: [I64F34::from_num(0.0); 20]
         }
     }
 
-    pub fn pid_correction(&mut self, setpoint: I64F34, measured: I64F34, dt: f32) -> i32 {
-        // let scale = 65536; // dividing with 2^16 to get the fractional part
-        // let dt = 10; //assume the loop runs every 10ms
-
-
-        //convert to fixed point
-        // let setpoint = I64F34::from_num(setpoint);
-        // let measured = I64F34::from_num(measured);
-
+    pub fn pid_correction(&mut self, setpoint: I64F34, measured: I64F34, dt: I64F34) -> i32 {
         let current_err = setpoint - measured;
 
-        // Compute PID terms - divide by 2^16 to get fractional part
-        // let p_term = self.kp * (current_err - self.last_error);
-        // let i_term = self.ki * current_err;
-        // let d_term = self.kd * (current_err - 2 * self.last_error + self.previous_error);
-
         let p_term = self.kp * current_err;
-        let d_term = self.kd * ((current_err - self.last_error) / I64F34::from_num(dt));
+        let d_term = self.kd * (current_err - self.last_errors[0]);
         let i_term = self.ki
-            * ((current_err
-                + self.last_error
-                + self.last2
-                + self.last3
-                + self.last4
-                + self.last5
-                + self.last6)
-                / 7)
-            * I64F34::from_num(dt);
+            * self.last_errors.iter().fold(I64F34::ZERO, |acc, &err| acc + err)
+            * I64F34::from_num(dt)
+            / I64F34::from_num(20);
 
         // Compute final output
         let output = p_term + i_term + d_term;
 
-        //send_bytes(format!("Current error: {}\t Output: {}\n", current_err_f32, output).as_bytes());
+        // send_bytes_serialized(format!("dterm: {}\t iterm: {}\n", d_term, i_term).as_bytes());
 
         // Update error history
-        self.last6 = self.last5;
-        self.last5 = self.last4;
-        self.last4 = self.last3;
-        self.last3 = self.last2;
-        self.last2 = self.last_error;
-        self.last_error = current_err;
+        for i in (1..20).rev() {
+            self.last_errors[i] = self.last_errors[i - 1];
+        }
+        self.last_errors[0] = current_err;
 
         output.to_num()
     }
