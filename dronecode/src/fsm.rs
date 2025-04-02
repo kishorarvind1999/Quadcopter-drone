@@ -806,24 +806,24 @@ impl DroneMode {
         let pitch_g = gyro.x;
         let roll_g = gyro.y;
 
-        unsafe {
-            let buffer: [f32; 6] = [
-                yaw_acc as f32, pitch_acc as f32, roll_acc as f32, 
-                yaw_g as f32, pitch_g as f32, roll_g as f32
-            ];
-            // send_bytes_serialized(format!("****** ya {},pa {},ra {}, yg {}, pg {}, rg {}", yaw_acc, pitch_acc, roll_acc, yaw_g, pitch_g, roll_g).as_bytes());
-            let mut byte_buffer = [0u8; 24]; // 6 floats * 4 bytes
+        // unsafe {
+        //     let buffer: [f32; 6] = [
+        //         yaw_acc as f32, pitch_acc as f32, roll_acc as f32, 
+        //         yaw_g as f32, pitch_g as f32, roll_g as f32
+        //     ];
+        //     // send_bytes_serialized(format!("****** ya {},pa {},ra {}, yg {}, pg {}, rg {}", yaw_acc, pitch_acc, roll_acc, yaw_g, pitch_g, roll_g).as_bytes());
+        //     let mut byte_buffer = [0u8; 24]; // 6 floats * 4 bytes
         
-            for i in 0..6 {
-                byte_buffer[i * 4..(i + 1) * 4].copy_from_slice(&buffer[i].to_ne_bytes());
-            }
+        //     for i in 0..6 {
+        //         byte_buffer[i * 4..(i + 1) * 4].copy_from_slice(&buffer[i].to_ne_bytes());
+        //     }
         
-            // Write in 8-byte chunks
-            for chunk in byte_buffer.chunks(8) {
-                flash::flash_write_bytes(FLASH_INDEX, chunk).unwrap();
-                FLASH_INDEX += 8; // Move forward by 8 bytes per write
-            }
-        }
+        //     // Write in 8-byte chunks
+        //     for chunk in byte_buffer.chunks(8) {
+        //         flash::flash_write_bytes(FLASH_INDEX, chunk).unwrap();
+        //         FLASH_INDEX += 8; // Move forward by 8 bytes per write
+        //     }
+        // }
         
 
         let yaw_rate_rads = (gyro.z as f32 / 16.4) * (PI / 180.0);
@@ -953,9 +953,9 @@ impl DroneMode {
         //     .as_bytes(),
         // );
 
-            send_bytes_serialized(format!("Yaw correction: {}\t  ", yaw_correction, ).as_bytes());
-            send_bytes_serialized(format!("Pitch correction: {}\t ", pitch_correction,).as_bytes());
-            send_bytes_serialized(format!("Roll correction: {}\t ", roll_correction,).as_bytes());
+            // send_bytes_serialized(format!("Yaw correction: {}\t  ", yaw_correction, ).as_bytes());
+            // send_bytes_serialized(format!("Pitch correction: {}\t ", pitch_correction,).as_bytes());
+            // send_bytes_serialized(format!("Roll correction: {}\t ", roll_correction,).as_bytes());
 
         set_motors(motors)
     }

@@ -21,12 +21,12 @@ pub fn control_loop() -> ! {
     let mut message = Message::new();
     let mut joystick = Joystick::new();
     let mut pid_yaw = PID::new(5, 0, 0);
-    let mut pid_pitch = PID::new(49, 5,174);
-    let mut pid_roll = PID::new(49, 5, 174);
+    let mut pid_pitch = PID::new(76, 2,544);
+    let mut pid_roll = PID::new(76, 2, 544);
     let mut pid_height = PID::new(1, 0, 5);
-    let mut pid_yaw_raw = PID::new(13, 1, 2);
-    let mut pid_pitch_raw = PID::new(25, 1,1);
-    let mut pid_roll_raw = PID::new(25, 1, 5);
+    let mut pid_yaw_raw = PID::new(10, 0, 0);
+    let mut pid_pitch_raw = PID::new(70, 1,180);
+    let mut pid_roll_raw: PID = PID::new(70, 1, 180);
     let mut flag = false;
     let mut low_battery_counter = 0; // Counter for low battery occurrences
 
@@ -199,7 +199,7 @@ pub fn control_loop() -> ! {
                     )
                     .as_bytes(),
                 );
-            } else if drone.current_mode == States::FullControl || drone.current_mode == States::RawSensing {
+            } else if drone.current_mode == States::FullControl  {
                 send_bytes_serialized(
                     format!(
                         "PITCH_ROLL_PID kp={:?} ki={:?} kd={:?}\n",
@@ -207,7 +207,17 @@ pub fn control_loop() -> ! {
                     )
                     .as_bytes(),
                 );
-            } else if drone.current_mode == States::HeightControl {
+            } 
+            else if drone.current_mode == States::RawSensing {
+                send_bytes_serialized(
+                    format!(
+                        "PITCH_ROLL_PID kp={:?} ki={:?} kd={:?}\n",
+                        pid_pitch_raw.kp, pid_pitch_raw.ki, pid_pitch_raw.kd
+                    )
+                    .as_bytes(),
+                );
+            }
+            else if drone.current_mode == States::HeightControl {
                 send_bytes_serialized(format!("kp: {:?}\t", pid_height.kp).as_bytes());
                 send_bytes_serialized(format!("ki: {:?}\t", pid_height.ki).as_bytes());
                 send_bytes_serialized(format!("kd: {:?}\t", pid_height.kd).as_bytes());
