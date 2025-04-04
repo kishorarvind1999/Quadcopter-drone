@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 
 /// Current state of joystick buttons and axes.
 /// The state now separates lift (throttle) commands from movement (pitch/roll/yaw).
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct JoystickState {
     pub buttons: HashMap<Button, f32>,
     pub axes: HashMap<Axis, f32>,
@@ -24,6 +24,32 @@ pub struct JoystickState {
     pub last_movement_message: Option<Message>,
     /// The last sent lift message.
     pub last_lift_message: Option<Message>,
+}
+
+impl Default for JoystickState {
+    fn default() -> Self {
+        // Create initial state with forced commands
+        let mut state = Self {
+            buttons: HashMap::new(),
+            axes: HashMap::new(),
+            current_movement_command: Some(PITCH_UP),
+            current_lift_command: Some(LIFT_UP),
+            last_movement_message: Some(Message {
+                command: ROLL_RIGHT,
+                value: 400,
+            }),
+            last_lift_message: Some(Message {
+                command: LIFT_UP,
+                value: 400,
+            }),
+        };
+
+        // Set initial axis positions that will maintain these commands
+        state.axes.insert(Axis::LeftStickY, 1.0);  // Full throttle for LIFT_UP
+        state.axes.insert(Axis::RightStickX, 1.0);  // Full right for Roll_Right
+        
+        state
+    }
 }
 
 impl JoystickState {
@@ -52,10 +78,8 @@ impl JoystickState {
                         self.current_movement_command = Some(PITCH_UP);
                         // Early return so that only one movement command is active.
                         // You may choose to handle combinations if needed.
-                        // return;
                     } else if pitch < -0.4 {
                         self.current_movement_command = Some(PITCH_DOWN);
-                        // return;
                     }
                 }
 
@@ -63,10 +87,8 @@ impl JoystickState {
                 if let Some(&roll) = self.axes.get(&Axis::RightStickX) {
                     if roll > 0.4 {
                         self.current_movement_command = Some(ROLL_RIGHT);
-                        // return;
                     } else if roll < -0.4 {
                         self.current_movement_command = Some(ROLL_LEFT);
-                        // return;
                     }
                 }
 
@@ -74,10 +96,8 @@ impl JoystickState {
                 if let Some(&yaw) = self.axes.get(&Axis::RightStickY) {
                     if yaw > 0.4 {
                         self.current_movement_command = Some(YAW_RIGHT);
-                        // return;
                     } else if yaw < -0.4 {
                         self.current_movement_command = Some(YAW_LEFT);
-                        // return;
                     }
                 }
             }

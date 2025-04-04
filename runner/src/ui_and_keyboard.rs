@@ -9,8 +9,8 @@ use tudelft_serial_upload::serial2::SerialPort;
 use tudelft_serial_upload::{upload_file_or_stop, PortSelector};
 
 use crate::comms::{send_mode_command, serialize_message, Message};
-// use crate::joystick_controller::{get_command_name_joystick, read_joystick_ui, JoystickState};
-use crate::joystick::{get_command_name_joystick, read_joystick_ui, JoystickState};
+use crate::joystick_controller::{get_command_name_joystick, read_joystick_ui, JoystickState};
+// use crate::joystick::{get_command_name_joystick, read_joystick_ui, JoystickState};
 
 // Plot constants
 const MAX_HISTORY: usize = 1000;
@@ -129,6 +129,8 @@ pub struct MyApp {
     pub barometer_history: Vec<[f64; 2]>,
     pub low_battery_warning: bool,
     pub low_battery_timer: Option<std::time::Instant>,
+    pub joystick_calibrated: bool,
+    pub show_calibration_message: bool,
 }
 
 impl eframe::App for MyApp {
@@ -155,6 +157,18 @@ impl eframe::App for MyApp {
 
                     _ => self.current_window.clone(),
                 };
+            }
+        }
+
+        // Check joystick calibration status
+        {
+            let joystick = self.joystick_state.lock().unwrap();
+            self.joystick_calibrated = joystick.current_lift_command == Some(LIFT_NEUTRAL) 
+                                    && joystick.current_movement_command == Some(NEUTRAL);
+            
+            // Only hide the message after calibration is complete
+            if self.joystick_calibrated {
+                self.show_calibration_message = false;
             }
         }
 
@@ -398,6 +412,28 @@ impl MyApp {
     /// The Safe window shows mode buttons and serial data.
     fn show_safe_window(&mut self, ctx: &egui::Context) {
         egui::CentralPanel::default().show(ctx, |ui| {
+            if self.show_calibration_message {
+                Frame::group(ui.style())
+                    .fill(Color32::from_rgba_unmultiplied(30, 30, 30, 200))
+                    .rounding(5.0)
+                    .show(ui, |ui| {
+                        ui.vertical_centered(|ui| {
+                            ui.heading("🎮 Joystick Calibration Required");
+                            ui.separator();
+                            ui.label("Please perform the following steps:");
+                            ui.label("1. Move throttle stick fully up and down");
+                            ui.label("2. Move roll/pitch stick in all directions");
+                            ui.label("3. Return both sticks to center position");
+                            ui.add_space(10.0);
+                            ui.colored_label(
+                                Color32::LIGHT_BLUE,
+                                "This message will disappear when the joystick calibration is complete"
+                            );
+                        });
+                    });
+                ui.add_space(20.0);
+            }
+    
             // A framed group to separate Mode Transitions visually
             self.show_joystick_not_neutral_message(ui);
             Frame::group(ui.style())

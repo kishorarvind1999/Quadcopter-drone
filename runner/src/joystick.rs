@@ -12,7 +12,7 @@ use crate::SerialData;
 
 /// Current state of joystick buttons and axes.
 /// The state now separates lift (throttle) commands from movement (pitch/roll/yaw).
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct JoystickState {
     pub buttons: HashMap<Button, f32>,
     pub axes: HashMap<Axis, f32>,
@@ -24,6 +24,32 @@ pub struct JoystickState {
     pub last_movement_message: Option<Message>,
     /// The last sent lift message.
     pub last_lift_message: Option<Message>,
+}
+
+impl Default for JoystickState {
+    fn default() -> Self {
+        // Create initial state with forced commands
+        let mut state = Self {
+            buttons: HashMap::new(),
+            axes: HashMap::new(),
+            current_movement_command: Some(PITCH_UP),
+            current_lift_command: Some(LIFT_UP),
+            last_movement_message: Some(Message {
+                command: ROLL_RIGHT,
+                value: 400,
+            }),
+            last_lift_message: Some(Message {
+                command: LIFT_UP,
+                value: 400,
+            }),
+        };
+
+        // Set initial axis positions that will maintain these commands
+        state.axes.insert(Axis::LeftStickY, 1.0);  // Full throttle for LIFT_UP
+        state.axes.insert(Axis::RightStickX, 1.0);  // Full right for Roll_Right
+        
+        state
+    }
 }
 
 impl JoystickState {
@@ -206,102 +232,6 @@ impl JoystickState {
         }
     }
 
-    // /// Converts the current joystick state into a Message.
-    // pub fn to_message(&self) -> Option<Message> {
-    //     if let Some(command) = self.current_command {
-    //         let value: i16 = match command {
-    //                 LIFT_UP => {
-    //                     if let Some(throttle) = self.axes.get(&Axis::Unknown) {
-    //                         let inverted = -*throttle;
-    //                         let normalized = (inverted + 1.0) / 2.0; // Normalize to [0,1]
-                    
-    //                         let throttle_value = if normalized < 0.2 {
-    //                             200.0 * (normalized / 0.2) // Reach 200 faster
-    //                         } else {
-    //                             200.0 + (normalized - 0.2) / 0.80 * 200.0 // Spread 200-400 over remaining range
-    //                         };
-                    
-    //                         throttle_value as i16
-    //                     } else {
-    //                         0
-    //                     }
-    //                 },
-                
-    //                 ROLL_RIGHT | ROLL_LEFT => self
-    //                 .axes
-    //                 .get(&Axis::LeftStickX)
-    //                 .map(|&v| {
-    //                     if v.abs() < 0.3 {
-    //                         0
-    //                     } else {
-    //                         let adjusted = ((v.abs() - 0.3) / 0.7).clamp(0.0, 1.0);
-    //                         let mapped_value = if adjusted < 0.2 {
-    //                             200.0 * (adjusted / 0.2) // Quickly scale first 200
-    //                         } else {
-    //                             200.0 + ((adjusted - 0.2) / 0.8 * 300.0)
-    //                         };
-    //                         if v > 0.0 {
-    //                             mapped_value as i16
-    //                         } else {
-    //                             -mapped_value as i16
-    //                         }
-    //                     }
-    //                 })
-    //                 .unwrap_or(0),
-                
-    //             PITCH_DOWN | PITCH_UP => self
-    //                 .axes
-    //                 .get(&Axis::LeftStickY)
-    //                 .map(|&v| {
-    //                     if v.abs() < 0.3 {
-    //                         0
-    //                     } else {
-    //                         let adjusted = ((v.abs() - 0.3) / 0.7).clamp(0.0, 1.0);
-    //                         let mapped_value = if adjusted < 0.2 {
-    //                             200.0 * (adjusted / 0.2) // Quickly scale first 200
-    //                         } else {
-    //                             200.0 + ((adjusted - 0.2) / 0.8 * 300.0)
-    //                         };
-    //                         if v > 0.0 {
-    //                             -mapped_value as i16 
-    //                         } else {
-    //                             mapped_value as i16
-    //                         }
-    //                     }
-    //                 })
-    //                 .unwrap_or(0),
-                
-
-    //             YAW_RIGHT | YAW_LEFT => self
-    //             .axes
-    //             .get(&Axis::RightZ)
-    //             .map(|&v| {
-    //                 if v.abs() < 0.3 {
-    //                     0
-    //                 } else {
-    //                     let adjusted = ((v.abs() - 0.3) / 0.7).clamp(0.0, 1.0);
-    //                     let mapped_value = if adjusted < 0.2 {
-    //                         200.0 * (adjusted / 0.2) // Quickly scale first 200
-    //                     } else {
-    //                         200.0 + ((adjusted - 0.2) / 0.8 * 300.0) // Spread remaining 300
-    //                     };
-    //                     if v > 0.0 {
-    //                         mapped_value as i16
-    //                     } else {
-    //                         -mapped_value as i16
-    //                     }
-    //                 }
-    //             })
-    //             .unwrap_or(0),
-    //             EXIT | NEUTRAL => 0,
-    //             _ => 0,
-    //         };
-
-    //         Some(Message { command, value })
-    //     } else {
-    //         None
-    //     }
-    // }   
 }
 
 /// Function to get the command name from the command ID.

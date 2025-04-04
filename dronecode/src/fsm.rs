@@ -43,7 +43,7 @@ pub struct Joystick {
 
 impl Joystick {
     pub fn new() -> Joystick {
-        Joystick { command_1: 1, command_2: 9}
+        Joystick { command_1: LIFT_UP, command_2: ROLL_RIGHT}
     }
 
     pub fn set_joystick_value(&mut self, message: &Message) {
@@ -70,8 +70,8 @@ pub struct DroneMode {
     pub current_mode: States,
     pub last_message: Message,
     pub ypr_setpoint: YawPitchRoll,
+    pub calibration_check: bool,
     pub pressure_setpoint: u32,
-    pub pending_mode: Option<States>,
     pub joystick_yprl: YawPitchRollLift,
     pub keyboard_trim_yprl: YawPitchRollLift,
     pub ack: i16,
@@ -93,8 +93,7 @@ impl DroneMode {
         DroneMode {
             current_mode: States::Safe,
             last_message: Message::new(),
-            pending_mode: None,
-            // ypr_setpoint: YawPitchRoll {yaw: I64F34::from_num(0.0), pitch: I64F34::from_num(0.0), roll: I64F34::from_num(0.0)},
+            calibration_check: false,
             ypr_setpoint: YawPitchRoll {
                 yaw: I64F34::from_num(0),
                 pitch: I64F34::from_num(0),
@@ -144,11 +143,17 @@ impl DroneMode {
         let try_switch_mode = |target_state: States, mode_msg: &str| -> States {
             if joystick.check_joystick() {
                 send_bytes_serialized("Cannot switch as joystick is not in neutral \n".to_string().as_bytes());
-                States::Safe
-            } else {
-                send_bytes_serialized(mode_msg.to_string().as_bytes());
-                target_state
+                return States::Safe;
             }
+
+            if !self.calibration_check {
+                send_bytes_serialized("Cannot switch mode as calibration has not been completed.\n".to_string().as_bytes());
+                return States::Safe;
+            }
+
+            send_bytes_serialized(mode_msg.to_string().as_bytes());
+            target_state
+            
         };
 
         self.current_mode = match self.current_mode {
@@ -157,36 +162,38 @@ impl DroneMode {
                 _ => States::Manual,
             },
             States::Safe => match message.command {
-                MANUAL_MODE => try_switch_mode(States::Manual, "Switching to manual mode:\n"),
+                MANUAL_MODE => {
+                    if joystick.check_joystick() {
+                        send_bytes_serialized("Cannot switch as joystick is not in neutral \n".to_string().as_bytes());
+                        States::Safe
+                    } else {
+                        send_bytes_serialized("Switching to manual:\n".to_string().as_bytes());
+                        States::Manual
+                    }
+                },            
                 KB_PANIC_MODE => States::Panic,
                 CALIBRATION_MODE => {
-                    self.pending_mode = None;
                     States::Calibration
                 }
                 READ_LOGS => States::ReadLogs,
                 // For these modes, set the pending_mode and then switch to Calibration.
                 YAW_CONTROLLED_MODE => {
-                    self.pending_mode = Some(States::YawControl);
-                    try_switch_mode(States::Calibration, "Switching to calibration mode for YawControl:\n")
+                    try_switch_mode(States::YawControl, "Switching to YawControl:\n")
                 }
                 FULL_CONTROL_MODE => {
-                    self.pending_mode = Some(States::FullControl);
-                    try_switch_mode(States::Calibration, "Switching to calibration mode for FullControl:\n")
+                    try_switch_mode(States::FullControl, "Switching to FullControl:\n")
                 }
                 RAW_SENSING_MODE => {
-                    self.pending_mode = Some(States::RawSensing);
-                    try_switch_mode(States::Calibration, "Switching to calibration mode for RawSensing:\n")
+                    try_switch_mode(States::RawSensing, "Switching to  RawSensing:\n")
                 }
-                HEIGHT_CONTROL_MODE => try_switch_mode(States::HeightControl, "Switching to HeightControl mode:\n"),
+                HEIGHT_CONTROL_MODE => try_switch_mode(States::HeightControl, "Switching to HeightControl :\n"),
                 _ => States::Safe,
             },
             States::Calibration => match message.command {
                 EXIT | KB_PANIC_MODE => States::Panic,
                 KB_SAFE_MODE => {
-                    self.pending_mode = None;
                     States::Safe
                 }
-                // Even if a new CALIBRATION_MODE command comes in, we remain in calibration
                 _ => States::Calibration,
             },
             States::YawControl => match message.command {
@@ -489,7 +496,6 @@ impl DroneMode {
 
     pub fn handle_safe_mode(&mut self) {
         if self.current_mode == States::Safe {
-            self.pending_mode = None;
             Green.toggle();
             set_motors([0, 0, 0, 0]);
             self.joystick_yprl = YawPitchRollLift {
@@ -566,7 +572,7 @@ impl DroneMode {
 
     pub fn handle_calibration_mode(&mut self, message: &Message, ypr: &YawPitchRoll) {
         if message.command == CALIBRATION_MODE || message.command == YAW_CONTROLLED_MODE|| message.command == FULL_CONTROL_MODE || message.command == RAW_SENSING_MODE{
-
+            self.calibration_check = true;
             // Perform calibration (read sensors, save setpoints, etc.)
             let pressure = read_pressure();
             self.ypr_setpoint = *ypr;
@@ -586,15 +592,7 @@ impl DroneMode {
             );
 
             self.last_message = message.clone();
-
-            // If a pending mode is set (i.e. calibration was requested as an intermediate step),
-            // switch to that mode now and clear pending_mode.
-            if let Some(target) = self.pending_mode.take() {
-                send_bytes_serialized(format!("Calibration done, switching to {:?}\n", target).as_bytes());
-                self.current_mode = target;
-            } else {
-                // Otherwise, remain in calibration mode.
-            }
+           
         }
     }
 
