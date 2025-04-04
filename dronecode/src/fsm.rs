@@ -88,6 +88,7 @@ pub struct DroneMode {
     pub yaw_kf: KalmanFilter,
     pub pitch_kf: KalmanFilter,
     pub roll_kf: KalmanFilter,
+    pub previous_mode: Option<States>,
 }
 
 impl DroneMode {
@@ -128,6 +129,7 @@ impl DroneMode {
             pitch_bw: ButterWorthFilter::new(2.0),
             roll_bw: ButterWorthFilter::new(2.0),
             print_accum_ms: 0.0,
+            previous_mode: None,
         }
     }
 
@@ -178,8 +180,17 @@ impl DroneMode {
                 RAW_SENSING_MODE => {
                     try_switch_mode(States::RawSensing, "Switching to calibration mode for RawSensing:\n")
                 }
-                HEIGHT_CONTROL_MODE => try_switch_mode(States::HeightControl, "Switching to HeightControl mode:\n"),
+                HEIGHT_CONTROL_MODE => {
+                    if matches!(self.current_mode, States::FullControl | States::RawSensing) {
+                        self.previous_mode = Some(self.current_mode);
+                        States::HeightControl
+                    } else {
+                        send_bytes_serialized(b"Can only enter HeightControl from FullControl or RawSensing\n");
+                        self.current_mode
+                    }
+                }
                 _ => States::Safe,
+
             },
             States::Calibration => match message.command {
                 EXIT | KB_PANIC_MODE => States::Panic,
@@ -227,6 +238,10 @@ impl DroneMode {
             States::FullControl => match message.command {
                 EXIT | KB_PANIC_MODE => States::Panic,
                 KB_SAFE_MODE => States::Safe,
+                HEIGHT_CONTROL_MODE => {
+                    self.previous_mode = Some(States::FullControl);
+                    States::HeightControl
+                }
                 KP_CONST_PLUS | KB_TRIM_ROLL_PITCH_CONTROL_P_UP => {
                     pid_pitch.kp += I64F34::from_num(1);
                     pid_roll.kp += I64F34::from_num(1);
@@ -312,6 +327,10 @@ impl DroneMode {
             States::RawSensing => match message.command {
                 EXIT | KB_PANIC_MODE => States::Panic,
                 KB_SAFE_MODE => States::Safe,
+                HEIGHT_CONTROL_MODE => {
+                    self.previous_mode = Some(States::RawSensing);
+                    States::HeightControl
+                }
                 KP_CONST_PLUS | KB_TRIM_ROLL_PITCH_CONTROL_P_UP => {
                     pid_pitch_raw.kp += I64F34::from_num(1);
                     pid_roll_raw.kp += I64F34::from_num(1);
@@ -717,6 +736,18 @@ impl DroneMode {
         pid_roll: &mut Pid,
         pid_height: &mut Pid,
     ) {
+        if self.joystick_yprl.lift.abs() > 0 {
+            if let Some(prev_mode) = self.previous_mode {
+                send_bytes_serialized(b"Throttle touched - exiting HeightControl\n");
+                self.current_mode = prev_mode;
+                self.previous_mode = None;
+            } else {
+                send_bytes_serialized(b"Throttle touched but no previous mode - fallback to Safe\n");
+                self.current_mode = States::Safe;
+            }
+            return;
+        }
+
         let _ = self.handle_manual_mode(message);
 
         let yaw_angle = self.yaw_bw.apply(ypr.yaw);
