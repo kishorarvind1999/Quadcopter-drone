@@ -65,16 +65,16 @@ impl From<Quaternion> for YawPitchRoll {
 
 pub fn angle_calc(x: I64F34, y: I64F34, z: I64F34) -> I64F34 {
     let denominator = y.hypot(z);
-    // let mut angle = I64F34::ZERO;
-    // if x.abs() <= denominator {
-    //     angle = approximator(x, denominator);
-    // } else if x > I64F34::ZERO {
-    //     angle = PI_BY_TWO - approximator(denominator, x);
-    // } else {
-    //     angle = -PI_BY_TWO - approximator(denominator, x);
-    // }
-    // angle
-    atan2_approx(x, denominator)
+    let mut angle = I64F34::ZERO;
+    if x.abs() <= denominator {
+        angle = approximator(x, denominator);
+    } else if x > I64F34::ZERO {
+        angle = PI_BY_TWO - approximator(denominator, x);
+    } else {
+        angle = -PI_BY_TWO - approximator(denominator, x);
+    }
+    angle
+    // atan2_approx(x, denominator)
 
 }
 

@@ -879,7 +879,7 @@ impl DroneMode {
             pitch_angle,
             self.last_dtt,
         ) as i16;
-        let roll_correction = 2 * pid_roll.pid_correction(
+        let roll_correction =  pid_roll.pid_correction(
             I64F34::from_num(self.ypr_setpoint.roll),
             roll_angle,
             self.last_dtt,
@@ -897,10 +897,10 @@ impl DroneMode {
         //     // Reset the accumulator after printing.
         //     self.print_accum_ms = 0.0;
         // }
-        let dmpcurrent_yaw_rate = self.get_yaw_rate(ypr) * 10000;
+        // let dmpcurrent_yaw_rate = self.get_yaw_rate(ypr) * 10000;
 
-        send_bytes_serialized(format!("raw pitch: {}\t  ", roll_angle, ).as_bytes());
-        send_bytes_serialized(format!("dmp pitch: {}\t ", ypr.roll,).as_bytes());
+        // send_bytes_serialized(format!("raw pitch: {}\t  ", roll_angle, ).as_bytes());
+        // send_bytes_serialized(format!("dmp pitch: {}\t ", ypr.roll,).as_bytes());
         // send_bytes_serialized(format!("Roll correction: {}\t ", roll_correction,).as_bytes());
         self.print_accum_ms += self.last_dtt;
         if self.print_accum_ms >= 100.0 {
@@ -927,9 +927,9 @@ impl DroneMode {
 //             send_bytes_serialized(format!("Pitch filtered: {} ", pitch_angle,).as_bytes());
 //             send_bytes_serialized(format!("Roll filtered: {} ", roll_angle,).as_bytes());
 
-//             send_bytes_serialized(format!("Yaw correction: {}\t  ", yaw_correction, ).as_bytes());
-//             send_bytes_serialized(format!("Pitch correction: {}\t ", pitch_correction,).as_bytes());
-//             send_bytes_serialized(format!("Roll correction: {}\t ", roll_correction,).as_bytes());
+            send_bytes_serialized(format!("Yaw correction: {}\t  ", yaw_correction, ).as_bytes());
+            send_bytes_serialized(format!("Pitch correction: {}\t ", pitch_correction,).as_bytes());
+            send_bytes_serialized(format!("Roll correction: {}\t ", roll_correction,).as_bytes());
 // // 
             // Reset the accumulator after printing.
             self.print_accum_ms = I64F34::from_num(0);
