@@ -748,6 +748,7 @@ impl DroneMode {
         pid_roll: &mut Pid,
         pid_height: &mut Pid,
     ) {
+        
         if self.joystick_yprl.lift.abs() > 0 {
             if let Some(prev_mode) = self.previous_mode {
                 self.current_mode = prev_mode;
@@ -790,7 +791,8 @@ impl DroneMode {
             self.print_accum_ms = 0.0;
         }
 
-        let filtered_yaw = self.yaw_bw.apply(self.get_yaw_rate(ypr) * 10000.0);
+        let yaw_rate = self.get_yaw_rate(ypr);
+        let filtered_yaw = self.yaw_bw.apply(yaw_rate * 10000.0);
         let yaw_correction = pid_yaw.pid_correction(
             I64F34::from_num(self.joystick_yprl.yaw / 10),
             I64F34::from_num(filtered_yaw),
