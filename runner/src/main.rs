@@ -72,6 +72,9 @@ fn main() {
         low_battery_timer: Some(std::time::Instant::now()),
         joystick_calibrated: false,
         show_calibration_message: true,
+        calibration_required_message: false,
+        calibration_required_timer: Some(std::time::Instant::now()),
+        has_visited_calibration: false,
     };
 
     // Run the eframe application.

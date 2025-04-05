@@ -1,4 +1,4 @@
-use crate::comms;
+use crate::{comms, pid};
 use crate::comms::{send_bytes_serialized, Message};
 use crate::constant::*;
 use crate::fsm::{DroneMode, Joystick, States};
@@ -94,6 +94,7 @@ pub fn control_loop() -> ! {
                     command: PITCH_UP,
                     value: 400,
                 });
+                send_bytes_serialized("\nACK_JOYSTICK_DISCONNECT\n".as_bytes());
             }
 
             message = m;
@@ -202,9 +203,13 @@ pub fn control_loop() -> ! {
                     .as_bytes(),
                 );
             } else if drone.current_mode == States::HeightControl {
-                send_bytes_serialized(format!("kp: {:?}\t", pid_height.kp).as_bytes());
-                send_bytes_serialized(format!("ki: {:?}\t", pid_height.ki).as_bytes());
-                send_bytes_serialized(format!("kd: {:?}\t", pid_height.kd).as_bytes());
+                send_bytes_serialized(
+                    format!(
+                        "PITCH_ROLL_PID kp={:?} ki={:?} kd={:?}\n",
+                        pid_height.kp, pid_height.ki, pid_height.kd
+                    )
+                    .as_bytes(),
+                );
             }
 
             send_bytes_serialized("\n".as_bytes());

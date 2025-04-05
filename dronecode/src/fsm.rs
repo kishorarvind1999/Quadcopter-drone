@@ -1060,47 +1060,47 @@ fn get_ypr_max(lift: i16) -> i16 {
     ypr_max
 }
 
-fn format_uart_status(yaw: i16, pitch: i16, roll: i16, lift: i16, motors: [u16; 4]) -> [u8; 64] {
-    let mut buffer = [0u8; 64];
-    buffer
-}
+// fn format_uart_status(yaw: i16, pitch: i16, roll: i16, lift: i16, motors: [u16; 4]) -> [u8; 64] {
+//     let mut buffer = [0u8; 64];
+//     buffer
+// }
 
-struct FmtBuffer<'a> {
-    buffer: &'a mut [u8],
-    position: usize,
-}
+// struct FmtBuffer<'a> {
+//     buffer: &'a mut [u8],
+//     position: usize,
+// }
 
-impl<'a> FmtBuffer<'a> {
-    fn new(buffer: &'a mut [u8]) -> Self {
-        Self {
-            buffer,
-            position: 0,
-        }
-    }
-}
+// impl<'a> FmtBuffer<'a> {
+//     fn new(buffer: &'a mut [u8]) -> Self {
+//         Self {
+//             buffer,
+//             position: 0,
+//         }
+//     }
+// }
 
-impl<'a> Write for FmtBuffer<'a> {
-    fn write_str(&mut self, s: &str) -> core::fmt::Result {
-        let bytes = s.as_bytes();
-        let remaining = self.buffer.len().saturating_sub(self.position);
+// impl<'a> Write for FmtBuffer<'a> {
+//     fn write_str(&mut self, s: &str) -> core::fmt::Result {
+//         let bytes = s.as_bytes();
+//         let remaining = self.buffer.len().saturating_sub(self.position);
 
-        if bytes.len() > remaining {
-            return Err(core::fmt::Error);
-        }
+//         if bytes.len() > remaining {
+//             return Err(core::fmt::Error);
+//         }
 
-        self.buffer[self.position..][..bytes.len()].copy_from_slice(bytes);
-        self.position += bytes.len();
-        Ok(())
-    }
-}
+//         self.buffer[self.position..][..bytes.len()].copy_from_slice(bytes);
+//         self.position += bytes.len();
+//         Ok(())
+//     }
+// }
 
-// Define a deadband threshold
-const CORRECTION_DEADBAND: i16 = 5;
+// // Define a deadband threshold
+// const CORRECTION_DEADBAND: i16 = 5;
 
-fn apply_deadband(value: i16) -> i16 {
-    if value.abs() < CORRECTION_DEADBAND {
-        0
-    } else {
-        value
-    }
-}
+// fn apply_deadband(value: i16) -> i16 {
+//     if value.abs() < CORRECTION_DEADBAND {
+//         0
+//     } else {
+//         value
+//     }
+// }

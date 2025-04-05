@@ -70,6 +70,7 @@ pub enum AppWindow {
     ReadLogs,
 }
 
+// Implementation to create Strings of States
 impl AppWindow {
     fn as_str(&self) -> &str {
         match self {
@@ -109,6 +110,7 @@ pub struct SerialData {
     pub ack_neutral: bool,
     pub ack_lift_neutral: bool,
     pub ack_exit_joystick: bool,
+    pub ack_joystick_disconnect: bool,
     pub acknowledgement: bool,
     pub joystick_not_neutral_message: bool,
     pub joystick_not_neutral_timer: Option<std::time::Instant>,
@@ -131,6 +133,9 @@ pub struct MyApp {
     pub low_battery_timer: Option<std::time::Instant>,
     pub joystick_calibrated: bool,
     pub show_calibration_message: bool,
+    pub calibration_required_message: bool,
+    pub calibration_required_timer: Option<std::time::Instant>,
+    pub has_visited_calibration: bool,
 }
 
 impl eframe::App for MyApp {
@@ -140,7 +145,7 @@ impl eframe::App for MyApp {
 
         self.handle_keyboard_input(ctx);
 
-        // Update the current window based on the serial data state.
+        // Update the current window based on the serial data state
         {
             let serial_data = self.serial_data.lock().unwrap();
             if let Some(state_str) = &serial_data.state {
@@ -148,7 +153,10 @@ impl eframe::App for MyApp {
                     "Safe" => AppWindow::Safe,
                     "Panic" => AppWindow::Panic,
                     "Manual" => AppWindow::Manual,
-                    "Calibration" => AppWindow::Calibration,
+                    "Calibration" => {
+                        self.has_visited_calibration = true;
+                        AppWindow::Calibration
+                    },
                     "YawControl" => AppWindow::YawControlled,
                     "FullControl" => AppWindow::FullControl,
                     "HeightControl" => AppWindow::HeightControl,
@@ -166,7 +174,6 @@ impl eframe::App for MyApp {
             self.joystick_calibrated = joystick.current_lift_command == Some(LIFT_NEUTRAL) 
                                     && joystick.current_movement_command == Some(NEUTRAL);
             
-            // Only hide the message after calibration is complete
             if self.joystick_calibrated {
                 self.show_calibration_message = false;
             }
@@ -299,7 +306,7 @@ impl eframe::App for MyApp {
             });
         });
 
-        // Display the appropriate window (which uses a CentralPanel internally).
+        // Display the appropriate window (which uses a CentralPanel).
         match self.current_window {
             AppWindow::Safe => self.show_safe_window(ctx),
             AppWindow::Panic => self.show_panic_window(ctx),
@@ -361,6 +368,18 @@ impl MyApp {
                             _ => 0,
                         };
 
+                        let needs_calibration = matches!(
+                            command,
+                            FULL_CONTROL_MODE | YAW_CONTROLLED_MODE | RAW_SENSING_MODE
+                        );
+                        
+                        if needs_calibration && !self.has_visited_calibration {
+                            self.calibration_required_message = true;
+                            self.calibration_required_timer = Some(std::time::Instant::now());
+                            continue;
+                        }
+
+
                         let message = Message { command, value };
                         let serialized = serialize_message(&message);
                         println!("Sending bytes to drone: {:?}\n", serialized);
@@ -391,7 +410,6 @@ impl MyApp {
     fn show_joystick_not_neutral_message(&mut self, ui: &mut egui::Ui) {
         let mut serial_data = self.serial_data.lock().unwrap();
         
-        // Check if we should show the message
         if serial_data.joystick_not_neutral_message {
             // Show the warning message
             ui.colored_label(
@@ -399,11 +417,27 @@ impl MyApp {
                 "⚠️ Cannot switch - joystick not in neutral position!",
             );
             
-            // Check if 1 second has passed
             if let Some(timer) = serial_data.joystick_not_neutral_timer {
                 if timer.elapsed() >= std::time::Duration::from_secs(1) {
                     serial_data.joystick_not_neutral_message = false;
                     serial_data.joystick_not_neutral_timer = None;
+                }
+            }
+        }
+    }
+
+    fn show_calibration_required_message(&mut self, ui: &mut egui::Ui) {
+        if self.calibration_required_message {
+            // Show the warning message
+            ui.colored_label(
+                Color32::from_rgb(255, 100, 100),
+                "⚠️ You must visit Calibration mode before entering this state!",
+            );
+            
+            if let Some(timer) = self.calibration_required_timer {
+                if timer.elapsed() >= std::time::Duration::from_secs(1) {
+                    self.calibration_required_message = false;
+                    self.calibration_required_timer = None;
                 }
             }
         }
@@ -420,6 +454,7 @@ impl MyApp {
                         ui.vertical_centered(|ui| {
                             ui.heading("🎮 Joystick Calibration Required");
                             ui.separator();
+                            ui.label("Please follow these steps every time you disconnect and reconnect the joystick:");
                             ui.label("Please perform the following steps:");
                             ui.label("1. Move throttle stick fully up and down");
                             ui.label("2. Move roll/pitch stick in all directions");
@@ -433,9 +468,12 @@ impl MyApp {
                     });
                 ui.add_space(20.0);
             }
+
+            self.show_joystick_not_neutral_message(ui);
+            self.show_calibration_required_message(ui);
+
     
             // A framed group to separate Mode Transitions visually
-            self.show_joystick_not_neutral_message(ui);
             Frame::group(ui.style())
                 .fill(ui.style().visuals.extreme_bg_color)
                 .rounding(5.0)
@@ -453,10 +491,20 @@ impl MyApp {
                                 send_mode_command(CALIBRATION_MODE);
                             }
                             if ui.button("🌀 Yaw-Controlled Mode").clicked() {
-                                send_mode_command(YAW_CONTROLLED_MODE);
+                                if !self.has_visited_calibration {
+                                    self.calibration_required_message = true;
+                                    self.calibration_required_timer = Some(std::time::Instant::now());
+                                } else {
+                                    send_mode_command(YAW_CONTROLLED_MODE);
+                                }
                             }
                             if ui.button("🚀 Full-Control Mode").clicked() {
-                                send_mode_command(FULL_CONTROL_MODE);
+                                if !self.has_visited_calibration {
+                                    self.calibration_required_message = true;
+                                    self.calibration_required_timer = Some(std::time::Instant::now());
+                                } else {
+                                    send_mode_command(FULL_CONTROL_MODE);
+                                }
                             }
                             if ui.button("⚠️ Panic Mode").clicked() {
                                 send_mode_command(KB_PANIC_MODE);
@@ -465,8 +513,13 @@ impl MyApp {
                                 send_mode_command(HEIGHT_CONTROL_MODE);
                             }
                             if ui.button("📟 Raw-sensing Mode").clicked() {
-                                send_mode_command(RAW_SENSING_MODE);
-                                self.current_window = AppWindow::RawSensing;
+                                if !self.has_visited_calibration {
+                                    self.calibration_required_message = true;
+                                    self.calibration_required_timer = Some(std::time::Instant::now());
+                                } else {
+                                    send_mode_command(RAW_SENSING_MODE);
+                                    self.current_window = AppWindow::RawSensing;
+                                }
                             }
                             if ui.button("Read Logs").clicked() {
                                 send_mode_command(READ_LOGS);
@@ -742,6 +795,7 @@ impl MyApp {
                 }
 
                 if let Some(bar) = serial_data.bar {
+                    // Barometer section 
                     CollapsingHeader::new("🌡️ Barometer")
                         .default_open(true)
                         .show(ui, |ui| {
@@ -779,6 +833,7 @@ impl MyApp {
                         if state == "YawControl"
                             || state == "FullControl"
                             || state == "RawSensing"
+                            || state == "HeightControl"
                             || state == "ReadLogs"
                         {
                             CollapsingHeader::new("⚙️ PID Values")
@@ -826,6 +881,26 @@ impl MyApp {
                                                 ui.label(format!("{:.1}", pitch_kd));
                                             });
                                         }
+                                    } else if state == "HeightControl" {
+                                        if let (Some(pitch_kp), Some(pitch_ki), Some(pitch_kd)) = (
+                                            serial_data.pid_pitch_roll_kp,
+                                            serial_data.pid_pitch_roll_ki,
+                                            serial_data.pid_pitch_roll_kd,
+                                        ) {
+                                            ui.separator();
+                                            ui.horizontal(|ui| {
+                                                ui.label("Height kp:");
+                                                ui.label(format!("{:.1}", pitch_kp));
+                                            });
+                                            ui.horizontal(|ui| {
+                                                ui.label("Height ki:");
+                                                ui.label(format!("{:.1}", pitch_ki));
+                                            });
+                                            ui.horizontal(|ui| {
+                                                ui.label("Height kd:");
+                                                ui.label(format!("{:.1}", pitch_kd));
+                                            });
+                                        }
                                     }
                                 });
                         }
@@ -833,7 +908,6 @@ impl MyApp {
                 }
 
                 // Display the keyboard YPRL values.
-                // You can do the same CollapsingHeader approach for consistency
                 if self.current_window == AppWindow::Safe
                     || self.current_window == AppWindow::Manual
                     || self.current_window == AppWindow::YawControlled
@@ -868,11 +942,10 @@ impl MyApp {
     }
 }
 
-/// Adjust global styling: fonts, rounding, spacing, etc.
+/// Adjust global styling: fonts, rounding, and spacing
 pub fn customize_style(ctx: &egui::Context) {
     let mut style = (*ctx.style()).clone();
 
-    // Typography
     style.text_styles.insert(
         egui::TextStyle::Heading,
         egui::FontId::new(24.0, egui::FontFamily::Proportional),
@@ -882,7 +955,6 @@ pub fn customize_style(ctx: &egui::Context) {
         egui::FontId::new(16.0, egui::FontFamily::Proportional),
     );
 
-    // Spacing & padding
     style.spacing.item_spacing = egui::vec2(10.0, 10.0);
     style.spacing.button_padding = egui::vec2(10.0, 6.0);
 

@@ -20,6 +20,7 @@ enum DroneMessage {
     PitchError(f32),
     RollError(f32),
     AckNeutral,
+    AckJoystickDisconnect,
     AckExit,
     AckLiftNeutral,
     Acknowledgement,
@@ -115,6 +116,8 @@ impl DroneMessage {
             }
         } else if line.starts_with("ACK_NEUTRAL") {
             DroneMessage::AckNeutral
+        } else if line.starts_with("ACK_JOYSTICK_DISCONNECT") {
+            DroneMessage::AckJoystickDisconnect
         } else if line.starts_with("ACK_EXIT") {
             DroneMessage::AckExit
         } else if line.starts_with("ACK_LIFT_NEUTRAL") {
@@ -183,6 +186,9 @@ impl DroneMessage {
             DroneMessage::AckExit => serial_data.ack_exit_joystick = true,
             DroneMessage::AckLiftNeutral => serial_data.ack_lift_neutral = true,
             DroneMessage::Acknowledgement => serial_data.acknowledgement = true,
+            DroneMessage::AckJoystickDisconnect => {
+                serial_data.ack_joystick_disconnect = true;
+            }
             DroneMessage::JoystickNotNeutral => {
                 serial_data.joystick_not_neutral_message = true;
                 serial_data.joystick_not_neutral_timer = Some(std::time::Instant::now());

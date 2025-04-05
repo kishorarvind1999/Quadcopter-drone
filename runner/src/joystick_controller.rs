@@ -254,6 +254,11 @@ pub fn read_joystick_ui(
     let mut last_resend_time_ack = Instant::now();
     let critical_resend_interval_ack = Duration::from_millis(30);
 
+    let mut last_disconnect_resend_time = Instant::now();
+    let disconnect_resend_interval = Duration::from_millis(50);
+    let mut disconnect_message_sent = false;
+    let mut waiting_for_disconnect_ack = false;
+
     std::thread::sleep(Duration::from_secs(1)); // wait for 1s before sending commands over UART
 
     loop {
@@ -270,6 +275,11 @@ pub fn read_joystick_ui(
                 println!("No Joystick Connected: {:?}", serialized);
                 serial.write_all(&serialized).unwrap();
 
+                // Set flags for resend logic
+                disconnect_message_sent = true;
+                waiting_for_disconnect_ack = true;
+                last_disconnect_resend_time = Instant::now();
+
                 // Reset the joystick state.
                 let mut state = shared_state.lock().unwrap();
                 state.buttons.clear();
@@ -284,6 +294,16 @@ pub fn read_joystick_ui(
                 // Joystick was reconnected.
                 joystick_was_connected = true;
                 let mut state = shared_state.lock().unwrap();
+
+                // Reset the acknowledgment flag
+                {
+                    let mut serial_data = serial_data.lock().unwrap();
+                    serial_data.ack_joystick_disconnect = false;
+                }
+
+                // Reset disconnect flags
+                disconnect_message_sent = false;
+                waiting_for_disconnect_ack = false;
 
                 // Clear any existing state
                 state.buttons.clear();
@@ -318,6 +338,30 @@ pub fn read_joystick_ui(
             }
 
             last_check_time = Instant::now();
+        }
+
+        // Handle joystick disconnect message resend logic
+        if waiting_for_disconnect_ack {
+            let mut serial_data = serial_data.lock().unwrap();
+            if serial_data.ack_joystick_disconnect {
+                // Ack received, stop resending and reset flag
+                waiting_for_disconnect_ack = false;
+                serial_data.ack_joystick_disconnect = false;  // Reset for next time
+                println!("Received ACK_JOYSTICK_DISCONNECT");
+            } else if last_disconnect_resend_time.elapsed() >= disconnect_resend_interval {
+                // Temporarily release the lock before sending
+                drop(serial_data);
+                
+                // Resend the disconnect message
+                let no_joystick_message = Message {
+                    command: NO_JOYSTICK_CONNECTED,
+                    value: 0,
+                };
+                let serialized = serialize_message(&no_joystick_message);
+                println!("Re-sending No Joystick Connected message");
+                serial.write_all(&serialized).unwrap();
+                last_disconnect_resend_time = Instant::now();
+            }
         }
 
         // Poll joystick events.
