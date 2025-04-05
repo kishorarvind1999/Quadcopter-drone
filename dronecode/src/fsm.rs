@@ -64,8 +64,6 @@ impl Joystick {
     }
 }
 
-
-
 pub struct DroneMode {
     pub current_mode: States,
     pub last_message: Message,
@@ -99,7 +97,6 @@ pub struct DroneMode {
 
 impl DroneMode {
     pub fn new() -> Self {
-        //start in safe mode
         DroneMode {
             current_mode: States::Safe,
             last_message: Message::new(),
@@ -149,7 +146,7 @@ impl DroneMode {
         }
     }
 
-    ///change state based on input
+    /// Change state based on input
     pub fn process_input(
         &mut self,
         message: &Message,
@@ -509,8 +506,8 @@ impl DroneMode {
             yaw: self.joystick_yprl.yaw + self.keyboard_trim_yprl.yaw,
             pitch: self.joystick_yprl.pitch + self.keyboard_trim_yprl.pitch,
             roll: self.joystick_yprl.roll + self.keyboard_trim_yprl.roll,
-            lift: if self.joystick_yprl.lift > 0 {
-                self.joystick_yprl.lift + self.keyboard_trim_yprl.lift
+            lift: if self.joystick_yprl.lift > 180 {
+                (self.joystick_yprl.lift + self.keyboard_trim_yprl.lift).clamp(0, 400)
             } else {
                 0
             },
@@ -644,19 +641,27 @@ impl DroneMode {
         let _ = self.handle_manual_mode(message);
 
         let current_yaw_rate = self.get_yaw_rate(ypr) * 10000;
-        let desired_yaw_rate = self.joystick_yprl.yaw / 10; //scale yaw values from -200/200 -> -20/20
+        let desired_yaw_rate = self.joystick_yprl.yaw/ 10; //scale yaw values from -200/200 -> -20/20
 
         // get the correction value from PID controller and add that to the motor values + ensure motor values are between 180-500
         let yaw_correction = 
             pid_yaw.pid_correction(I64F34::from_num(desired_yaw_rate), current_yaw_rate, self.last_dtt) as i16;
 
-        let motors = compute_motor_values(
-            self.joystick_yprl.yaw + yaw_correction,
-            self.joystick_yprl.pitch,
-            self.joystick_yprl.roll,
-            self.joystick_yprl.lift,
-        );
+            let mut combined_lift: i16;
         
+            if self.joystick_yprl.lift >= 180 {
+                combined_lift = (self.joystick_yprl.lift + self.keyboard_trim_yprl.lift).clamp(0, 400);
+            } else {
+                combined_lift = self.joystick_yprl.lift;
+            }
+        
+        let motors = compute_motor_values(
+            self.joystick_yprl.yaw + yaw_correction + self.keyboard_trim_yprl.yaw,
+            self.joystick_yprl.pitch + self.keyboard_trim_yprl.pitch,
+            self.joystick_yprl.roll + self.keyboard_trim_yprl.roll,
+            combined_lift,
+        );
+    
 
         let error = I64F34::from_num(desired_yaw_rate) - current_yaw_rate;
         // Accumulate dt (assumed to be in milliseconds) and print every 100 ms.
@@ -708,21 +713,28 @@ impl DroneMode {
     
         // Declare motors before using
         let mut motors: [u16; 4];
-    
+        let mut combined_lift: i16;
+        
+        if self.joystick_yprl.lift >= 180 {
+            combined_lift = (self.joystick_yprl.lift + self.keyboard_trim_yprl.lift).clamp(0, 400);
+        } else {
+            combined_lift = self.joystick_yprl.lift;
+        }
+        
         // Apply corrections only when joystick pitch & roll are zero
         if self.joystick_yprl.pitch == 0 && self.joystick_yprl.roll == 0 {
             motors = compute_motor_values(
-                self.joystick_yprl.yaw + yaw_correction,
-                pitch_correction,
-                roll_correction,
-                self.joystick_yprl.lift,
+                self.keyboard_trim_yprl.yaw + self.joystick_yprl.yaw + yaw_correction,
+                self.keyboard_trim_yprl.pitch + pitch_correction,
+                self.keyboard_trim_yprl.roll + roll_correction,
+                combined_lift,
             );
         } else {
             motors = compute_motor_values(
-                self.joystick_yprl.yaw + yaw_correction,
-                self.joystick_yprl.pitch,
-                self.joystick_yprl.roll,
-                self.joystick_yprl.lift,
+                self.joystick_yprl.yaw + yaw_correction + self.keyboard_trim_yprl.yaw,
+                self.joystick_yprl.pitch + self.keyboard_trim_yprl.pitch,
+                self.joystick_yprl.roll + self.keyboard_trim_yprl.roll,
+                combined_lift,
             );
         }
     
@@ -757,6 +769,7 @@ impl DroneMode {
             }
             return;
         }
+
         let _ = self.handle_manual_mode(message);
 
         let yaw_angle = self.yaw_bw.apply_fixedpoint(ypr.yaw);
@@ -812,12 +825,32 @@ impl DroneMode {
             .clamp(-200, 200);
 
 
-        let motors = compute_motor_values(
-            self.joystick_yprl.yaw + yaw_correction,
-            self.joystick_yprl.pitch + pitch_correction,
-            self.joystick_yprl.roll + roll_correction,
-            self.joystick_yprl.lift + height_correction as i16,
-        );
+        // Declare motors before using
+        let mut motors: [u16; 4];
+        let mut combined_lift: i16;
+        
+        if self.joystick_yprl.lift >= 180 {
+            combined_lift = (self.joystick_yprl.lift + self.keyboard_trim_yprl.lift + height_correction as i16).clamp(0, 400);
+        } else {
+            combined_lift = self.joystick_yprl.lift;
+        }
+        
+        // Apply corrections only when joystick pitch & roll are zero
+        if self.joystick_yprl.pitch == 0 && self.joystick_yprl.roll == 0 {
+            motors = compute_motor_values(
+                self.keyboard_trim_yprl.yaw + self.joystick_yprl.yaw + yaw_correction,
+                self.keyboard_trim_yprl.pitch + pitch_correction,
+                self.keyboard_trim_yprl.roll + roll_correction,
+                combined_lift,
+            );
+        } else {
+            motors = compute_motor_values(
+                self.joystick_yprl.yaw + yaw_correction + self.keyboard_trim_yprl.yaw,
+                self.joystick_yprl.pitch + self.keyboard_trim_yprl.pitch,
+                self.joystick_yprl.roll + self.keyboard_trim_yprl.roll,
+                combined_lift,
+            );
+        }
 
         self.print_accum_ms += self.last_dtt;
         if self.print_accum_ms >= I64F34::from_num(200.0) {
@@ -856,7 +889,7 @@ impl DroneMode {
         pid_roll: &mut PID,
     ) {
         // send_bytes_serialized(b"Raw Mode\n");
-        let mut motors = self.handle_manual_mode(message);
+        let _ = self.handle_manual_mode(message);
 
         // Read raw accelerometer and gyroscope data
         let (accel, gyro) = read_raw().unwrap();
@@ -1013,20 +1046,31 @@ impl DroneMode {
             // Reset the accumulator after printing.
             self.print_accum_ms = I64F34::from_num(0);
         }
-        // Pitch and Roll correction values are applied only when the joystick pitch and roll is 0
+        
+        // Declare motors before using
+        let mut motors: [u16; 4];
+        let mut combined_lift: i16;
+        
+        if self.joystick_yprl.lift >= 180 {
+            combined_lift = (self.joystick_yprl.lift + self.keyboard_trim_yprl.lift).clamp(0, 400);
+        } else {
+            combined_lift = self.joystick_yprl.lift;
+        }
+        
+        // Apply corrections only when joystick pitch & roll are zero
         if self.joystick_yprl.pitch == 0 && self.joystick_yprl.roll == 0 {
             motors = compute_motor_values(
-                self.joystick_yprl.yaw + yaw_correction,
-                pitch_correction,
-                roll_correction,
-                self.joystick_yprl.lift,
+                self.keyboard_trim_yprl.yaw + self.joystick_yprl.yaw + yaw_correction,
+                self.keyboard_trim_yprl.pitch + pitch_correction,
+                self.keyboard_trim_yprl.roll + roll_correction,
+                combined_lift,
             );
         } else {
             motors = compute_motor_values(
-                self.joystick_yprl.yaw + yaw_correction,
-                self.joystick_yprl.pitch,
-                self.joystick_yprl.roll,
-                self.joystick_yprl.lift,
+                self.joystick_yprl.yaw + yaw_correction + self.keyboard_trim_yprl.yaw,
+                self.joystick_yprl.pitch + self.keyboard_trim_yprl.pitch,
+                self.joystick_yprl.roll + self.keyboard_trim_yprl.roll,
+                combined_lift,
             );
         }
 
@@ -1102,7 +1146,6 @@ impl DroneMode {
 
 
 fn compute_motor_values(yaw: i16, pitch: i16, roll: i16, lift: i16) -> [u16; 4] {
-    const OFFSET: u16 = 0;
     let mut motors = [0; 4];
 
     let lift = adjust_throttle(lift);
