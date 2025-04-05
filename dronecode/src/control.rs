@@ -1,4 +1,4 @@
-use crate::{comms, pid};
+use crate::comms;
 use crate::comms::{send_bytes_serialized, Message};
 use crate::constant::*;
 use crate::fsm::{DroneMode, Joystick, States};
@@ -21,9 +21,10 @@ pub fn control_loop() -> ! {
     let mut message = Message::new();
     let mut joystick = Joystick::new();
     let mut pid_yaw = PID::new(5, 0, 0);
-    let mut pid_pitch = PID::new(110, 2,213);
-    let mut pid_roll = PID::new(110, 2, 213);
+    let mut pid_pitch = PID::new(76, 2,544);
+    let mut pid_roll = PID::new(76, 2, 544);
     let mut pid_height = PID::new(1, 0, 5);
+
     let mut flag = false;
     let mut low_battery_counter = 0; // Counter for low battery occurrences
 
@@ -194,7 +195,7 @@ pub fn control_loop() -> ! {
                     )
                     .as_bytes(),
                 );
-            } else if drone.current_mode == States::FullControl || drone.current_mode == States::RawSensing {
+            } else if drone.current_mode == States::FullControl  {
                 send_bytes_serialized(
                     format!(
                         "PITCH_ROLL_PID kp={:?} ki={:?} kd={:?}\n",

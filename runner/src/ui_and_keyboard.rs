@@ -540,7 +540,17 @@ impl MyApp {
                 if ui.button("Return to Safe State").clicked() {
                     send_mode_command(EXIT);
                 }
+
+                // Add this button when in Full Control or Raw Sensing modes
+                if self.current_window == AppWindow::FullControl || 
+                self.current_window == AppWindow::RawSensing {
+                    if ui.button("🚀 Switch to Height Control Mode").clicked() {
+                        send_mode_command(HEIGHT_CONTROL_MODE);
+                        self.current_window = AppWindow::HeightControl;
+                    }
+                }
             });
+
             ui.separator();
             ui.add_space(10.0);
 
