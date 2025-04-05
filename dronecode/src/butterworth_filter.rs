@@ -20,9 +20,9 @@ impl ButterWorthFilter {
         }
     }
 
-    pub fn set_n(&mut self, n: I64F34) {
-        self.n = n;
-    }
+    // pub fn set_n(&mut self, n: I64F34) {
+    //     self.n = n;
+    // }
 
     // pub fn apply(&mut self, x: f32) -> f32 {
     //     // y[n] = (N-1)/N y[n-1] + 1/2N x[n] + 1/2N x[n-1]

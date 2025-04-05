@@ -1,12 +1,12 @@
 use alloc::format;
 use alloc::string::ToString;
-use core::sync::atomic::{AtomicBool, Ordering};
+// use core::sync::atomic::{AtomicBool, Ordering};
 use postcard::{from_bytes, to_slice};
 use serde::{Deserialize, Serialize};
 use tudelft_quadrupel::uart::{receive_bytes, send_bytes};
 
 // Flag to track if a message is currently being sent
-static TX_IN_PROGRESS: AtomicBool = AtomicBool::new(false);
+// static TX_IN_PROGRESS: AtomicBool = AtomicBool::new(false);
 
 #[derive(Serialize, Deserialize, Clone)]
 pub(crate) struct MessageWithChecksum {
@@ -23,7 +23,7 @@ pub(crate) struct Message {
 impl Message {
     pub fn new() -> Message {
         Message {
-            command: 9, //neutral
+            command: 9,
             value: 0,
         }
     }
@@ -90,8 +90,8 @@ pub(crate) fn send_bytes_serialized(log_msg: &[u8]) {
     }
 }
 
-fn delay_some_cycles(cycles: u32) {
-    for _ in 0..cycles {
-        core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst);
-    }
-}
+// fn delay_some_cycles(cycles: u32) {
+//     for _ in 0..cycles {
+//         core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst);
+//     }
+// }

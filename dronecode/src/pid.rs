@@ -1,38 +1,38 @@
-use alloc::format;
+// use alloc::format;
 use tudelft_quadrupel::fixed::types::extra::U34;
 use tudelft_quadrupel::fixed::FixedI64;
-use tudelft_quadrupel::time::Instant;
+// use tudelft_quadrupel::time::Instant;
 
-use crate::comms::{send_bytes_serialized, Message};
+// use crate::comms::{send_bytes_serialized, Message};
 
 pub type I64F34 = FixedI64<U34>;
 
-pub struct PID {
+pub struct Pid {
     pub kp: I64F34, // Proportional gain
     pub ki: I64F34, // Integral gain
     pub kd: I64F34, // Derivative gain
-    pub last_error: I64F34,
-    pub last2: I64F34,
-    pub last3: I64F34,
-    pub last4: I64F34,
-    pub last5: I64F34,
-    pub last6: I64F34,
+    // pub last_error: I64F34,
+    // pub last2: I64F34,
+    // pub last3: I64F34,
+    // pub last4: I64F34,
+    // pub last5: I64F34,
+    // pub last6: I64F34,
     pub last_errors: [I64F34; 20]
 }
 
-impl PID {
+impl Pid {
     pub fn new(kp: i16, ki: i16, kd: i16) -> Self {
-        let scale = 65536; // multiplying with 2^16 to store as an integer
+        // let scale = 65536; // multiplying with 2^16 to store as an integer
         Self {
             kp: I64F34::from_num(kp),
             ki: I64F34::from_num(ki),
             kd: I64F34::from_num(kd),
-            last_error: I64F34::from_num(0.0),
-            last2: I64F34::from_num(0.0),
-            last3: I64F34::from_num(0.0),
-            last4: I64F34::from_num(0.0),
-            last5: I64F34::from_num(0.0),
-            last6: I64F34::from_num(0.0),
+            // last_error: I64F34::from_num(0.0),
+            // last2: I64F34::from_num(0.0),
+            // last3: I64F34::from_num(0.0),
+            // last4: I64F34::from_num(0.0),
+            // last5: I64F34::from_num(0.0),
+            // last6: I64F34::from_num(0.0),
             last_errors: [I64F34::from_num(0.0); 20]
         }
     }

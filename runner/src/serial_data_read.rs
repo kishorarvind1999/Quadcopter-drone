@@ -6,6 +6,7 @@ use crate::comms;
 use crate::SerialData;
 use crate::SerialPort;
 
+/// The DroneMessage enum with different message types that can be parsed from serial data.
 #[derive(Debug)]
 enum DroneMessage {
     Dtt(String),
@@ -30,8 +31,11 @@ enum DroneMessage {
     Unknown(String),
 }
 
+// Implement methods for parsing and updating serial data.
 impl DroneMessage {
+    /// Parse a line from the serial data into the corresponding DroneMessage variant.
     fn parse(line: &str) -> Self {
+        // Match different line types and parse accordingly.
         if line.starts_with("DTT:") {
             DroneMessage::Dtt(line[4..].trim().to_string())
         } else if line.starts_with("MTR:") {
@@ -114,15 +118,15 @@ impl DroneMessage {
             } else {
                 DroneMessage::Unknown(line.to_string())
             }
-        } else if line.starts_with("ACK_NEUTRAL") {
+        } else if line.starts_with("ACK_N") {
             DroneMessage::AckNeutral
-        } else if line.starts_with("ACK_JOYSTICK_DISCONNECT") {
+        } else if line.starts_with("ACK_JY") {
             DroneMessage::AckJoystickDisconnect
-        } else if line.starts_with("ACK_EXIT") {
+        } else if line.starts_with("ACK_E") {
             DroneMessage::AckExit
-        } else if line.starts_with("ACK_LIFT_NEUTRAL") {
+        } else if line.starts_with("ACK_LF") {
             DroneMessage::AckLiftNeutral
-        } else if line.starts_with("ACKNOWLEDGEMENT_RECEIVED") {
+        } else if line.starts_with("ACK_C") {
             DroneMessage::Acknowledgement
         } else if line.starts_with("YAW_PID") {
             let mut kp = None;
@@ -169,6 +173,7 @@ impl DroneMessage {
         }
     }
 
+    /// Update the serial data structure based on the parsed DroneMessage.
     fn update_serial_data(&self, serial_data: &mut SerialData) {
         match self {
             DroneMessage::Dtt(value) => serial_data.dtt = Some(value.clone()),
@@ -204,38 +209,46 @@ impl DroneMessage {
                 serial_data.pid_pitch_roll_kd = Some(*kd);
             }
             DroneMessage::Unknown(line) => {
-                // eprintln!("Unknown message: {}", line);
+                // Do not handle unkown message types
             }
         }
     }
 }
 
+/// Function to read serial data from the given port and process the messages.
 pub fn read_serial_data(port: PathBuf, serial_data: Arc<Mutex<SerialData>>) {
+    // Open the serial port with a timeout of 1 second.
     let mut serial = SerialPort::open(port, 115200).unwrap();
     serial.set_read_timeout(Duration::from_secs(1)).unwrap();
-    let mut buf = [0u8; 255];
-    let mut message_buffer = Vec::new();
+
+    let mut buf = [0u8; 255]; // Buffer to hold incoming data
+    let mut message_buffer = Vec::new(); // Buffer to accumulate message data.
 
     loop {
         match serial.read(&mut buf) {
             Ok(num) if num > 0 => {
                 message_buffer.extend_from_slice(&buf[..num]);
 
+                // Deserialize the incoming data into a string message.
                 if let Some(data) = comms::deserialize_message(&mut message_buffer) {
-                    if !data.contains("ACKNOW") {
+                    // If message does not contain "ACKNOW", print the message.
+                    if !data.contains("ACK_C") {
                         println!("{}", data);
                     }
 
+                    // Lock the serial data to update it.
                     let mut serial_data = serial_data.lock().unwrap();
 
+                    // Process each line of the data and update serial data.
                     for line in data.lines() {
                         let message = DroneMessage::parse(line);
                         message.update_serial_data(&mut serial_data);
                     }
                 }
             }
+            
             Err(e) => eprintln!("Serial read error: {:?}", e),
-            _ => {}
+            _ => {} // Skip empty or unknown responses
         }
     }
 }

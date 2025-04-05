@@ -9,15 +9,16 @@ use tudelft_serial_upload::serial2::SerialPort;
 use tudelft_serial_upload::{upload_file_or_stop, PortSelector};
 
 use crate::comms::{send_mode_command, serialize_message, Message};
-use crate::joystick_controller::{get_command_name_joystick, read_joystick_ui, JoystickState};
 // use crate::joystick::{get_command_name_joystick, read_joystick_ui, JoystickState};
+use crate::joystick_controller::{get_command_name_joystick, read_joystick_ui, JoystickState};
 
-// Plot constants
-const MAX_HISTORY: usize = 1000;
-const Y_AXIS_MIN: f64 = -3.0;
-const Y_AXIS_MAX: f64 = 3.0;
-const YAW_AXIS_MIN: f64 = -200.0;
-const YAW_AXIS_MAX: f64 = 200.0;
+
+// Plot configuration constants
+const MAX_HISTORY: usize = 1000;    // Max data points to store in history
+const Y_AXIS_MIN: f64 = -3.0;      // Min Y value for pitch/roll plots
+const Y_AXIS_MAX: f64 = 3.0;       // Max Y value for pitch/roll plots  
+const YAW_AXIS_MIN: f64 = -200.0;  // Min Y value for yaw plot
+const YAW_AXIS_MAX: f64 = 200.0;   // Max Y value for yaw plot
 
 /// Returns a readable name for non-joystick commands.
 pub(crate) fn get_command_name_rest(command: i16) -> &'static str {
@@ -56,7 +57,7 @@ pub(crate) fn get_command_name_rest(command: i16) -> &'static str {
     }
 }
 
-/// Application window types.
+/// Represents the different application windows/states
 #[derive(Debug, Clone, PartialEq)]
 pub enum AppWindow {
     Safe,
@@ -70,8 +71,8 @@ pub enum AppWindow {
     ReadLogs,
 }
 
-// Implementation to create Strings of States
 impl AppWindow {
+    /// Returns the string representation of the window state
     fn as_str(&self) -> &str {
         match self {
             AppWindow::Safe => "Safe",
@@ -140,9 +141,10 @@ pub struct MyApp {
 
 impl eframe::App for MyApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        // Apply our custom style each frame.
+        // Apply custom UI styling
         customize_style(ctx);
 
+        // Handle keyboard input
         self.handle_keyboard_input(ctx);
 
         // Update the current window based on the serial data state
@@ -195,7 +197,7 @@ impl eframe::App for MyApp {
             }
         }
 
-        // Update pitch & roll & yaw error histories when in YawControlled or FullControl mode.
+        // Update history for plots
         if self.current_window == AppWindow::YawControlled
             || self.current_window == AppWindow::FullControl || self.current_window == AppWindow::HeightControl
             || self.current_window == AppWindow::RawSensing
@@ -203,7 +205,7 @@ impl eframe::App for MyApp {
             let elapsed = self.start_time.elapsed().as_secs_f64();
             let serial_data = self.serial_data.lock().unwrap();
 
-            // Add new points if we have new data
+            // Add new points to history buffers
             if let Some(pitch_error) = serial_data.pitch_error {
                 self.pitch_error_history.push([elapsed, pitch_error as f64]);
             }
@@ -217,7 +219,7 @@ impl eframe::App for MyApp {
                 self.barometer_history.push([elapsed, bar as f64]);
             }
 
-            // Cap the history to MAX_HISTORY points
+            // Trim history to max length
             if self.pitch_error_history.len() > MAX_HISTORY {
                 self.pitch_error_history
                     .drain(0..(self.pitch_error_history.len() - MAX_HISTORY));
@@ -237,7 +239,7 @@ impl eframe::App for MyApp {
 
         }
 
-        // Battery check - runs every frame
+        // Battery monitoring logic
         {
             let serial_data = self.serial_data.lock().unwrap();
             if let Some(bat) = serial_data.bat {
@@ -258,7 +260,7 @@ impl eframe::App for MyApp {
             }
         }
 
-        // Top panel: Display the current state in a large, centered header.
+        // Render top panel with current state
         egui::TopBottomPanel::top("state_panel").show(ctx, |ui| {
             ui.vertical_centered(|ui| {
                 ui.add_space(10.0);
@@ -274,7 +276,7 @@ impl eframe::App for MyApp {
             });
         });
 
-        // Bottom panel: Display joystick values in a larger, centered text.
+        // Render bottom panel with joystick status
         egui::TopBottomPanel::bottom("joystick_panel").show(ctx, |ui| {
             ui.vertical_centered(|ui| {
                 let joystick = self.joystick_state.lock().unwrap();
@@ -318,14 +320,14 @@ impl eframe::App for MyApp {
 }
 
 impl MyApp {
-    /// Handle keyboard input events.
+    /// Handles keyboard input and sends corresponding commands
     fn handle_keyboard_input(&mut self, ctx: &egui::Context) {
         let input = ctx.input(|state| state.clone());
         for event in &input.events {
             if let egui::Event::Key { key, pressed, .. } = event {
                 if *pressed {
                     let command = match key {
-                        // Numeric keys
+                        // Mode selection keys
                         egui::Key::Num0 => Some(KB_SAFE_MODE),
                         egui::Key::Num1 => Some(KB_PANIC_MODE),
                         egui::Key::Num2 => Some(MANUAL_MODE),
@@ -335,6 +337,7 @@ impl MyApp {
                         egui::Key::Num6 => Some(RAW_SENSING_MODE),
                         egui::Key::Num7 => Some(HEIGHT_CONTROL_MODE),
 
+                        // Other necessary keys
                         egui::Key::Escape | egui::Key::Space => Some(KB_PANIC_MODE),
                         egui::Key::A => Some(KB_TRIM_THROTTLE_UP),
                         egui::Key::Z => Some(KB_TRIM_THROTTLE_DOWN),
@@ -355,7 +358,7 @@ impl MyApp {
                     };
 
                     if let Some(command) = command {
-                        // For mode commands, value 0 is used except for trim increments
+                        // For trim commands, use ±5 value, otherwise 0
                         let value = match key {
                             egui::Key::A
                             | egui::Key::ArrowRight
@@ -368,6 +371,7 @@ impl MyApp {
                             _ => 0,
                         };
 
+                        // Check if calibration is required for certain modes
                         let needs_calibration = matches!(
                             command,
                             FULL_CONTROL_MODE | YAW_CONTROLLED_MODE | RAW_SENSING_MODE
@@ -379,7 +383,7 @@ impl MyApp {
                             continue;
                         }
 
-
+                        // Send the command to the drone
                         let message = Message { command, value };
                         let serialized = serialize_message(&message);
                         println!("Sending bytes to drone: {:?}\n", serialized);
@@ -407,16 +411,17 @@ impl MyApp {
         }
     }
 
+    /// Shows warning when joystick is not neutral while trying to switch from safe state
     fn show_joystick_not_neutral_message(&mut self, ui: &mut egui::Ui) {
         let mut serial_data = self.serial_data.lock().unwrap();
         
         if serial_data.joystick_not_neutral_message {
-            // Show the warning message
             ui.colored_label(
                 Color32::from_rgb(255, 100, 100),
                 "⚠️ Cannot switch - joystick not in neutral position!",
             );
-            
+
+            // Delete after 1 second
             if let Some(timer) = serial_data.joystick_not_neutral_timer {
                 if timer.elapsed() >= std::time::Duration::from_secs(1) {
                     serial_data.joystick_not_neutral_message = false;
@@ -426,14 +431,15 @@ impl MyApp {
         }
     }
 
+    /// Shows calibration requirement warning
     fn show_calibration_required_message(&mut self, ui: &mut egui::Ui) {
         if self.calibration_required_message {
-            // Show the warning message
             ui.colored_label(
                 Color32::from_rgb(255, 100, 100),
                 "⚠️ You must visit Calibration mode before entering this state!",
             );
             
+            // Delete after 1 second
             if let Some(timer) = self.calibration_required_timer {
                 if timer.elapsed() >= std::time::Duration::from_secs(1) {
                     self.calibration_required_message = false;
@@ -443,9 +449,10 @@ impl MyApp {
         }
     }
 
-    /// The Safe window shows mode buttons and serial data.
+    /// Renders the safe mode window
     fn show_safe_window(&mut self, ctx: &egui::Context) {
         egui::CentralPanel::default().show(ctx, |ui| {
+            // Show calibration instructions if needed
             if self.show_calibration_message {
                 Frame::group(ui.style())
                     .fill(Color32::from_rgba_unmultiplied(30, 30, 30, 200))
@@ -473,7 +480,7 @@ impl MyApp {
             self.show_calibration_required_message(ui);
 
     
-            // A framed group to separate Mode Transitions visually
+            // Mode selection buttons
             Frame::group(ui.style())
                 .fill(ui.style().visuals.extreme_bg_color)
                 .rounding(5.0)
@@ -509,9 +516,6 @@ impl MyApp {
                             if ui.button("⚠️ Panic Mode").clicked() {
                                 send_mode_command(KB_PANIC_MODE);
                             }
-                            if ui.button("🚀 Height-Control Mode").clicked() {
-                                send_mode_command(HEIGHT_CONTROL_MODE);
-                            }
                             if ui.button("📟 Raw-sensing Mode").clicked() {
                                 if !self.has_visited_calibration {
                                     self.calibration_required_message = true;
@@ -533,15 +537,16 @@ impl MyApp {
         });
     }
 
-    /// For modes other than Safe, show a "Return to Safe" button, tuning controls (if applicable) and serial data.
+    /// Renders windows for all modes except Safe/Panic
     fn show_other_window(&mut self, ctx: &egui::Context) {
         egui::CentralPanel::default().show(ctx, |ui| {
             ui.vertical_centered(|ui| {
+                // Return to safe button
                 if ui.button("Return to Safe State").clicked() {
                     send_mode_command(EXIT);
                 }
 
-                // Add this button when in Full Control or Raw Sensing modes
+                // Button when in Full-Control or Raw-sensing mode
                 if self.current_window == AppWindow::FullControl || 
                 self.current_window == AppWindow::RawSensing {
                     if ui.button("🚀 Switch to Height Control Mode").clicked() {
@@ -549,13 +554,28 @@ impl MyApp {
                         self.current_window = AppWindow::HeightControl;
                     }
                 }
+
+                // Buttons to switch from Height-Control to Full-Control or Raw -ensing
+                if self.current_window == AppWindow::HeightControl {
+                    ui.horizontal(|ui| {
+                        if ui.button("Switch to Full Control Mode").clicked() {
+                            send_mode_command(FULL_CONTROL_MODE);
+                            self.current_window = AppWindow::FullControl;
+                        }
+                        if ui.button("Switch to Raw Sensing Mode").clicked() {
+                            send_mode_command(RAW_SENSING_MODE);
+                            self.current_window = AppWindow::RawSensing;
+                        }
+                    });
+                    ui.add_space(10.0);
+                }
             });
 
             ui.separator();
             ui.add_space(10.0);
 
             if self.current_window == AppWindow::HeightControl {
-                // Barometer Plot
+            // Show appropriate barometer plot
                 ui.collapsing("📊 Barometer Readings Over Time", |ui| {
                     use egui_plot::{Line, Plot, PlotPoints};
             
@@ -569,13 +589,13 @@ impl MyApp {
                         .height(250.0)
                         .width(ui.available_width())
                         .view_aspect(2.0)
-                        .include_y(102880.0)  // Minimum y-axis value
-                        .include_y(103000.0) // Maximum y-axis value
+                        .include_y(102850.0)  
+                        .include_y(103050.0) 
                         .y_axis_label("Pressure (Pa)")
                         .x_axis_label("Time (s)")
                         .show(ui, |plot_ui| {
                             let bar_line = Line::new(PlotPoints::from(self.barometer_history.clone()))
-                                .color(Color32::from_rgb(100, 200, 100)) // Green color
+                                .color(Color32::from_rgb(100, 200, 100)) 
                                 .width(2.5);
             
                             plot_ui.line(bar_line);
@@ -584,7 +604,7 @@ impl MyApp {
                 ui.add_space(10.0);
             }
 
-            // Show the error plots only in YawControlled or FullControl mode.
+            // Show the error plots
             if self.current_window == AppWindow::YawControlled
                 || self.current_window == AppWindow::FullControl
                 || self.current_window == AppWindow::HeightControl
@@ -594,7 +614,6 @@ impl MyApp {
                 ui.collapsing("📊 Pitch & Roll Error Over Time", |ui| {
                     use egui_plot::{Line, Plot, PlotPoints};
 
-                    // Manual legend
                     ui.horizontal(|ui| {
                         ui.label("Legend:");
                         ui.colored_label(Color32::from_rgb(255, 200, 50), "Pitch Error");
@@ -630,7 +649,6 @@ impl MyApp {
                 ui.collapsing("📊 Yaw Error Over Time", |ui| {
                     use egui_plot::{Line, Plot, PlotPoints};
 
-                    // Manual legend
                     ui.horizontal(|ui| {
                         ui.label("Legend:");
                         ui.colored_label(Color32::from_rgb(100, 150, 255), "Yaw Error");
@@ -656,6 +674,7 @@ impl MyApp {
                 ui.add_space(10.0);
             }
 
+            // Buttons for PID tuning
             if self.current_window == AppWindow::YawControlled
                 || self.current_window == AppWindow::FullControl
                 || self.current_window == AppWindow::HeightControl
@@ -688,12 +707,12 @@ impl MyApp {
                 ui.add_space(10.0);
             }
 
-            // Then show serial data as before.
+            // Show serial data
             self.show_serial_data_section(ui);
         });
     }
 
-    /// The Panic mode window with a warning, motor values, and an option to return to Safe mode.
+    /// Renders the panic mode window
     fn show_panic_window(&mut self, ctx: &egui::Context) {
         egui::CentralPanel::default().show(ctx, |ui| {
             ui.vertical_centered(|ui| {
@@ -709,11 +728,11 @@ impl MyApp {
                 ui.label("The drone is in PANIC mode. Immediate action may be required.");
                 ui.add_space(20.0);
 
-                // Show motor values and other serial data
+                // Show serial data
                 self.show_serial_data_section(ui);
                 ui.add_space(20.0);
 
-                // Button to return to Safe mode
+                // Return to safe button
                 if ui.button("Return to Safe State").clicked() {
                     send_mode_command(EXIT);
                 }
@@ -721,7 +740,7 @@ impl MyApp {
         });
     }
 
-    /// Display serial data in various blocks.
+    /// Displays all serial data in collapsible sections
     fn show_serial_data_section(&self, ui: &mut egui::Ui) {
         Frame::group(ui.style())
             .fill(ui.style().visuals.window_fill())
@@ -732,6 +751,7 @@ impl MyApp {
 
                 let serial_data = self.serial_data.lock().unwrap();
 
+                // Motor speeds display
                 if let Some(mtr) = &serial_data.mtr {
                     CollapsingHeader::new("🚀 Motor Speeds")
                         .default_open(true)
@@ -750,6 +770,7 @@ impl MyApp {
                         });
                 }
 
+                // ypr value display
                 if let Some(ypr) = &serial_data.ypr {
                     CollapsingHeader::new("🧭 Yaw, Pitch, Roll")
                         .default_open(true)
@@ -762,6 +783,7 @@ impl MyApp {
                         });
                 }
 
+                // Accelorometer display
                 if let Some(acc) = &serial_data.acc {
                     CollapsingHeader::new("📈 Accelerometer")
                         .default_open(true)
@@ -774,6 +796,7 @@ impl MyApp {
                         });
                 }
 
+                // Battery display with warning
                 if let Some(bat) = serial_data.bat {
                     let is_low = bat <= 1050 && bat >= 400;
                     CollapsingHeader::new("🔋 Battery")
@@ -804,6 +827,7 @@ impl MyApp {
                         });
                 }
 
+                // Barometer display
                 if let Some(bar) = serial_data.bar {
                     // Barometer section 
                     CollapsingHeader::new("🌡️ Barometer")
@@ -813,6 +837,7 @@ impl MyApp {
                         });
                 }
 
+                // Control Errors display for certain states
                 if let Some(state) = &serial_data.state {
                     if state == "FullControl" || state == "Calibration" || state == "YawControl" || state == "HeightControl" || state == "RawSensing" {
                         // Error values section
@@ -952,7 +977,7 @@ impl MyApp {
     }
 }
 
-/// Adjust global styling: fonts, rounding, and spacing
+/// Applies custom UI styling
 pub fn customize_style(ctx: &egui::Context) {
     let mut style = (*ctx.style()).clone();
 

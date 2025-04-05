@@ -13,15 +13,15 @@ use tudelft_serial_upload::serial2::SerialPort;
 use tudelft_serial_upload::{upload_file_or_stop, PortSelector};
 
 mod joystick_controller;
-mod ui_and_keyboard;
 // mod joystick;
+mod ui_and_keyboard;
 mod comms;
 mod constants;
 mod serial_data_read;
 
+use crate::joystick_controller::{get_command_name_joystick, read_joystick_ui, JoystickState};
 // use crate::joystick::{get_command_name_joystick, read_joystick_ui, JoystickState};
 use crate::comms::{send_mode_command, serialize_message};
-use crate::joystick_controller::{get_command_name_joystick, read_joystick_ui, JoystickState};
 use crate::serial_data_read::read_serial_data;
 use crate::ui_and_keyboard::{customize_style, AppWindow, MyApp, SerialData};
 
@@ -30,21 +30,21 @@ fn main() {
     let file = args().nth(1);
     let port = upload_file_or_stop(PortSelector::AutoManufacturer, file);
 
-    // Initialize gilrs for joystick events.
+    // Initialize Gilrs for reading joystick events.
     let gilrs = Arc::new(Mutex::new(gilrs::Gilrs::new().unwrap()));
 
-    // Create shared states for joystick and serial data.
+    // Shared state for joystick input and incoming serial data.
     let joystick_state = Arc::new(Mutex::new(JoystickState::default()));
     let serial_data = Arc::new(Mutex::new(SerialData::default()));
 
-    // Spawn thread to read serial data.
+    // Spawn thread to read incoming serial data and update shared state.
     let serial_port = port.clone();
     let serial_data_clone = Arc::clone(&serial_data);
     thread::spawn(move || {
         read_serial_data(serial_port, serial_data_clone);
     });
 
-    // Spawn thread for joystick events.
+    // Spawn thread to handle joystick input and send messages over serial.
     let gilrs_clone = Arc::clone(&gilrs);
     let js_state_clone = Arc::clone(&joystick_state);
     let serial_data_clone2 = Arc::clone(&serial_data);
@@ -55,7 +55,7 @@ fn main() {
         read_joystick_ui(gilrs_clone, serial, js_state_clone, serial_data_clone2);
     });
 
-    // Create and run the UI application.
+    // Create app instance with initial state.
     let app = MyApp {
         joystick_state,
         serial_data,
@@ -76,14 +76,13 @@ fn main() {
         has_visited_calibration: false,
     };
 
-    // Run the eframe application.
+    // Run the GUI application with custom styling.
     let native_options = eframe::NativeOptions::default();
     eframe::run_native(
         "Drone UI",
         native_options,
         Box::new(|cc| {
-            // Apply the custom style at startup.
-            customize_style(&cc.egui_ctx);
+            customize_style(&cc.egui_ctx); // Apply Styling to the UI
             Ok(Box::new(app))
         }),
     )

@@ -10,7 +10,7 @@ use core::alloc::Layout;
 use core::mem::MaybeUninit;
 use core::panic::PanicInfo;
 use core::ptr::addr_of_mut;
-use serde::{Deserialize, Serialize};
+// use serde::{Deserialize, Serialize};
 use tudelft_quadrupel::initialize::initialize;
 use tudelft_quadrupel::led::Led::{Green, Red, Yellow};
 use tudelft_quadrupel::motor::{set_motor_max, set_motors};

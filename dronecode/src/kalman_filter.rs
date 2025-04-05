@@ -33,17 +33,17 @@ impl KalmanFilter {
         }
     }
 
-    pub fn set_angle(&mut self, angle: I64F34) {
-        self.angle = angle;
-    }
+    // pub fn set_angle(&mut self, angle: I64F34) {
+    //     self.angle = angle;
+    // }
 
-    pub fn set_bias(&mut self, bias: I64F34) {
-        self.bias = bias;
-    }
+    // pub fn set_bias(&mut self, bias: I64F34) {
+    //     self.bias = bias;
+    // }
 
-    pub fn set_rate(&mut self, rate: I64F34) {
-        self.rate = rate;
-    }
+    // pub fn set_rate(&mut self, rate: I64F34) {
+    //     self.rate = rate;
+    // }
 
     pub fn update(&mut self, new_angle: I64F34, new_rate: I64F34, delta: I64F34) -> I64F34 {
         // Step 1

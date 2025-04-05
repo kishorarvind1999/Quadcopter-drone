@@ -1,4 +1,4 @@
-// Command mappings for joystick
+// Joystick Command Mappings
 pub const LIFT_UP: i16 = 0;
 pub const LIFT_NEUTRAL: i16 = 1;
 pub const ROLL_RIGHT: i16 = 2;
@@ -10,7 +10,7 @@ pub const YAW_LEFT: i16 = 7;
 pub const EXIT: i16 = 8;
 pub const NEUTRAL: i16 = 9;
 
-// Command mappings for keyboard
+// Keyboard Control Commands
 pub const KB_SAFE_MODE: i16 = 10;
 pub const KB_PANIC_MODE: i16 = 11;
 pub const KB_TRIM_THROTTLE_UP: i16 = 12;
@@ -28,26 +28,25 @@ pub const KB_TRIM_ROLL_PITCH_CONTROL_P_DOWN: i16 = 23;
 pub const KB_TRIM_ROLL_PITCH_CONTROL_D_UP: i16 = 24;
 pub const KB_TRIM_ROLL_PITCH_CONTROL_D_DOWN: i16 = 25;
 
-// Mode transition commands
+// Mode Transition Commands
 pub const MANUAL_MODE: i16 = 26;
 pub const CALIBRATION_MODE: i16 = 27;
 pub const YAW_CONTROLLED_MODE: i16 = 28;
 pub const FULL_CONTROL_MODE: i16 = 29;
 
-// Add a new command constant for no joystick connected or connection is not working
-pub const NO_JOYSTICK_CONNECTED: i16 = 30;
-pub const ACKNOWLEDGE_MESSAGE: i16 = 31;
+pub const HEIGHT_CONTROL_MODE: i16 = 38;
+pub const RAW_SENSING_MODE: i16 = 39;
+
+// Special System Signals
+pub const NO_JOYSTICK_CONNECTED: i16 = 30; // Joystick connection issue
+pub const ACKNOWLEDGE_MESSAGE: i16 = 31; // ACK from receiver
+pub const READ_LOGS:i16=40;  // Request log dump
 
 
-// Command mappings for yaw control tuning (for UI buttons)
+// UI Button Tuning Commands
 pub const KP_CONST_PLUS: i16 = 32;
 pub const KP_CONST_MINUS: i16 = 33;
 pub const KD_CONST_PLUS: i16 = 34;
 pub const KD_CONST_MINUS: i16 = 35;
 pub const KI_CONST_PLUS: i16 = 36;
 pub const KI_CONST_MINUS: i16 = 37;
-
-// Extra Modes
-pub const HEIGHT_CONTROL_MODE: i16 = 38;
-pub const RAW_SENSING_MODE: i16 = 39;
-pub const READ_LOGS:i16=40;
