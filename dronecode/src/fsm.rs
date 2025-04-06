@@ -792,10 +792,13 @@ impl DroneMode {
             }
             return;
         }
-
         if self.acc_bias_z == I64F34::from_num(0) {
-            let (accel, _) = read_raw().unwrap();
-            self.acc_bias_z = I64F34::from_num(accel.z);
+            let mut sum = I64F34::from_num(0);
+            for _ in 0..50 {
+                let (accel, _) = read_raw().unwrap();
+                sum += I64F34::from_num(accel.z);
+            }
+            self.acc_bias_z = sum / I64F34::from_num(50);
             send_bytes_serialized(b"[INIT] Calibrated acc_bias_z.\n");
         }
 
@@ -806,19 +809,27 @@ impl DroneMode {
         let pa_per_meter = I64F34::from_num(12.0);
         let baro_height = (I64F34::from_num(self.pressure_setpoint) - filtered_pressure) / pa_per_meter;
 
+        /*
         let (accel, _) = read_raw().unwrap();
-        let acc_z = I64F34::from_num(accel.z) - self.acc_bias_z;
+        let acc_z_lsb = I64F34::from_num(accel.z);
+        let acc_z_corrected = acc_z_lsb - self.acc_bias_z;
+        let scale = I64F34::from_num(9.81 / 16384.0);
+        let mut acc_z_ms2 = acc_z_corrected * scale;
+
+        acc_z_ms2 = acc_z_ms2.clamp(I64F34::from_num(-2.0), I64F34::from_num(2.0));
 
         let dt = self.last_dtt / 1000;
-        let acc_z_clamped = acc_z.clamp(I64F34::from_num(-5.0), I64F34::from_num(5.0));
-        self.acc_velocity += acc_z_clamped * dt;
+        self.acc_velocity += acc_z_ms2 * dt;
         self.acc_velocity = self.acc_velocity.clamp(I64F34::from_num(-2.0), I64F34::from_num(2.0));
         self.acc_height += self.acc_velocity * dt;
         self.acc_height = self.acc_height.clamp(I64F34::from_num(-2.0), I64F34::from_num(2.0));
 
-        let alpha = I64F34::from_num(0.90);
+        let alpha = I64F34::from_num(0.9);
         self.estimated_height =
             alpha * self.acc_height + (I64F34::from_num(1.0) - alpha) * baro_height;
+        */
+
+        self.estimated_height = baro_height;
 
         if !self.height_initialized {
             self.target_height = self.estimated_height;
@@ -829,10 +840,8 @@ impl DroneMode {
             ).as_bytes());
         }
 
-
         let pitch_angle = ypr.pitch;
         let roll_angle = ypr.roll;
-
         let current_yaw_rate = self.get_yaw_rate(ypr) * 10000;
         let desired_yaw_rate = I64F34::from_num(self.joystick_yprl.yaw / 10);
 
@@ -880,8 +889,7 @@ impl DroneMode {
             // send_bytes_serialized(format!(
             //     "[DEBUG] Baro: {:.2}, AccZ: {:.2}\n",
             //     baro_height.to_num::<f32>(),
-            //     acc_z.to_num::<f32>(),
-            //
+            //     acc_z_ms2.to_num::<f32>() ,
             // ).as_bytes());
 
             self.print_accum_ms = I64F34::from_num(0);

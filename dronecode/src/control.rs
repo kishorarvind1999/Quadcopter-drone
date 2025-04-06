@@ -27,7 +27,7 @@ pub fn control_loop() -> ! {
     let mut pid_yaw = Pid::new(5, 0, 0);        // Yaw control
     let mut pid_pitch = Pid::new(76, 2,544);    // Pitch control
     let mut pid_roll = Pid::new(76, 2, 544);    // Roll control
-    let mut pid_height = Pid::new(1, 3, 80);     // Height control
+    let mut pid_height = Pid::new(40, 8, 6);     // Height control
 
     let mut flag = false;           // Connection flag
     let mut low_battery_counter = 0; // Persistent low voltage counter
