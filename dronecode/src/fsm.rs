@@ -22,8 +22,6 @@ use tudelft_quadrupel::time::assembly_delay;
 static mut FLASH_INDEX: u32 = 0x000000; // Start address
 static mut FLASH_READ_INDEX: u32 = 0x000000; // Start read address
 const PRESSURE_SCALE: f32 = 100.0;
-const PA_PER_METER: f32 = 12.0;
-
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub enum States {
     #[default]
@@ -79,8 +77,6 @@ pub struct DroneMode {
     pub bat: u16,
     pub last_dtt: I64F34,
     pub yaw_bw: ButterWorthFilter,
-    pub pitch_bw: ButterWorthFilter,
-    pub roll_bw: ButterWorthFilter,
     pub print_accum_ms: I64F34,
     pub yaw_kf: KalmanFilter,
     pub pitch_kf: KalmanFilter,
@@ -134,8 +130,6 @@ impl DroneMode {
             bat: 0,
             last_dtt: I64F34::from_num(10),
             yaw_bw: ButterWorthFilter::new(I64F34::from_num(2)),
-            pitch_bw: ButterWorthFilter::new(I64F34::from_num(2)),
-            roll_bw: ButterWorthFilter::new(I64F34::from_num(2)),
             print_accum_ms: I64F34::from_num(0),
             previous_mode: None,
             vertical_velocity: I64F34::from_num(0.0),
@@ -169,10 +163,10 @@ impl DroneMode {
     ) {
         // Helper closure to try switching modes requiring the joystick to be neutral.
         let try_switch_mode = |target_state: States, mode_msg: &str| -> States {
-            if joystick.check_joystick() {
-                send_bytes_serialized("Cannot switch as joystick is not in neutral \n".to_string().as_bytes());
-                return States::Safe;
-            }
+            // if joystick.check_joystick() {
+            //     send_bytes_serialized("Cannot switch as joystick is not in neutral \n".to_string().as_bytes());
+            //     return States::Safe;
+            // }
 
             if !self.calibration_check {
                 send_bytes_serialized("Cannot switch mode as calibration has not been completed.\n".to_string().as_bytes());
@@ -258,6 +252,7 @@ impl DroneMode {
                     self.height_setpoint = I64F34::from_num(read_pressure());
                     self.previous_mode = Some(States::FullControl);
                     self.prev_joystick_lift = self.joystick_yprl.lift;
+                    self.height_initialized = false;
                     States::HeightControl
                 }
                 KP_CONST_PLUS | KB_TRIM_ROLL_PITCH_CONTROL_P_UP => {
@@ -348,6 +343,7 @@ impl DroneMode {
                     self.height_setpoint = I64F34::from_num(read_pressure());
                     self.previous_mode = Some(States::RawSensing);
                     self.prev_joystick_lift = self.joystick_yprl.lift;
+                    self.height_initialized = false;
                     States::HeightControl
                 }
                 KP_CONST_PLUS | KB_TRIM_ROLL_PITCH_CONTROL_P_UP => {
@@ -807,7 +803,8 @@ impl DroneMode {
 
         let raw_pressure = I64F34::from_num(read_pressure());
         let filtered_pressure = self.pressure_bw.apply_fixedpoint(raw_pressure);
-        let baro_height = I64F34::from_num(self.pressure_setpoint) - filtered_pressure;
+        let pa_per_meter = I64F34::from_num(12.0);
+        let baro_height = (I64F34::from_num(self.pressure_setpoint) - filtered_pressure) / pa_per_meter;
 
         let (accel, _) = read_raw().unwrap();
         let acc_z = I64F34::from_num(accel.z) - self.acc_bias_z;
@@ -823,16 +820,19 @@ impl DroneMode {
         self.estimated_height =
             alpha * self.acc_height + (I64F34::from_num(1.0) - alpha) * baro_height;
 
-        if self.target_height == I64F34::from_num(0) {
+        if !self.height_initialized {
             self.target_height = self.estimated_height;
+            self.height_initialized = true;
             send_bytes_serialized(format!(
                 "[HEIGHT CTRL INIT] Target height set to {:.2} m\n",
                 self.target_height
             ).as_bytes());
         }
 
-        let pitch_angle = self.pitch_bw.apply_fixedpoint(ypr.pitch);
-        let roll_angle = self.roll_bw.apply_fixedpoint(ypr.roll);
+
+        let pitch_angle = ypr.pitch;
+        let roll_angle = ypr.roll;
+
         let current_yaw_rate = self.get_yaw_rate(ypr) * 10000;
         let desired_yaw_rate = I64F34::from_num(self.joystick_yprl.yaw / 10);
 
@@ -875,6 +875,14 @@ impl DroneMode {
                 "[Height Est] Est: {:.2}, Target: {:.2}, Error: {:.2}, Corr: {}\n",
                 est_f32, target_f32, error_f32, height_correction
             ).as_bytes());
+
+
+            // send_bytes_serialized(format!(
+            //     "[DEBUG] Baro: {:.2}, AccZ: {:.2}\n",
+            //     baro_height.to_num::<f32>(),
+            //     acc_z.to_num::<f32>(),
+            //
+            // ).as_bytes());
 
             self.print_accum_ms = I64F34::from_num(0);
         }
