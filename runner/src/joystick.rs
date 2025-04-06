@@ -266,7 +266,7 @@ pub fn read_joystick_ui(
     let mut last_resend_time_movement = Instant::now();
     let mut last_resend_time_movement_exit = Instant::now();
     let mut last_resend_time_lift = Instant::now();
-    let critical_resend_interval = Duration::from_millis(40);
+    let critical_resend_interval = Duration::from_millis(30);
 
     // ACK resend tracking
     let mut last_acknowledge_time = Instant::now();

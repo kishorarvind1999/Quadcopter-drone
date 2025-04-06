@@ -1,422 +1,1461 @@
+Script started on 2025-04-06 10:57:46+02:00 [TERM="xterm-256color" TTY="/dev/pts/0" COLUMNS="269" LINES="12"]
+]0;acidburn@fedora:~/GitLab/Embedded_system_lab/Group-8[?2004h[32macidburn@fedora[0m:[32m~/GitLab/Embedded_system_lab/Group-8[0m$[0m exitcargo run --release[11Pgit pushcargo run --release
+[?2004l[0m[1m[33mwarning[0m[0m[1m: unused import: `Yellow`[0m
+[0m  [0m[0m[1m[38;5;12m--> [0m[0mdronecode/src/main.rs:15:47[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m15[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse tudelft_quadrupel::led::Led::{Green, Red, Yellow};[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m                                               [0m[0m[1m[33m^^^^^^[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(unused_imports)]` on by default[0m
 
-Received command: 27	Received value: 0
-Calibration done!
+[0m[1m[33mwarning[0m[0m[1m: unused import: `set_motor_max`[0m
+[0m  [0m[0m[1m[38;5;12m--> [0m[0mdronecode/src/main.rs:16:32[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m16[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse tudelft_quadrupel::motor::{set_motor_max, set_motors};[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m                                [0m[0m[1m[33m^^^^^^^^^^^^^[0m
 
-DTT: 9.0ms
+[0m[1m[33mwarning[0m[0m[1m: unused import: `Yellow`[0m
+[0m  [0m[0m[1m[38;5;12m--> [0m[0mdronecode/src/fsm.rs:17:47[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m17[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse tudelft_quadrupel::led::Led::{Green, Red, Yellow};[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m                                               [0m[0m[1m[33m^^^^^^[0m
+
+[0m[1m[33mwarning[0m[0m[1m: crate-level attribute should be in the root module[0m
+[0m [0m[0m[1m[38;5;12m--> [0m[0mdronecode/src/fsm.rs:1:1[0m
+[0m  [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m1[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m#![no_std][0m
+[0m  [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[33m^^^^^^^^^^[0m
+[0m  [0m[0m[1m[38;5;12m|[0m
+[0m  [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(unused_attributes)]` on by default[0m
+
+[0m[1m[33mwarning[0m[0m[1m: unused import: `core::fmt::Write`[0m
+[0m  [0m[0m[1m[38;5;12m--> [0m[0mdronecode/src/fsm.rs:12:5[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m12[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse core::fmt::Write;[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m     [0m[0m[1m[33m^^^^^^^^^^^^^^^^[0m
+
+[0m[1m[33mwarning[0m[0m[1m: unused import: `micromath::F32Ext`[0m
+[0m  [0m[0m[1m[38;5;12m--> [0m[0mdronecode/src/fsm.rs:13:5[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m13[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse micromath::F32Ext;[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m     [0m[0m[1m[33m^^^^^^^^^^^^^^^^^[0m
+
+[0m[1m[33mwarning[0m[0m[1m: unused import: `tudelft_quadrupel::fixed::traits::FixedSigned`[0m
+[0m  [0m[0m[1m[38;5;12m--> [0m[0mdronecode/src/fsm.rs:15:5[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m15[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse tudelft_quadrupel::fixed::traits::FixedSigned;[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m     [0m[0m[1m[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+
+[0m[1m[33mwarning[0m[0m[1m: unused variable: `yaw_angle`[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mdronecode/src/fsm.rs:767:13[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m767[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m        let yaw_angle = self.yaw_bw.apply_fixedpoint(ypr.yaw);[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m             [0m[0m[1m[33m^^^^^^^^^[0m[0m [0m[0m[1m[33mhelp: if this is intentional, prefix it with an underscore: `_yaw_angle`[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m    [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(unused_variables)]` on by default[0m
+
+[0m[1m[33mwarning[0m[0m[1m: unused variable: `e`[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mdronecode/src/fsm.rs:916:28[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m916[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m                if let Err(e) = flash::flash_write_bytes(FLASH_INDEX, chunk) {[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m                            [0m[0m[1m[33m^[0m[0m [0m[0m[1m[33mhelp: if this is intentional, prefix it with an underscore: `_e`[0m
+
+[0m[1m[33mwarning[0m[0m[1m: value assigned to `angle` is never read[0m
+[0m  [0m[0m[1m[38;5;12m--> [0m[0mdronecode/src/yaw_pitch_roll.rs:49:13[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m49[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m    let mut angle = I64F34::ZERO;[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m             [0m[0m[1m[33m^^^^^[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mhelp[0m[0m: maybe it is overwritten before being read?[0m
+[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(unused_assignments)]` on by default[0m
+
+[0m[1m[33mwarning[0m[0m[1m: fields `vertical_velocity`, `estimated_height`, and `last_accel_z` are never read[0m
+[0m  [0m[0m[1m[38;5;12m--> [0m[0mdronecode/src/fsm.rs:87:9[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m67[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0mpub struct DroneMode {[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m            [0m[0m[1m[38;5;12m---------[0m[0m [0m[0m[1m[38;5;12mfields in this struct[0m
+[0m[1m[38;5;12m...[0m
+[0m[1m[38;5;12m87[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m    pub vertical_velocity: I64F34,[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m         [0m[0m[1m[33m^^^^^^^^^^^^^^^^^[0m
+[0m[1m[38;5;12m88[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m    pub estimated_height: I64F34,[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m         [0m[0m[1m[33m^^^^^^^^^^^^^^^^[0m
+[0m[1m[38;5;12m89[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m    pub height_setpoint: I64F34,[0m
+[0m[1m[38;5;12m90[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m    pub last_accel_z: I64F34,[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m         [0m[0m[1m[33m^^^^^^^^^^^^[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(dead_code)]` on by default[0m
+
+[1m[33mwarning[0m[1m:[0m `template-project` (bin "template-project") generated 11 warnings (run `cargo fix --bin "template-project"` to apply 3 suggestions)
+[1m[32m    Finished[0m ]8;;https://doc.rust-lang.org/cargo/reference/profiles.html#default-profiles\`release` profile [optimized]]8;;\ target(s) in 0.08s
+[1m[32m     Running[0m `cargo run --target x86_64-unknown-linux-gnu -p runner -- target/thumbv6m-none-eabi/release/template-project`
+[0m[1m[33mwarning[0m[0m[1m: unused import: `eframe::egui`[0m
+[0m [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/main.rs:1:5[0m
+[0m  [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m1[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse eframe::egui;[0m
+[0m  [0m[0m[1m[38;5;12m|[0m[0m     [0m[0m[1m[33m^^^^^^^^^^^^[0m
+[0m  [0m[0m[1m[38;5;12m|[0m
+[0m  [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(unused_imports)]` on by default[0m
+
+[0m[1m[33mwarning[0m[0m[1m: unused import: `crate::comms::Message`[0m
+[0m [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/main.rs:3:5[0m
+[0m  [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m3[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse crate::comms::Message;[0m
+[0m  [0m[0m[1m[38;5;12m|[0m[0m     [0m[0m[1m[33m^^^^^^^^^^^^^^^^^^^^^[0m
+
+[0m[1m[33mwarning[0m[0m[1m: unused import: `crate::constants::*`[0m
+[0m [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/main.rs:4:5[0m
+[0m  [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m4[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse crate::constants::*;[0m
+[0m  [0m[0m[1m[38;5;12m|[0m[0m     [0m[0m[1m[33m^^^^^^^^^^^^^^^^^^^[0m
+
+[0m[1m[33mwarning[0m[0m[1m: unused import: `gilrs::Gilrs`[0m
+[0m [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/main.rs:5:5[0m
+[0m  [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m5[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse gilrs::Gilrs;[0m
+[0m  [0m[0m[1m[38;5;12m|[0m[0m     [0m[0m[1m[33m^^^^^^^^^^^^[0m
+
+[0m[1m[33mwarning[0m[0m[1m: unused imports: `Deserialize` and `Serialize`[0m
+[0m [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/main.rs:6:13[0m
+[0m  [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m6[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse serde::{Deserialize, Serialize};[0m
+[0m  [0m[0m[1m[38;5;12m|[0m[0m             [0m[0m[1m[33m^^^^^^^^^^^[0m[0m  [0m[0m[1m[33m^^^^^^^^^[0m
+
+[0m[1m[33mwarning[0m[0m[1m: unused import: `std::path::PathBuf`[0m
+[0m [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/main.rs:8:5[0m
+[0m  [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m8[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse std::path::PathBuf;[0m
+[0m  [0m[0m[1m[38;5;12m|[0m[0m     [0m[0m[1m[33m^^^^^^^^^^^^^^^^^^[0m
+
+[0m[1m[33mwarning[0m[0m[1m: unused import: `std::time::Duration`[0m
+[0m  [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/main.rs:11:5[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m11[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse std::time::Duration;[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m     [0m[0m[1m[33m^^^^^^^^^^^^^^^^^^^[0m
+
+[0m[1m[33mwarning[0m[0m[1m: unused imports: `AppWindow` and `MyApp`[0m
+[0m [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/joystick_controller.rs:6:30[0m
+[0m  [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m6[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse crate::ui_and_keyboard::{AppWindow, MyApp, SerialData};[0m
+[0m  [0m[0m[1m[38;5;12m|[0m[0m                              [0m[0m[1m[33m^^^^^^^^^[0m[0m  [0m[0m[1m[33m^^^^^[0m
+
+[0m[1m[33mwarning[0m[0m[1m: unnecessary parentheses around block return value[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/joystick_controller.rs:121:25[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m121[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m                        ((((throttle - 0.3) / 0.7) * 400.0) as i16)[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m                         [0m[0m[1m[33m^[0m[0m                                         [0m[0m[1m[33m^[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m    [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(unused_parens)]` on by default[0m
+[0m[1m[38;5;14mhelp[0m[0m: remove these parentheses[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m121[0m[0m [0m[0m[38;5;9m- [0m[0m                        [0m[0m[38;5;9m([0m[0m(((throttle - 0.3) / 0.7) * 400.0) as i16[0m[0m[38;5;9m)[0m
+[0m[1m[38;5;12m121[0m[0m [0m[0m[38;5;10m+ [0m[0m                        (((throttle - 0.3) / 0.7) * 400.0) as i16[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+
+[0m[1m[33mwarning[0m[0m[1m: unused imports: `Align`, `Layout`, `Stroke`, and `Vec2`[0m
+[0m [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/ui_and_keyboard.rs:3:12[0m
+[0m  [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m3[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse egui::{Align, CollapsingHeader, Color32, Frame, Grid, Layout, ProgressBar, Stroke, Vec2};[0m
+[0m  [0m[0m[1m[38;5;12m|[0m[0m            [0m[0m[1m[33m^^^^^[0m[0m                                          [0m[0m[1m[33m^^^^^^[0m[0m               [0m[0m[1m[33m^^^^^^[0m[0m  [0m[0m[1m[33m^^^^[0m
+
+[0m[1m[33mwarning[0m[0m[1m: unused imports: `Line`, `PlotPoints`, and `Plot`[0m
+[0m [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/ui_and_keyboard.rs:4:17[0m
+[0m  [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m4[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse egui_plot::{Line, Plot, PlotPoints};[0m
+[0m  [0m[0m[1m[38;5;12m|[0m[0m                 [0m[0m[1m[33m^^^^[0m[0m  [0m[0m[1m[33m^^^^[0m[0m  [0m[0m[1m[33m^^^^^^^^^^[0m
+
+[0m[1m[33mwarning[0m[0m[1m: unused imports: `PortSelector` and `upload_file_or_stop`[0m
+[0m [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/ui_and_keyboard.rs:9:29[0m
+[0m  [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m9[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse tudelft_serial_upload::{upload_file_or_stop, PortSelector};[0m
+[0m  [0m[0m[1m[38;5;12m|[0m[0m                             [0m[0m[1m[33m^^^^^^^^^^^^^^^^^^^[0m[0m  [0m[0m[1m[33m^^^^^^^^^^^^[0m
+
+[0m[1m[33mwarning[0m[0m[1m: unused import: `read_joystick_ui`[0m
+[0m  [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/ui_and_keyboard.rs:13:61[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m13[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse crate::joystick_controller::{get_command_name_joystick, read_joystick_ui, JoystickState};[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m                                                             [0m[0m[1m[33m^^^^^^^^^^^^^^^^[0m
+
+[0m[1m[33mwarning[0m[0m[1m: unused import: `get_command_name_joystick`[0m
+[0m  [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/main.rs:22:34[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m22[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse crate::joystick_controller::{get_command_name_joystick, read_joystick_ui, JoystickState};[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m                                  [0m[0m[1m[33m^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+
+[0m[1m[33mwarning[0m[0m[1m: unused imports: `send_mode_command` and `serialize_message`[0m
+[0m  [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/main.rs:24:20[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m24[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse crate::comms::{send_mode_command, serialize_message};[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m                    [0m[0m[1m[33m^^^^^^^^^^^^^^^^^[0m[0m  [0m[0m[1m[33m^^^^^^^^^^^^^^^^^[0m
+
+[0m[1m[33mwarning[0m[0m[1m: use of deprecated method `egui::Frame::rounding`: Renamed to `corner_radius`[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/ui_and_keyboard.rs:459:22[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m459[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m                    .rounding(5.0)[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m                      [0m[0m[1m[33m^^^^^^^^[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m    [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(deprecated)]` on by default[0m
+
+[0m[1m[33mwarning[0m[0m[1m: use of deprecated method `egui::Frame::rounding`: Renamed to `corner_radius`[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/ui_and_keyboard.rs:486:18[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m486[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m                .rounding(5.0)[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m                  [0m[0m[1m[33m^^^^^^^^[0m
+
+[0m[1m[33mwarning[0m[0m[1m: use of deprecated method `egui::Frame::rounding`: Renamed to `corner_radius`[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/ui_and_keyboard.rs:747:14[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m747[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m            .rounding(5.0)[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m              [0m[0m[1m[33m^^^^^^^^[0m
+
+[0m[1m[33mwarning[0m[0m[1m: variable `disconnect_message_sent` is assigned to, but never used[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/joystick_controller.rs:247:13[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m247[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m    let mut disconnect_message_sent = false;[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m             [0m[0m[1m[33m^^^^^^^^^^^^^^^^^^^^^^^[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m    [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: consider using `_disconnect_message_sent` instead[0m
+[0m    [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(unused_variables)]` on by default[0m
+
+[0m[1m[33mwarning[0m[0m[1m: value assigned to `disconnect_message_sent` is never read[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/joystick_controller.rs:267:17[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m267[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m                disconnect_message_sent = true;[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m                 [0m[0m[1m[33m^^^^^^^^^^^^^^^^^^^^^^^[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m    [0m[0m[1m[38;5;12m= [0m[0m[1mhelp[0m[0m: maybe it is overwritten before being read?[0m
+[0m    [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(unused_assignments)]` on by default[0m
+
+[0m[1m[33mwarning[0m[0m[1m: value assigned to `disconnect_message_sent` is never read[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/joystick_controller.rs:293:17[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m293[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m                disconnect_message_sent = false;[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m                 [0m[0m[1m[33m^^^^^^^^^^^^^^^^^^^^^^^[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m    [0m[0m[1m[38;5;12m= [0m[0m[1mhelp[0m[0m: maybe it is overwritten before being read?[0m
+
+[0m[1m[33mwarning[0m[0m[1m: variable does not need to be mutable[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/ui_and_keyboard.rs:391:35[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m391[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m                        if let Ok(mut serial) =[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m                                   [0m[0m[1m[38;5;12m----[0m[0m[1m[33m^^^^^^[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m                                   [0m[0m[1m[38;5;12m|[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m                                   [0m[0m[1m[38;5;12mhelp: remove this `mut`[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m    [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(unused_mut)]` on by default[0m
+
+[0m[1m[33mwarning[0m[0m[1m: variable does not need to be mutable[0m
+[0m  [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/comms.rs:84:9[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m84[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m    let mut serial = SerialPort::open(PathBuf::from("/dev/ttyUSB0"), 115200).unwrap();[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m         [0m[0m[1m[38;5;12m----[0m[0m[1m[33m^^^^^^[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m         [0m[0m[1m[38;5;12m|[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m         [0m[0m[1m[38;5;12mhelp: remove this `mut`[0m
+
+[0m[1m[33mwarning[0m[0m[1m: unused variable: `line`[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/serial_data_read.rs:211:35[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m211[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m            DroneMessage::Unknown(line) => {[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m                                   [0m[0m[1m[33m^^^^[0m[0m [0m[0m[1m[33mhelp: if this is intentional, prefix it with an underscore: `_line`[0m
+
+[0m[1m[33mwarning[0m[0m[1m: function `send_message` is never used[0m
+[0m  [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/comms.rs:89:8[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m89[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0mpub fn send_message(serial: &mut impl Write, message: &Message) {[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m        [0m[0m[1m[33m^^^^^^^^^^^^[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(dead_code)]` on by default[0m
+
+[1m[33mwarning[0m[1m:[0m `runner` (bin "runner") generated 25 warnings (run `cargo fix --bin "runner"` to apply 17 suggestions)
+[1m[32m    Finished[0m ]8;;https://doc.rust-lang.org/cargo/reference/profiles.html#default-profiles\`dev` profile [optimized + debuginfo]]8;;\ target(s) in 0.14s
+[1m[32m     Running[0m `target/x86_64-unknown-linux-gnu/debug/runner target/thumbv6m-none-eabi/release/template-project`
+converting elf file to bin file
+creating binary file at "target/thumbv6m-none-eabi/release/template-project.bin"
+reading binary file
+starting connection...
+^C
+]0;acidburn@fedora:~/GitLab/Embedded_system_lab/Group-8[?2004h[32macidburn@fedora[0m:[32m~/GitLab/Embedded_system_lab/Group-8[0m$[0m cargo run --release[Kcargo run --release
+[?2004l[0m[1m[33mwarning[0m[0m[1m: unused import: `Yellow`[0m
+[0m  [0m[0m[1m[38;5;12m--> [0m[0mdronecode/src/main.rs:15:47[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m15[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse tudelft_quadrupel::led::Led::{Green, Red, Yellow};[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m                                               [0m[0m[1m[33m^^^^^^[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(unused_imports)]` on by default[0m
+
+[0m[1m[33mwarning[0m[0m[1m: unused import: `set_motor_max`[0m
+[0m  [0m[0m[1m[38;5;12m--> [0m[0mdronecode/src/main.rs:16:32[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m16[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse tudelft_quadrupel::motor::{set_motor_max, set_motors};[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m                                [0m[0m[1m[33m^^^^^^^^^^^^^[0m
+
+[0m[1m[33mwarning[0m[0m[1m: unused import: `Yellow`[0m
+[0m  [0m[0m[1m[38;5;12m--> [0m[0mdronecode/src/fsm.rs:17:47[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m17[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse tudelft_quadrupel::led::Led::{Green, Red, Yellow};[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m                                               [0m[0m[1m[33m^^^^^^[0m
+
+[0m[1m[33mwarning[0m[0m[1m: crate-level attribute should be in the root module[0m
+[0m [0m[0m[1m[38;5;12m--> [0m[0mdronecode/src/fsm.rs:1:1[0m
+[0m  [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m1[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m#![no_std][0m
+[0m  [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[33m^^^^^^^^^^[0m
+[0m  [0m[0m[1m[38;5;12m|[0m
+[0m  [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(unused_attributes)]` on by default[0m
+
+[0m[1m[33mwarning[0m[0m[1m: unused import: `core::fmt::Write`[0m
+[0m  [0m[0m[1m[38;5;12m--> [0m[0mdronecode/src/fsm.rs:12:5[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m12[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse core::fmt::Write;[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m     [0m[0m[1m[33m^^^^^^^^^^^^^^^^[0m
+
+[0m[1m[33mwarning[0m[0m[1m: unused import: `micromath::F32Ext`[0m
+[0m  [0m[0m[1m[38;5;12m--> [0m[0mdronecode/src/fsm.rs:13:5[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m13[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse micromath::F32Ext;[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m     [0m[0m[1m[33m^^^^^^^^^^^^^^^^^[0m
+
+[0m[1m[33mwarning[0m[0m[1m: unused import: `tudelft_quadrupel::fixed::traits::FixedSigned`[0m
+[0m  [0m[0m[1m[38;5;12m--> [0m[0mdronecode/src/fsm.rs:15:5[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m15[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse tudelft_quadrupel::fixed::traits::FixedSigned;[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m     [0m[0m[1m[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+
+[0m[1m[33mwarning[0m[0m[1m: unused variable: `yaw_angle`[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mdronecode/src/fsm.rs:767:13[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m767[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m        let yaw_angle = self.yaw_bw.apply_fixedpoint(ypr.yaw);[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m             [0m[0m[1m[33m^^^^^^^^^[0m[0m [0m[0m[1m[33mhelp: if this is intentional, prefix it with an underscore: `_yaw_angle`[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m    [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(unused_variables)]` on by default[0m
+
+[0m[1m[33mwarning[0m[0m[1m: unused variable: `e`[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mdronecode/src/fsm.rs:916:28[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m916[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m                if let Err(e) = flash::flash_write_bytes(FLASH_INDEX, chunk) {[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m                            [0m[0m[1m[33m^[0m[0m [0m[0m[1m[33mhelp: if this is intentional, prefix it with an underscore: `_e`[0m
+
+[0m[1m[33mwarning[0m[0m[1m: value assigned to `angle` is never read[0m
+[0m  [0m[0m[1m[38;5;12m--> [0m[0mdronecode/src/yaw_pitch_roll.rs:49:13[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m49[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m    let mut angle = I64F34::ZERO;[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m             [0m[0m[1m[33m^^^^^[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mhelp[0m[0m: maybe it is overwritten before being read?[0m
+[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(unused_assignments)]` on by default[0m
+
+[0m[1m[33mwarning[0m[0m[1m: fields `vertical_velocity`, `estimated_height`, and `last_accel_z` are never read[0m
+[0m  [0m[0m[1m[38;5;12m--> [0m[0mdronecode/src/fsm.rs:87:9[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m67[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0mpub struct DroneMode {[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m            [0m[0m[1m[38;5;12m---------[0m[0m [0m[0m[1m[38;5;12mfields in this struct[0m
+[0m[1m[38;5;12m...[0m
+[0m[1m[38;5;12m87[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m    pub vertical_velocity: I64F34,[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m         [0m[0m[1m[33m^^^^^^^^^^^^^^^^^[0m
+[0m[1m[38;5;12m88[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m    pub estimated_height: I64F34,[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m         [0m[0m[1m[33m^^^^^^^^^^^^^^^^[0m
+[0m[1m[38;5;12m89[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m    pub height_setpoint: I64F34,[0m
+[0m[1m[38;5;12m90[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m    pub last_accel_z: I64F34,[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m         [0m[0m[1m[33m^^^^^^^^^^^^[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(dead_code)]` on by default[0m
+
+[1m[33mwarning[0m[1m:[0m `template-project` (bin "template-project") generated 11 warnings (run `cargo fix --bin "template-project"` to apply 3 suggestions)
+[1m[32m    Finished[0m ]8;;https://doc.rust-lang.org/cargo/reference/profiles.html#default-profiles\`release` profile [optimized]]8;;\ target(s) in 0.07s
+[1m[32m     Running[0m `cargo run --target x86_64-unknown-linux-gnu -p runner -- target/thumbv6m-none-eabi/release/template-project`
+[0m[1m[33mwarning[0m[0m[1m: unused import: `eframe::egui`[0m
+[0m [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/main.rs:1:5[0m
+[0m  [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m1[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse eframe::egui;[0m
+[0m  [0m[0m[1m[38;5;12m|[0m[0m     [0m[0m[1m[33m^^^^^^^^^^^^[0m
+[0m  [0m[0m[1m[38;5;12m|[0m
+[0m  [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(unused_imports)]` on by default[0m
+
+[0m[1m[33mwarning[0m[0m[1m: unused import: `crate::comms::Message`[0m
+[0m [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/main.rs:3:5[0m
+[0m  [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m3[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse crate::comms::Message;[0m
+[0m  [0m[0m[1m[38;5;12m|[0m[0m     [0m[0m[1m[33m^^^^^^^^^^^^^^^^^^^^^[0m
+
+[0m[1m[33mwarning[0m[0m[1m: unused import: `crate::constants::*`[0m
+[0m [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/main.rs:4:5[0m
+[0m  [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m4[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse crate::constants::*;[0m
+[0m  [0m[0m[1m[38;5;12m|[0m[0m     [0m[0m[1m[33m^^^^^^^^^^^^^^^^^^^[0m
+
+[0m[1m[33mwarning[0m[0m[1m: unused import: `gilrs::Gilrs`[0m
+[0m [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/main.rs:5:5[0m
+[0m  [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m5[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse gilrs::Gilrs;[0m
+[0m  [0m[0m[1m[38;5;12m|[0m[0m     [0m[0m[1m[33m^^^^^^^^^^^^[0m
+
+[0m[1m[33mwarning[0m[0m[1m: unused imports: `Deserialize` and `Serialize`[0m
+[0m [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/main.rs:6:13[0m
+[0m  [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m6[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse serde::{Deserialize, Serialize};[0m
+[0m  [0m[0m[1m[38;5;12m|[0m[0m             [0m[0m[1m[33m^^^^^^^^^^^[0m[0m  [0m[0m[1m[33m^^^^^^^^^[0m
+
+[0m[1m[33mwarning[0m[0m[1m: unused import: `std::path::PathBuf`[0m
+[0m [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/main.rs:8:5[0m
+[0m  [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m8[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse std::path::PathBuf;[0m
+[0m  [0m[0m[1m[38;5;12m|[0m[0m     [0m[0m[1m[33m^^^^^^^^^^^^^^^^^^[0m
+
+[0m[1m[33mwarning[0m[0m[1m: unused import: `std::time::Duration`[0m
+[0m  [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/main.rs:11:5[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m11[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse std::time::Duration;[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m     [0m[0m[1m[33m^^^^^^^^^^^^^^^^^^^[0m
+
+[0m[1m[33mwarning[0m[0m[1m: unused imports: `AppWindow` and `MyApp`[0m
+[0m [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/joystick_controller.rs:6:30[0m
+[0m  [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m6[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse crate::ui_and_keyboard::{AppWindow, MyApp, SerialData};[0m
+[0m  [0m[0m[1m[38;5;12m|[0m[0m                              [0m[0m[1m[33m^^^^^^^^^[0m[0m  [0m[0m[1m[33m^^^^^[0m
+
+[0m[1m[33mwarning[0m[0m[1m: unnecessary parentheses around block return value[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/joystick_controller.rs:121:25[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m121[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m                        ((((throttle - 0.3) / 0.7) * 400.0) as i16)[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m                         [0m[0m[1m[33m^[0m[0m                                         [0m[0m[1m[33m^[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m    [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(unused_parens)]` on by default[0m
+[0m[1m[38;5;14mhelp[0m[0m: remove these parentheses[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m121[0m[0m [0m[0m[38;5;9m- [0m[0m                        [0m[0m[38;5;9m([0m[0m(((throttle - 0.3) / 0.7) * 400.0) as i16[0m[0m[38;5;9m)[0m
+[0m[1m[38;5;12m121[0m[0m [0m[0m[38;5;10m+ [0m[0m                        (((throttle - 0.3) / 0.7) * 400.0) as i16[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+
+[0m[1m[33mwarning[0m[0m[1m: unused imports: `Align`, `Layout`, `Stroke`, and `Vec2`[0m
+[0m [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/ui_and_keyboard.rs:3:12[0m
+[0m  [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m3[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse egui::{Align, CollapsingHeader, Color32, Frame, Grid, Layout, ProgressBar, Stroke, Vec2};[0m
+[0m  [0m[0m[1m[38;5;12m|[0m[0m            [0m[0m[1m[33m^^^^^[0m[0m                                          [0m[0m[1m[33m^^^^^^[0m[0m               [0m[0m[1m[33m^^^^^^[0m[0m  [0m[0m[1m[33m^^^^[0m
+
+[0m[1m[33mwarning[0m[0m[1m: unused imports: `Line`, `PlotPoints`, and `Plot`[0m
+[0m [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/ui_and_keyboard.rs:4:17[0m
+[0m  [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m4[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse egui_plot::{Line, Plot, PlotPoints};[0m
+[0m  [0m[0m[1m[38;5;12m|[0m[0m                 [0m[0m[1m[33m^^^^[0m[0m  [0m[0m[1m[33m^^^^[0m[0m  [0m[0m[1m[33m^^^^^^^^^^[0m
+
+[0m[1m[33mwarning[0m[0m[1m: unused imports: `PortSelector` and `upload_file_or_stop`[0m
+[0m [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/ui_and_keyboard.rs:9:29[0m
+[0m  [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m9[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse tudelft_serial_upload::{upload_file_or_stop, PortSelector};[0m
+[0m  [0m[0m[1m[38;5;12m|[0m[0m                             [0m[0m[1m[33m^^^^^^^^^^^^^^^^^^^[0m[0m  [0m[0m[1m[33m^^^^^^^^^^^^[0m
+
+[0m[1m[33mwarning[0m[0m[1m: unused import: `read_joystick_ui`[0m
+[0m  [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/ui_and_keyboard.rs:13:61[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m13[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse crate::joystick_controller::{get_command_name_joystick, read_joystick_ui, JoystickState};[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m                                                             [0m[0m[1m[33m^^^^^^^^^^^^^^^^[0m
+
+[0m[1m[33mwarning[0m[0m[1m: unused import: `get_command_name_joystick`[0m
+[0m  [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/main.rs:22:34[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m22[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse crate::joystick_controller::{get_command_name_joystick, read_joystick_ui, JoystickState};[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m                                  [0m[0m[1m[33m^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+
+[0m[1m[33mwarning[0m[0m[1m: unused imports: `send_mode_command` and `serialize_message`[0m
+[0m  [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/main.rs:24:20[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m24[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0muse crate::comms::{send_mode_command, serialize_message};[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m                    [0m[0m[1m[33m^^^^^^^^^^^^^^^^^[0m[0m  [0m[0m[1m[33m^^^^^^^^^^^^^^^^^[0m
+
+[0m[1m[33mwarning[0m[0m[1m: use of deprecated method `egui::Frame::rounding`: Renamed to `corner_radius`[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/ui_and_keyboard.rs:459:22[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m459[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m                    .rounding(5.0)[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m                      [0m[0m[1m[33m^^^^^^^^[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m    [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(deprecated)]` on by default[0m
+
+[0m[1m[33mwarning[0m[0m[1m: use of deprecated method `egui::Frame::rounding`: Renamed to `corner_radius`[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/ui_and_keyboard.rs:486:18[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m486[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m                .rounding(5.0)[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m                  [0m[0m[1m[33m^^^^^^^^[0m
+
+[0m[1m[33mwarning[0m[0m[1m: use of deprecated method `egui::Frame::rounding`: Renamed to `corner_radius`[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/ui_and_keyboard.rs:747:14[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m747[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m            .rounding(5.0)[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m              [0m[0m[1m[33m^^^^^^^^[0m
+
+[0m[1m[33mwarning[0m[0m[1m: variable `disconnect_message_sent` is assigned to, but never used[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/joystick_controller.rs:247:13[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m247[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m    let mut disconnect_message_sent = false;[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m             [0m[0m[1m[33m^^^^^^^^^^^^^^^^^^^^^^^[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m    [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: consider using `_disconnect_message_sent` instead[0m
+[0m    [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(unused_variables)]` on by default[0m
+
+[0m[1m[33mwarning[0m[0m[1m: value assigned to `disconnect_message_sent` is never read[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/joystick_controller.rs:267:17[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m267[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m                disconnect_message_sent = true;[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m                 [0m[0m[1m[33m^^^^^^^^^^^^^^^^^^^^^^^[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m    [0m[0m[1m[38;5;12m= [0m[0m[1mhelp[0m[0m: maybe it is overwritten before being read?[0m
+[0m    [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(unused_assignments)]` on by default[0m
+
+[0m[1m[33mwarning[0m[0m[1m: value assigned to `disconnect_message_sent` is never read[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/joystick_controller.rs:293:17[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m293[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m                disconnect_message_sent = false;[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m                 [0m[0m[1m[33m^^^^^^^^^^^^^^^^^^^^^^^[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m    [0m[0m[1m[38;5;12m= [0m[0m[1mhelp[0m[0m: maybe it is overwritten before being read?[0m
+
+[0m[1m[33mwarning[0m[0m[1m: variable does not need to be mutable[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/ui_and_keyboard.rs:391:35[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m391[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m                        if let Ok(mut serial) =[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m                                   [0m[0m[1m[38;5;12m----[0m[0m[1m[33m^^^^^^[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m                                   [0m[0m[1m[38;5;12m|[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m                                   [0m[0m[1m[38;5;12mhelp: remove this `mut`[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m    [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(unused_mut)]` on by default[0m
+
+[0m[1m[33mwarning[0m[0m[1m: variable does not need to be mutable[0m
+[0m  [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/comms.rs:84:9[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m84[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m    let mut serial = SerialPort::open(PathBuf::from("/dev/ttyUSB0"), 115200).unwrap();[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m         [0m[0m[1m[38;5;12m----[0m[0m[1m[33m^^^^^^[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m         [0m[0m[1m[38;5;12m|[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m         [0m[0m[1m[38;5;12mhelp: remove this `mut`[0m
+
+[0m[1m[33mwarning[0m[0m[1m: unused variable: `line`[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/serial_data_read.rs:211:35[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m211[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m            DroneMessage::Unknown(line) => {[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m                                   [0m[0m[1m[33m^^^^[0m[0m [0m[0m[1m[33mhelp: if this is intentional, prefix it with an underscore: `_line`[0m
+
+[0m[1m[33mwarning[0m[0m[1m: function `send_message` is never used[0m
+[0m  [0m[0m[1m[38;5;12m--> [0m[0mrunner/src/comms.rs:89:8[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m89[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0mpub fn send_message(serial: &mut impl Write, message: &Message) {[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m        [0m[0m[1m[33m^^^^^^^^^^^^[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(dead_code)]` on by default[0m
+
+[1m[33mwarning[0m[1m:[0m `runner` (bin "runner") generated 25 warnings (run `cargo fix --bin "runner"` to apply 17 suggestions)
+[1m[32m    Finished[0m ]8;;https://doc.rust-lang.org/cargo/reference/profiles.html#default-profiles\`dev` profile [optimized + debuginfo]]8;;\ target(s) in 0.13s
+[1m[32m     Running[0m `target/x86_64-unknown-linux-gnu/debug/runner target/thumbv6m-none-eabi/release/template-project`
+converting elf file to bin file
+creating binary file at "target/thumbv6m-none-eabi/release/template-project.bin"
+reading binary file
+starting connection...
+initializing upload...
+uploading in 129 chunks (64.23828125kb)...
+frames uploaded: 1/129 = 0.8%frames uploaded: 2/129 = 1.6%frames uploaded: 3/129 = 2.3%frames uploaded: 4/129 = 3.1%frames uploaded: 5/129 = 3.9%frames uploaded: 6/129 = 4.7%frames uploaded: 7/129 = 5.4%frames uploaded: 8/129 = 6.2%frames uploaded: 9/129 = 7.0%frames uploaded: 10/129 = 7.8%frames uploaded: 11/129 = 8.5%frames uploaded: 12/129 = 9.3%frames uploaded: 13/129 = 10.1%frames uploaded: 14/129 = 10.9%frames uploaded: 15/129 = 11.6%frames uploaded: 16/129 = 12.4%frames uploaded: 17/129 = 13.2%frames uploaded: 18/129 = 14.0%frames uploaded: 19/129 = 14.7%frames uploaded: 20/129 = 15.5%frames uploaded: 21/129 = 16.3%frames uploaded: 22/129 = 17.1%frames uploaded: 23/129 = 17.8%frames uploaded: 24/129 = 18.6%frames uploaded: 25/129 = 19.4%frames uploaded: 26/129 = 20.2%frames uploaded: 27/129 = 20.9%frames uploaded: 28/129 = 21.7%frames uploaded: 29/129 = 22.5%frames uploaded: 30/129 = 23.3%frames uploaded: 31/129 = 24.0%frames uploaded: 32/129 = 24.8%frames uploaded: 33/129 = 25.6%frames uploaded: 34/129 = 26.4%frames uploaded: 35/129 = 27.1%frames uploaded: 36/129 = 27.9%frames uploaded: 37/129 = 28.7%frames uploaded: 38/129 = 29.5%frames uploaded: 39/129 = 30.2%frames uploaded: 40/129 = 31.0%frames uploaded: 41/129 = 31.8%frames uploaded: 42/129 = 32.6%frames uploaded: 43/129 = 33.3%frames uploaded: 44/129 = 34.1%frames uploaded: 45/129 = 34.9%frames uploaded: 46/129 = 35.7%frames uploaded: 47/129 = 36.4%frames uploaded: 48/129 = 37.2%frames uploaded: 49/129 = 38.0%frames uploaded: 50/129 = 38.8%frames uploaded: 51/129 = 39.5%frames uploaded: 52/129 = 40.3%frames uploaded: 53/129 = 41.1%frames uploaded: 54/129 = 41.9%frames uploaded: 55/129 = 42.6%frames uploaded: 56/129 = 43.4%frames uploaded: 57/129 = 44.2%frames uploaded: 58/129 = 45.0%frames uploaded: 59/129 = 45.7%frames uploaded: 60/129 = 46.5%frames uploaded: 61/129 = 47.3%frames uploaded: 62/129 = 48.1%frames uploaded: 63/129 = 48.8%frames uploaded: 64/129 = 49.6%frames uploaded: 65/129 = 50.4%frames uploaded: 66/129 = 51.2%frames uploaded: 67/129 = 51.9%frames uploaded: 68/129 = 52.7%frames uploaded: 69/129 = 53.5%frames uploaded: 70/129 = 54.3%frames uploaded: 71/129 = 55.0%frames uploaded: 72/129 = 55.8%frames uploaded: 73/129 = 56.6%frames uploaded: 74/129 = 57.4%frames uploaded: 75/129 = 58.1%frames uploaded: 76/129 = 58.9%frames uploaded: 77/129 = 59.7%frames uploaded: 78/129 = 60.5%frames uploaded: 79/129 = 61.2%frames uploaded: 80/129 = 62.0%frames uploaded: 81/129 = 62.8%frames uploaded: 82/129 = 63.6%frames uploaded: 83/129 = 64.3%frames uploaded: 84/129 = 65.1%frames uploaded: 85/129 = 65.9%frames uploaded: 86/129 = 66.7%frames uploaded: 87/129 = 67.4%frames uploaded: 88/129 = 68.2%frames uploaded: 89/129 = 69.0%frames uploaded: 90/129 = 69.8%frames uploaded: 91/129 = 70.5%frames uploaded: 92/129 = 71.3%frames uploaded: 93/129 = 72.1%frames uploaded: 94/129 = 72.9%frames uploaded: 95/129 = 73.6%frames uploaded: 96/129 = 74.4%frames uploaded: 97/129 = 75.2%frames uploaded: 98/129 = 76.0%frames uploaded: 99/129 = 76.7%frames uploaded: 100/129 = 77.5%frames uploaded: 101/129 = 78.3%frames uploaded: 102/129 = 79.1%frames uploaded: 103/129 = 79.8%frames uploaded: 104/129 = 80.6%frames uploaded: 105/129 = 81.4%frames uploaded: 106/129 = 82.2%frames uploaded: 107/129 = 82.9%frames uploaded: 108/129 = 83.7%frames uploaded: 109/129 = 84.5%frames uploaded: 110/129 = 85.3%frames uploaded: 111/129 = 86.0%frames uploaded: 112/129 = 86.8%frames uploaded: 113/129 = 87.6%frames uploaded: 114/129 = 88.4%frames uploaded: 115/129 = 89.1%frames uploaded: 116/129 = 89.9%frames uploaded: 117/129 = 90.7%frames uploaded: 118/129 = 91.5%frames uploaded: 119/129 = 92.2%frames uploaded: 120/129 = 93.0%frames uploaded: 121/129 = 93.8%frames uploaded: 122/129 = 94.6%frames uploaded: 123/129 = 95.3%frames uploaded: 124/129 = 96.1%frames uploaded: 125/129 = 96.9%frames uploaded: 126/129 = 97.7%frames uploaded: 127/129 = 98.4%frames uploaded: 128/129 = 99.2%frames uploaded: 129/129 = 100.0%
+finalizing upload...
+done
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+Re-sending due to no ACK.
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+Re-sending due to no ACK.
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+Re-sending due to no ACK.
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+DTT: 1ms
 MTR: 0 0 0 0
-
-YPR 0.049669854 -0.0984976 -0.07897904
-ACC -1354 8 14702
+YPR 0.00494720304 0.00251858827 0.0055948033
+ACC 102 -14 15656
 BAT 0
-BAR 103086
-Yaw error: -0.2186538428
-Pitch error: 0.00064789504
-Roll error: 0.0005831048
-State: Calibration
-
-
-DTT: 10.0ms
-
-MTR: 0 0 0 0
-YPR 0.06502074 -0.10047799 -0.081071414
-ACC -1344 -22 14728
-BAT 0
-BAR 103085
-Yaw error: -0.19008666277
-Pitch error: 0.0026282892
-Roll error: 0.0026754811
-State: Calibration
-
-
-DTT: 10.0ms
-MTR: 0 0 0 0
-YPR 0.08058264 -0.10117832 -0.081821546
-ACC -1354 -66 14684
-BAT 0
-BAR 103087
-Yaw error: -0.18006563187
-Pitch error: 0.003328614
-Roll error: 0.003425613
-State: Calibration
-
-
-DTT: 9.0ms
-
-MTR: 0 0 0 0
-YPR 0.09604853 -0.10140265 -0.08196986
-ACC -1364 -28 14718
-BAT 0
-BAR 103083
-Yaw error: -0.2127058059
-Pitch error: 0.0035529435
-Roll error: 0.0035739243
-State: Calibration
-
-
-DTT: 10.0ms
-MTR: 0 0 0 0
-YPR 0.11207458 -0.1012315 -0.08215224
-ACC -1306 -10 14670
-BAT 0
-BAR 103081
-Yaw error: -0.1919195056
-Pitch error: 0.0033817962
-Roll error: 0.003756307
-State: Calibration
-
-
-DTT: 9.0ms
-MTR: 0 0 0 0
-YPR 0.12785709 -0.101155475 -0.082110666
-ACC -1348 -54 14696
-BAT 0
-BAR 103078
-Yaw error: -0.2226564586
-Pitch error: 0.0033057705
-Roll error: 0.0037147328
-State: Calibration
-
-
-DTT: 9.0ms
-
-MTR: 0 0 0 0
-YPR 0.13354048 -0.09524051 -0.039868895
-ACC -1380 -44 14718
-BAT 0
-BAR 103082
-Yaw error: 0.00622537406
-Pitch error: -0.0026091933
-Roll error: -0.038527038
-State: Calibration
-
-
-Sending Mode Command: [16, 0, 16, 10]
-
-Received command: 8	Received value: 0
-
-ACK_EXIT
-State: Panic
-
-DTT: 9.0ms
-MTR: 0 0 0 0
-
-YPR 0.1341465 -0.091789804 -0.015535676
-ACC -1354 -36 14678
-BAT 0
-BAR 103087
+BAR 0
 Keyboard yprl values: Y 0, P 0, R 0, L 0
 State: Safe
 
 
-DTT: 9.0ms
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+Re-sending due to no ACK.
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+DTT: 9ms
 MTR: 0 0 0 0
-YPR 0.13442136 -0.0905955 -0.007547815
-ACC -1366 -26 14666
+YPR 0.05389687966 0.02158907196 -0.0258984739
+ACC 96 4 15644
 BAT 0
-BAR 103081
+BAR 102698
+Keyboard yprl values: Y 0, P 0, R 0, L 0
+State: Safe
+
+
+DTT: 9ms
+MTR: 0 0 0 0
+YPR 0.1009830798 0.0278132023 -0.03453966964
+ACC 114 2 15662
+BAT 0
+BAR 102699
+Keyboard yprl values: Y 0, P 0, R 0, L 0
+State: Safe
+
+
+DTT: 10ms
+MTR: 0 0 0 0
+YPR 0.1472116176 0.0299768591 -0.03737435176
+ACC 110 -26 15664
+BAT 0
+BAR 102697
+Keyboard yprl values: Y 0, P 0, R 0, L 0
+State: Safe
+
+
+Sending Lift Command: LIFT_UP, Value: 64
+Sending Lift Command: LIFT_UP, Value: 69
+Sending Lift Command: LIFT_UP, Value: 101
+Sending Lift Command: LIFT_UP, Value: 120
+Sending Lift Command: LIFT_UP, Value: 241
+Sending Lift Command: LIFT_UP, Value: 253
+Sending Lift Command: LIFT_UP, Value: 265
+Sending Lift Command: LIFT_UP, Value: 282
+Sending Lift Command: LIFT_UP, Value: 298
+Sending Lift Command: LIFT_UP, Value: 399
+Sending Lift Command: LIFT_UP, Value: 364
+
+ACK_LF
+
+DTT: 9ms
+MTR: 0 0 0 0
+YPR 0.19285017013 0.0305112426 -0.0381313313
+ACC 92 -40 15668
+BAT 0
+BAR 102699
+Keyboard yprl values: Y 0, P 0, R 0, L 0
+State: Safe
+
+
+
+ACK_N
+
+Sending Movement Command: YAW_RIGHT, Value: 7
+Sending Movement Command: YAW_RIGHT, Value: 19
+Sending Movement Command: YAW_RIGHT, Value: 37
+Sending Movement Command: YAW_RIGHT, Value: 233
+Sending Movement Command: YAW_RIGHT, Value: 240
+Sending Movement Command: YAW_RIGHT, Value: 255
+Sending Movement Command: YAW_RIGHT, Value: 277
+Sending Movement Command: YAW_RIGHT, Value: 399
+Sending Movement Command: YAW_RIGHT, Value: 20
+
+ACK_N
+
+DTT: 9ms
+MTR: 0 0 0 0
+YPR 0.2381328475 0.0308693585 -0.0383735452
+ACC 96 -10 15692
+BAT 0
+BAR 102699
+Keyboard yprl values: Y 0, P 0, R 0, L 0
+State: Safe
+
+
+DTT: 9ms
+MTR: 0 0 0 0
+YPR 0.2829228385 0.0311088618 -0.0384961029
+ACC 120 -24 15672
+BAT 0
+BAR 102705
+Keyboard yprl values: Y 0, P 0, R 0, L 0
+State: Safe
+
+
+DTT: 9ms
+MTR: 0 0 0 0
+YPR 0.32762682514 0.0313162638 -0.038294437
+ACC 102 -14 15648
+BAT 0
+BAR 102700
+Keyboard yprl values: Y 0, P 0, R 0, L 0
+State: Safe
+
+
+DTT: 9ms
+MTR: 0 0 0 0
+YPR 0.37232926156 0.03114083613 -0.0383065941
+ACC 118 12 15680
+BAT 0
+BAR 102699
+Keyboard yprl values: Y 0, P 0, R 0, L 0
+State: Safe
+
+
+Sending Mode Command: [54, 0, 54, 10]
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+DTT: 9ms
+MTR: 0 0 0 0
+YPR 0.3879450748 0.0180691065 -0.0187953617
+ACC 108 -20 15686
+BAT 0
+BAR 102698
+Yaw error: 0.001473818
+Pitch error: 0.00801942055
+Roll error: -0.01196406834
+State: Calibration
+
+
+DTT: 10ms
+
+Sending bytes to drone: [22, 0, 22, 10]
+
+Sending Command: KB_PANIC_MODE, Value: 0
+MTR: 0 0 0 0
+YPR 0.38813442894 0.01049454615 -0.0076341396
+ACC 116 14 15650
+BAT 0
+BAR 102701
+Yaw error: 0.00602856744
+Pitch error: 0.0155939809
+Roll error: -0.0231252904
+State: Calibration
+
+
+State: Panic
+
+DTT: 10ms
+MTR: 0 0 0 0
+YPR 0.38871414965 0.00803085114 -0.0043406627
+ACC 90 -22 15716
+BAT 0
+BAR 102696
 Keyboard yprl values: Y 0, P 0, R 0, L 0
 State: Safe
 
 
 Sending Mode Command: [78, 0, 78, 10]
+Switching to  RawSensing:
 
-Received command: 39	Received value: 0
- Lift 1 and  movement 9 
-The command in check_joystick for Lift 1 and  movement 9 
-Switching to raw mode: 1
-
-Yaw filtered: 0.25249891507 Pitch filtered: -0.0900163345 Roll filtered: -0.0025544743 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Yaw filtered: 0.23451701563 
-Pitch filtered: -0.0897403475 Roll filtered: -0.002170415 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Re-sending due to no ACK.
-Yaw filtered: 0.24190497526 Pitch filtered: -0.0893346591 Roll filtered: -0.0022926445 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 DTT: 13.0ms
+DTT: 18ms
 MTR: 0 0 0 0
-
-YPR 0.13462214 -0.09009216 -0.005091423
-ACC -1372 -38 14724
+YPR 0.3892177597 0.0075599778 -0.00303760107
+ACC 122 -26 15690
 BAT 0
-BAR 103084
-Roll error: -0.07330451
+BAR 102698
+Keyboard yprl values: Y 0, P 0, R 0, L 0
+Yaw error: -0.00722531695
+Pitch error: 0.01852854923
 
-
-Yaw filtered: 0.25256862806 Pitch filtered: -0.08913865866 Roll filtered: -0.0015315327 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Yaw filtered: 0.2346039895 
-Yaw filtered: 0.25265682314 
-Pitch filtered: -0.0905306388 Roll filtered: -0.00230262504 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Yaw filtered: 0.23465703416 Pitch filtered: -0.0892949135 Roll filtered: -0.00281258905 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Yaw filtered: 0.24209065246 
-Re-sending due to no ACK.
-Yaw filtered: 0.25277687644 Pitch filtered: -0.0875423751 Roll filtered: -0.001660191 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Yaw filtered: 0.2421114681 
-Pitch filtered: -0.0890014019 Roll filtered: -0.0016625089 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Yaw filtered: 0.2527788555 Pitch filtered: -0.0901472846 Roll filtered: 0.0003883673 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Yaw filtered: 0.24214099103 
-Pitch filtered: -0.08928502444 Roll filtered: -0.00038786104 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Re-sending due to no ACK.
-Yaw filtered: 0.2527290676 Pitch filtered: -0.08982808236 Roll filtered: -0.0020439551 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Yaw filtered: 0.2346482163 Pitch filtered: -0.0905805386 Roll filtered: -0.00344874617 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-DTT: 18.0ms
-MTR: 0 0 0 0
-YPR 0.13472703 -0.089875326 -0.002947745
-ACC -1402 -40 14718
-BAT 0
-BAR 103083
-Yaw error: -0.00046359166
-Pitch error: -0.007974379
-Roll error: -0.075448185
+Roll error: -0.02772182896
 State: RawSensing
+PITCH_ROLL_PID kp=76 ki=2 kd=544
 
 
-Yaw filtered: 0.23455300776 Pitch filtered: -0.08683052193 Roll filtered: -0.0028045017 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Yaw filtered: 0.25255307206 
-Pitch filtered: -0.08904145047 Roll filtered: -0.0023095144 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Re-sending due to no ACK.
-Yaw filtered: 0.24189077376 Pitch filtered: -0.090280062 Roll filtered: -0.0031909809 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Yaw filtered: 0.2418314805 
-Pitch filtered: -0.0881730017 Roll filtered: -0.0028042181 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Yaw filtered: 0.2524013119 Pitch filtered: -0.09064402786 Roll filtered: -0.0026807148 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Yaw filtered: 0.25236309215 Pitch filtered: -0.0884025629 Roll filtered: -0.00241445686 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Re-sending due to no ACK.
-Yaw filtered: 0.2449688886 Pitch filtered: -0.08996351674 Roll filtered: -0.0029379164 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Yaw filtered: 0.241651322 
-Pitch filtered: -0.0900795168 Roll filtered: -0.00089255575 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Re-sending due to no ACK.
-Yaw filtered: 0.25225613615 Pitch filtered: -0.09043198224 Roll filtered: -0.00268665096 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Yaw filtered: 0.23424371786 
-Pitch filtered: -0.0893229001 Roll filtered: -0.002807987 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-DTT: 14.0ms
-
+DTT: 18ms
 MTR: 0 0 0 0
-YPR 0.13418363 -0.08976559 -0.0023519043
-ACC -1344 -24 14714
+YPR 0.38954305975 0.00638843153 -0.0015400675
+ACC 90 -34 15694
 BAT 0
-BAR 103080
-Yaw error: 0.0107181929
-Pitch error: -0.008084111
-Roll error: -0.07604403
+BAR 102698
+Keyboard yprl values: Y 0, P 0, R 0, L 0
+Yaw error: -0.0025873305
+Pitch error: 0.0197000955
+
+Roll error: -0.02921936254
 State: RawSensing
+PITCH_ROLL_PID kp=76 ki=2 kd=544
 
 
 Re-sending due to no ACK.
-Yaw filtered: 0.2521558909 Pitch filtered: -0.08914928633 Roll filtered: -0.00318947446 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Yaw filtered: 0.24154791085 
-Pitch filtered: -0.089128834 Roll filtered: -0.0017848524 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Yaw filtered: 0.25208823965 Pitch filtered: -0.0889996729 Roll filtered: -0.0000005072 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Yaw filtered: 0.25212338776 
-Pitch filtered: -0.0908142023 Roll filtered: -0.00153151626 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Re-sending due to no ACK.
-Yaw filtered: 0.2414584585 Pitch filtered: -0.08875144465 Roll filtered: -0.0013971289 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Yaw filtered: 0.2413890726 Pitch filtered: -0.0904905637 Roll filtered: -0.0016645337 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Yaw filtered: 0.2519116638 Pitch filtered: -0.0896893029 Roll filtered: -0.0013957698 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Yaw filtered: 0.23390152433 
-Pitch filtered: -0.08850028116 Roll filtered: -0.00280536147 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Yaw filtered: 0.2412216569 
-Pitch filtered: -0.0893617104 Roll filtered: -0.00344157364 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Yaw filtered: 0.2518245822 Pitch filtered: -0.08932348574 Roll filtered: -0.0021649128 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 DTT: 13.0ms
+DTT: 18ms
 MTR: 0 0 0 0
-
-YPR 0.13368359 -0.08963901 -0.0019564247
-ACC -1364 -34 14724
+YPR 0.3894565381 0.00811560196 -0.00089895417
+ACC 94 -18 15668
 BAT 0
-BAR 103082
-Pitch error: -0.008210696
+BAR 102699
+Keyboard yprl values: Y 0, P 0, R 0, L 0
+Yaw error: 0.0002706656
+Pitch error: 0.0179729251
 
-
-Yaw filtered: 0.23812320665 Pitch filtered: -0.08980144217 Roll filtered: -0.00268305436 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Yaw filtered: 0.2411446936 Pitch filtered: -0.0880304591 Roll filtered: -0.0006360329 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Yaw filtered: 0.241092511 Pitch filtered: -0.088601128 Roll filtered: -0.00000583235 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Yaw filtered: 0.2409997006 Pitch filtered: -0.0896012517 Roll filtered: 0.00025399646 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Yaw filtered: 0.24425300246 
-Pitch filtered: -0.0890893434 Roll filtered: -0.0043364254 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Yaw filtered: 0.2409006719 Pitch filtered: -0.0892080391 Roll filtered: -0.00203848095 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Yaw filtered: 0.2408267831 Pitch filtered: -0.087268157 Roll filtered: -0.00254430535 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Yaw filtered: 0.2408385597 
-Pitch filtered: -0.08907526865 Roll filtered: -0.00333099376 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Yaw filtered: 0.2441292204 Pitch filtered: -0.0895011996 Roll filtered: -0.0026815989 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Yaw filtered: 0.2408220456 Pitch filtered: -0.0893129936 Roll filtered: -0.0017849242 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Yaw filtered: 0.2441194741 
-Pitch filtered: -0.0892608974 Roll filtered: -0.0020487216 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Yaw filtered: 0.2514530119 
-Yaw filtered: 0.24410680693 
-Pitch filtered: -0.08912246843 Roll filtered: -0.00204922224 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Yaw filtered: 0.2513911808 Pitch filtered: -0.0895015429 Roll filtered: -0.00191485765 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-DTT: 17.0ms
-MTR: 0 0 0 0
-YPR 0.13317102 -0.089868955 -0.002070275
-ACC -1370 -22 14736
-BAT 0
-BAR 103081
-Yaw error: -0.0099224197
-Pitch error: -0.007980749
-Roll error: -0.076325655
+Roll error: -0.02986047586
 State: RawSensing
+PITCH_ROLL_PID kp=76 ki=2 kd=544
 
 
-Yaw filtered: 0.2408254059 Pitch filtered: -0.08915617684 Roll filtered: -0.00242346147 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Yaw filtered: 0.2408589085 
-Pitch filtered: -0.0879722359 Roll filtered: -0.0019179844 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Re-sending due to no ACK.
-Yaw filtered: 0.24084037286 Pitch filtered: -0.0867134898 Roll filtered: -0.00203208753 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Yaw filtered: 0.2441569482 Pitch filtered: -0.0883171841 Roll filtered: -0.00115383853 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Yaw filtered: 0.25151322945 
-Yaw filtered: 0.24424077827 Pitch filtered: -0.0894614189 Roll filtered: -0.0011474247 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Yaw filtered: 0.2515577973 
-Pitch filtered: -0.0869621364 Roll filtered: -0.0028107527 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Re-sending due to no ACK.
-Yaw filtered: 0.25159218407 Pitch filtered: -0.0888837203 Roll filtered: -0.00089377747 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Yaw filtered: 0.240988686 
-Pitch filtered: -0.08895369456 Roll filtered: -0.00280740106 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Re-sending due to no ACK.
-Yaw filtered: 0.25157977245 Pitch filtered: -0.0891499871 Roll filtered: -0.0007703501 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-DTT: 13.0ms
+DTT: 18ms
 MTR: 0 0 0 0
-YPR 0.13339058 -0.08982289 -0.0022234484
-ACC -1360 -32 14670
+YPR 0.3895486487 0.00750803977 -0.00106201915
+ACC 88 -12 15656
 BAT 0
-BAR 103083
-Yaw error: -0.00859682355
-Pitch error: -0.008026816
-Roll error: -0.076172486
+BAR 102697
+Keyboard yprl values: Y 0, P 0, R 0, L 0
+Yaw error: -0.00142492354
+Pitch error: 0.0185804873
+
+Roll error: -0.0296974109
 State: RawSensing
+PITCH_ROLL_PID kp=76 ki=2 kd=544
 
 
-Yaw filtered: 0.21247629425 Pitch filtered: -0.0898789426 Roll filtered: -0.00191665883 Yaw correction: -2	  Pitch correction: -2	 Roll correction: -4	 
-Sending Mode Command: [16, 0, 16, 10]
 Re-sending due to no ACK.
-DTT: 9.0ms
+Re-sending due to no ACK.
+DTT: 18ms
+MTR: 0 0 0 0
+YPR 0.3894150923 0.00679913955 -0.0010449372
+ACC 96 -12 15666
+BAT 0
+BAR 102695
+Keyboard yprl values: Y 0, P 0, R 0, L 0
+Yaw error: 0.0158540206
+Pitch error: 0.0192893875
+
+Roll error: -0.02971449285
+State: RawSensing
+PITCH_ROLL_PID kp=76 ki=2 kd=544
+
+
+DTT: 18ms
+MTR: 0 0 0 0
+YPR 0.3892479969 0.00706767844 -0.0010422034
+ACC 108 -42 15644
+BAT 0
+BAR 102697
+Keyboard yprl values: Y 0, P 0, R 0, L 0
+Yaw error: 0.00427127816
+Pitch error: 0.0190208486
+
+Roll error: -0.02971722663
+State: RawSensing
+PITCH_ROLL_PID kp=76 ki=2 kd=544
+
+
+Re-sending due to no ACK.
+DTT: 18ms
+MTR: 0 0 0 0
+YPR 0.3890446793 0.0068423583 -0.0009905942
+ACC 98 -2 15684
+BAT 0
+BAR 102698
+Keyboard yprl values: Y 0, P 0, R 0, L 0
+Yaw error: -0.0014976831
+Pitch error: 0.0192461687
+
+Re-sending due to no ACK.
+Re-sending due to no ACK.
+DTT: 18ms
+MTR: 0 0 0 0
+YPR 0.3887906479 0.00712128816 -0.0010402784
+ACC 120 4 15698
+BAT 0
+BAR 102697
+Keyboard yprl values: Y 0, P 0, R 0, L 0
+Yaw error: -0.00152911525
+Pitch error: 0.0189672389
+
+DTT: 18ms
+MTR: 0 0 0 0
+YPR 0.38838469394 0.0069935384 -0.00112619647
+ACC 106 -18 15676
+BAT 0
+BAR 102697
+Keyboard yprl values: Y 0, P 0, R 0, L 0
+Yaw error: -0.002393499
+Pitch error: 0.01909498865
+
+Roll error: -0.02963323356
+State: RawSensing
+PITCH_ROLL_PID kp=76 ki=2 kd=544
+
+
+DTT: 18ms
+MTR: 0 0 0 0
+YPR 0.3882823771 0.00695896696 -0.00093463506
+ACC 100 0 15672
+BAT 0
+BAR 102697
+Keyboard yprl values: Y 0, P 0, R 0, L 0
+Yaw error: -0.0024068868
+Pitch error: 0.0191295601
+
+Roll error: -0.02982479497
+State: RawSensing
+PITCH_ROLL_PID kp=76 ki=2 kd=544
+
+
+Re-sending due to no ACK.
+DTT: 18ms
+MTR: 0 0 0 0
+YPR 0.3883163183 0.0071124092 -0.00106774527
+ACC 114 -14 15694
+BAT 0
+BAR 102695
+Keyboard yprl values: Y 0, P 0, R 0, L 0
+Yaw error: 0.0033393735
+Pitch error: 0.01897611783
+
+Roll error: -0.02969168476
+State: RawSensing
+PITCH_ROLL_PID kp=76 ki=2 kd=544
+
+
+DTT: 18ms
+MTR: 0 0 0 0
+YPR 0.3883563757 0.0073121322 -0.0010032949
+ACC 114 -16 15668
+BAT 0
+BAR 102697
+Keyboard yprl values: Y 0, P 0, R 0, L 0
+Yaw error: -0.0015750993
+Pitch error: 0.01877639483
+
+Roll error: -0.02975613513
+State: RawSensing
+PITCH_ROLL_PID kp=76 ki=2 kd=544
+
+
+Sending bytes to drone: [22, 0, 22, 10]
+
+Sending Command: KB_PANIC_MODE, Value: 0
+State: Panic
+
+DTT: 9ms
 MTR: 0 0 0 0
 
-DTT: 9.0ms
-MTR: 0 0 0 0
-YPR 0.13325009 -0.08987682 -0.002181878
-ACC -1376 -64 14670
+YPR 0.3883105402 0.00749616866 -0.0009013663
+ACC 108 -16 15658
 BAT 0
-BAR 103080
+BAR 102702
+Keyboard yprl values: Y 0, P 0, R 0, L 0
+State: Safe
+
+
+DTT: 9ms
+MTR: 0 0 0 0
+YPR 0.3882960565 0.00765282015 -0.0008077357
+ACC 126 -44 15696
+BAT 0
+BAR 102703
 Keyboard yprl values: Y 0, P 0, R 0, L 0
 State: Safe
 
 
 Sending Mode Command: [80, 0, 80, 10]
+flash data [88, 61, 100, 0, 238, 255, 230, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [64, 61, 88, 0, 220, 255, 230, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [66, 61, 108, 0, 236, 255, 230, 255] 
+flash data [58, 61, 120, 0, 234, 255, 231, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [88, 61, 128, 0, 224, 255, 230, 255] 
 Re-sending due to no ACK.
-
-Received command: 40	Received value: 0
-flash data [0, 176, 101, 70, 0, 64, 170, 196] flash data [0, 0, 192, 193, 0, 0, 80, 193] flash data [0, 0, 80, 194, 0, 0, 0, 65] flash data [0, 56, 101, 70, 0, 192, 172, 196] 
-flash data [0, 0, 24, 194, 0, 0, 96, 193] flash data [0, 0, 48, 194, 0, 0, 80, 193] flash data [0, 0, 96, 194, 0, 0, 96, 193] flash data [0, 224, 101, 70, 0, 64, 169, 196] flash data [0, 0, 80, 194, 0, 0, 0, 65] 
-Re-sending due to no ACK.
-Re-sending due to no ACK.
-flash data [0, 0, 176, 193, 0, 0, 96, 193] flash data [0, 0, 72, 194, 0, 0, 96, 193] flash data [0, 152, 101, 70, 0, 192, 169, 196] flash data [0, 0, 76, 194, 0, 0, 16, 65] flash data [0, 0, 80, 194, 0, 0, 0, 65] 
-flash data [0, 0, 112, 194, 0, 0, 96, 193] flash data [0, 0, 76, 194, 0, 0, 0, 65] flash data [0, 0, 8, 194, 0, 0, 80, 193] flash data [0, 0, 208, 193, 0, 0, 96, 193] flash data [0, 64, 101, 70, 0, 192, 167, 196] 
-Re-sending due to no ACK.
-flash data [0, 0, 76, 194, 0, 0, 16, 65] flash data [0, 0, 48, 194, 0, 0, 80, 193] flash data [0, 0, 40, 194, 0, 0, 80, 193] flash data [0, 96, 102, 70, 0, 128, 171, 196] flash data [0, 0, 80, 194, 0, 0, 0, 65] flash data [0, 0, 16, 194, 0, 0, 80, 193] 
-flash data [0, 0, 24, 194, 0, 0, 96, 193] flash data [0, 0, 76, 194, 0, 0, 16, 65] flash data [0, 0, 0, 194, 0, 0, 96, 193] flash data [0, 0, 192, 193, 0, 0, 96, 193] flash data [0, 184, 101, 70, 0, 64, 169, 196] 
+flash data [64, 61, 96, 0, 246, 255, 230, 255] flash data [52, 61, 128, 0, 240, 255, 230, 255] flash data [84, 61, 114, 0, 4, 0, 231, 255] flash data [40, 61, 100, 0, 12, 0, 230, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] 
+flash data [231, 255, 244, 255, 255, 255, 255, 255] flash data [231, 255, 246, 255, 255, 255, 255, 255] flash data [231, 255, 246, 255, 255, 255, 255, 255] flash data [10, 61, 102, 0, 228, 255, 230, 255] 
 Re-sending due to no ACK.
 Re-sending due to no ACK.
-flash data [0, 0, 76, 194, 0, 0, 16, 65] flash data [0, 0, 64, 193, 0, 0, 96, 193] flash data [0, 0, 144, 193, 0, 0, 80, 193] flash data [0, 224, 101, 70, 0, 128, 173, 196] flash data [0, 0, 80, 194, 0, 0, 16, 65] 
-flash data [0, 0, 8, 194, 0, 0, 80, 193] flash data [0, 0, 16, 194, 0, 0, 96, 193] flash data [0, 136, 101, 70, 0, 0, 171, 196] flash data [0, 0, 80, 194, 0, 0, 0, 65] flash data [0, 0, 48, 194, 0, 0, 80, 193] 
+flash data [94, 61, 128, 0, 242, 255, 230, 255] flash data [44, 61, 74, 0, 2, 0, 230, 255] flash data [44, 61, 86, 0, 234, 255, 230, 255] flash data [54, 61, 90, 0, 224, 255, 230, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] 
+flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [232, 255, 241, 255, 255, 255, 255, 255] 
 Re-sending due to no ACK.
 Re-sending due to no ACK.
-flash data [0, 0, 48, 194, 0, 0, 80, 193] flash data [0, 32, 102, 70, 0, 192, 171, 196] flash data [0, 0, 80, 194, 0, 0, 16, 65] flash data [0, 0, 64, 193, 0, 0, 96, 193] flash data [0, 0, 144, 193, 0, 0, 80, 193] flash data [0, 0, 80, 194, 0, 0, 16, 65] 
-flash data [0, 0, 72, 194, 0, 0, 16, 65] flash data [0, 0, 88, 194, 0, 0, 96, 193] flash data [0, 112, 101, 70, 0, 64, 167, 196] flash data [0, 0, 80, 194, 0, 0, 16, 65] flash data [0, 0, 224, 193, 0, 0, 80, 193] 
+flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [82, 61, 94, 0, 236, 255, 230, 255] flash data [56, 61, 92, 0, 224, 255, 230, 255] flash data [62, 61, 84, 0, 248, 255, 231, 255] 
+flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [231, 255, 243, 255, 255, 255, 255, 255] flash data [12, 61, 44, 0, 224, 255, 230, 255] flash data [74, 61, 84, 0, 248, 255, 230, 255] 
 Re-sending due to no ACK.
-flash data [0, 0, 48, 194, 0, 0, 96, 193] flash data [0, 216, 101, 70, 0, 64, 170, 196] flash data [0, 0, 76, 194, 0, 0, 16, 65] flash data [0, 0, 192, 192, 0, 0, 96, 193] flash data [0, 0, 16, 194, 0, 0, 96, 193] 
-flash data [0, 112, 101, 70, 0, 64, 171, 196] flash data [0, 0, 76, 194, 0, 0, 0, 65] flash data [0, 0, 96, 194, 0, 0, 96, 193] flash data [0, 0, 176, 193, 0, 0, 80, 193] flash data [0, 0, 80, 194, 0, 0, 0, 65] 
-Re-sending due to no ACK.
-Re-sending due to no ACK.
-flash data [0, 0, 80, 194, 0, 0, 16, 65] flash data [0, 0, 56, 194, 0, 0, 96, 193] flash data [0, 200, 101, 70, 0, 64, 169, 196] flash data [0, 0, 76, 194, 0, 0, 16, 65] flash data [0, 0, 80, 194, 0, 0, 16, 65] flash data [0, 0, 48, 194, 0, 0, 80, 193] 
-flash data [0, 144, 101, 70, 0, 64, 173, 196] flash data [0, 0, 76, 194, 0, 0, 16, 65] flash data [0, 0, 76, 194, 0, 0, 0, 65] flash data [0, 0, 32, 193, 0, 0, 80, 193] flash data [0, 0, 101, 70, 0, 0, 169, 196] 
+flash data [112, 61, 128, 0, 254, 255, 230, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] 
+flash data [70, 61, 68, 0, 254, 255, 230, 255] flash data [66, 61, 120, 0, 226, 255, 230, 255] flash data [68, 61, 102, 0, 232, 255, 230, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] 
 Re-sending due to no ACK.
 Re-sending due to no ACK.
-flash data [0, 0, 80, 194, 0, 0, 0, 65] flash data [0, 0, 160, 193, 0, 0, 80, 193] flash data [0, 0, 208, 193, 0, 0, 96, 193] flash data [0, 0, 80, 194, 0, 0, 16, 65] flash data [0, 0, 48, 194, 0, 0, 80, 193] 
-flash data [0, 0, 72, 194, 0, 0, 96, 193] flash data [0, 216, 101, 70, 0, 0, 169, 196] flash data [0, 0, 80, 194, 0, 0, 16, 65] flash data [0, 0, 96, 193, 0, 0, 80, 193] flash data [0, 0, 224, 193, 0, 0, 80, 193] 
+flash data [232, 255, 241, 255, 255, 255, 255, 255] flash data [36, 61, 88, 0, 236, 255, 230, 255] flash data [76, 61, 90, 0, 224, 255, 230, 255] flash data [88, 61, 104, 0, 230, 255, 230, 255] 
+flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [232, 255, 242, 255, 255, 255, 255, 255] flash data [232, 255, 241, 255, 255, 255, 255, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] 
 Re-sending due to no ACK.
 Re-sending due to no ACK.
-flash data [0, 136, 101, 70, 0, 64, 173, 196] flash data [0, 0, 76, 194, 0, 0, 0, 65] flash data [0, 0, 48, 194, 0, 0, 80, 193] flash data [0, 0, 96, 193, 0, 0, 80, 193] flash data [0, 0, 80, 194, 0, 0, 0, 65] flash data [0, 0, 208, 193, 0, 0, 80, 193] 
-flash data [0, 0, 16, 194, 0, 0, 96, 193] flash data [0, 0, 76, 194, 0, 0, 0, 65] flash data [0, 0, 76, 194, 0, 0, 16, 65] flash data [0, 0, 0, 192, 0, 0, 96, 193] flash data [0, 0, 80, 194, 0, 0, 16, 65] 
+flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [232, 255, 241, 255, 255, 255, 255, 255] 
+flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [232, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] 
 Re-sending due to no ACK.
-flash data [0, 0, 80, 194, 0, 0, 0, 65] flash data [0, 0, 240, 193, 0, 0, 96, 193] flash data [0, 0, 76, 194, 0, 0, 0, 65] flash data [0, 0, 76, 194, 0, 0, 0, 65] flash data [0, 0, 72, 194, 0, 0, 80, 193] 
-flash data [0, 56, 101, 70, 0, 64, 170, 196] flash data [0, 0, 76, 194, 0, 0, 0, 65] flash data [0, 0, 80, 194, 0, 0, 96, 193] flash data [0, 0, 224, 193, 0, 0, 80, 193] flash data [0, 0, 80, 194, 0, 0, 16, 65] 
+flash data [48, 61, 116, 0, 2, 0, 231, 255] flash data [62, 61, 98, 0, 0, 0, 230, 255] flash data [50, 61, 74, 0, 10, 0, 230, 255] flash data [72, 61, 98, 0, 248, 255, 230, 255] flash data [74, 61, 110, 0, 234, 255, 231, 255] 
 Re-sending due to no ACK.
-flash data [0, 0, 32, 193, 0, 0, 80, 193] flash data [0, 0, 32, 194, 0, 0, 96, 193] 
-Re-sending due to no ACK.
-flash data [0, 0, 76, 194, 0, 0, 16, 65] flash data [0, 0, 76, 194, 0, 0, 16, 65] flash data [0, 0, 72, 194, 0, 0, 96, 193] flash data [0, 0, 102, 70, 0, 192, 168, 196] flash data [0, 0, 76, 194, 0, 0, 0, 65] flash data [0, 0, 8, 194, 0, 0, 80, 193] 
-flash data [0, 0, 72, 194, 0, 0, 80, 193] flash data [0, 0, 80, 194, 0, 0, 16, 65] flash data [0, 0, 24, 194, 0, 0, 96, 193] flash data [0, 0, 32, 65, 0, 0, 80, 193] flash data [0, 0, 76, 194, 0, 0, 16, 65] 
+flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [76, 61, 82, 0, 222, 255, 230, 255] flash data [0, 61, 94, 0, 222, 255, 230, 255] flash data [8, 61, 66, 0, 246, 255, 230, 255] flash data [232, 255, 236, 255, 255, 255, 255, 255] 
+flash data [50, 61, 132, 0, 226, 255, 230, 255] flash data [84, 61, 98, 0, 228, 255, 230, 255] flash data [30, 61, 110, 0, 226, 255, 230, 255] flash data [231, 255, 240, 255, 255, 255, 255, 255] 
 Re-sending due to no ACK.
 Re-sending due to no ACK.
-flash data [0, 0, 80, 194, 0, 0, 16, 65] flash data [0, 0, 120, 194, 0, 0, 80, 193] flash data [0, 168, 101, 70, 0, 128, 169, 196] flash data [0, 0, 76, 194, 0, 0, 0, 65] flash data [0, 0, 76, 194, 0, 0, 0, 65] 
-flash data [0, 0, 56, 194, 0, 0, 96, 193] flash data [0, 0, 76, 194, 0, 0, 0, 65] flash data [0, 0, 76, 194, 0, 0, 16, 65] flash data [0, 0, 32, 194, 0, 0, 80, 193] flash data [0, 0, 76, 194, 0, 0, 0, 65] 
-Re-sending due to no ACK.
-flash data [0, 0, 76, 194, 0, 0, 0, 65] flash data [0, 0, 144, 193, 0, 0, 96, 193] flash data [0, 184, 101, 70, 0, 128, 169, 196] flash data [0, 0, 80, 194, 0, 0, 0, 65] 
-Re-sending due to no ACK.
-flash data [0, 0, 8, 194, 0, 0, 80, 193] flash data [0, 0, 64, 193, 0, 0, 96, 193] flash data [0, 0, 80, 194, 0, 0, 0, 65] flash data [0, 0, 76, 194, 0, 0, 16, 65] flash data [0, 0, 48, 194, 0, 0, 96, 193] flash data [0, 88, 101, 70, 0, 0, 166, 196] 
-flash data [0, 0, 76, 194, 0, 0, 0, 65] flash data [0, 0, 96, 194, 0, 0, 80, 193] flash data [0, 0, 8, 194, 0, 0, 80, 193] flash data [0, 0, 76, 194, 0, 0, 0, 65] flash data [0, 0, 80, 194, 0, 0, 0, 65] 
+flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [64, 61, 90, 0, 244, 255, 230, 255] flash data [72, 61, 120, 0, 250, 255, 230, 255] flash data [48, 61, 100, 0, 230, 255, 230, 255] 
+flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] 
 Re-sending due to no ACK.
 Re-sending due to no ACK.
-flash data [0, 0, 88, 194, 0, 0, 80, 193] flash data [0, 0, 76, 194, 0, 0, 0, 65] flash data [0, 0, 24, 194, 0, 0, 96, 193] flash data [0, 0, 48, 194, 0, 0, 96, 193] flash data [0, 224, 101, 70, 0, 192, 168, 196] 
-flash data [0, 0, 76, 194, 0, 0, 16, 65] flash data [0, 0, 0, 194, 0, 0, 96, 193] flash data [0, 0, 224, 193, 0, 0, 80, 193] flash data [0, 0, 76, 194, 0, 0, 0, 65] flash data [0, 0, 76, 194, 0, 0, 0, 65] 
+flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [50, 61, 100, 0, 238, 255, 230, 255] flash data [30, 61, 104, 0, 242, 255, 230, 255] flash data [38, 61, 98, 0, 254, 255, 230, 255] flash data [38, 61, 132, 0, 2, 0, 230, 255] 
+flash data [68, 61, 108, 0, 238, 255, 230, 255] flash data [80, 61, 126, 0, 214, 255, 230, 255] flash data [232, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] 
+Re-sending due to no ACK.
+flash data [56, 61, 98, 0, 242, 255, 230, 255] flash data [98, 61, 114, 0, 214, 255, 230, 255] flash data [12, 61, 108, 0, 236, 255, 230, 255] flash data [60, 61, 128, 0, 10, 0, 231, 255] flash data [62, 61, 106, 0, 234, 255, 231, 255] 
+flash data [76, 61, 84, 0, 250, 255, 230, 255] flash data [84, 61, 100, 0, 228, 255, 230, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [80, 61, 94, 0, 232, 255, 230, 255] 
 Re-sending due to no ACK.
 Re-sending due to no ACK.
-flash data [0, 0, 224, 193, 0, 0, 80, 193] flash data [0, 168, 101, 70, 0, 0, 167, 196] flash data [0, 0, 76, 194, 0, 0, 0, 65] flash data [0, 0, 224, 193, 0, 0, 80, 193] flash data [0, 0, 240, 193, 0, 0, 80, 193] flash data [0, 112, 101, 70, 0, 64, 170, 196] 
-flash data [0, 0, 76, 194, 0, 0, 0, 65] flash data [0, 0, 0, 0, 0, 0, 96, 193] flash data [0, 0, 208, 193, 0, 0, 96, 193] flash data [0, 0, 76, 194, 0, 0, 16, 65] flash data [0, 0, 80, 194, 0, 0, 16, 65] 
-Re-sending due to no ACK.
-flash data [0, 0, 192, 193, 0, 0, 96, 193] flash data [0, 224, 101, 70, 0, 128, 172, 196] flash data [0, 0, 76, 194, 0, 0, 0, 65] flash data [0, 0, 32, 194, 0, 0, 96, 193] flash data [0, 0, 8, 194, 0, 0, 96, 193] 
-flash data [0, 0, 76, 194, 0, 0, 0, 65] flash data [0, 0, 76, 194, 0, 0, 16, 65] flash data [0, 0, 224, 193, 0, 0, 96, 193] flash data [0, 0, 176, 193, 0, 0, 80, 193] flash data [0, 0, 76, 194, 0, 0, 0, 65] flash data [0, 0, 40, 194, 0, 0, 80, 193] 
+flash data [100, 61, 122, 0, 0, 0, 230, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [231, 255, 243, 255, 255, 255, 255, 255] 
+flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [232, 255, 245, 255, 255, 255, 255, 255] flash data [231, 255, 240, 255, 255, 255, 255, 255] 
 Re-sending due to no ACK.
 Re-sending due to no ACK.
-flash data [0, 0, 24, 194, 0, 0, 80, 193] flash data [0, 0, 76, 194, 0, 0, 16, 65] flash data [0, 0, 208, 193, 0, 0, 96, 193] flash data [0, 0, 96, 193, 0, 0, 80, 193] flash data [0, 8, 102, 70, 0, 192, 171, 196] 
-flash data [0, 0, 76, 194, 0, 0, 0, 65] flash data [0, 0, 16, 194, 0, 0, 80, 193] flash data [0, 0, 224, 193, 0, 0, 96, 193] flash data [0, 0, 76, 194, 0, 0, 0, 65] flash data [0, 0, 76, 194, 0, 0, 0, 65] 
+flash data [126, 61, 92, 0, 238, 255, 230, 255] flash data [218, 60, 118, 0, 196, 255, 230, 255] flash data [150, 61, 122, 0, 218, 255, 230, 255] flash data [134, 61, 96, 0, 2, 0, 230, 255] flash data [6, 61, 104, 0, 252, 255, 230, 255] 
+flash data [48, 61, 100, 0, 218, 255, 230, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [64, 61, 106, 0, 250, 255, 230, 255] flash data [56, 61, 104, 0, 12, 0, 231, 255] 
+Re-sending due to no ACK.
+flash data [36, 61, 118, 0, 226, 255, 230, 255] flash data [58, 61, 116, 0, 8, 0, 230, 255] flash data [40, 61, 84, 0, 228, 255, 231, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [232, 255, 241, 255, 255, 255, 255, 255] 
+flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [52, 61, 76, 0, 24, 0, 230, 255] 
 Re-sending due to no ACK.
 Re-sending due to no ACK.
-flash data [0, 0, 240, 193, 0, 0, 96, 193] flash data [0, 192, 101, 70, 0, 128, 169, 196] flash data [0, 0, 76, 194, 0, 0, 0, 65] flash data [0, 0, 240, 193, 0, 0, 80, 193] flash data [0, 0, 8, 194, 0, 0, 80, 193] 
-flash data [0, 248, 100, 70, 0, 192, 169, 196] flash data [0, 0, 80, 194, 0, 0, 16, 65] flash data [0, 0, 32, 194, 0, 0, 96, 193] flash data [0, 0, 56, 194, 0, 0, 80, 193] flash data [0, 0, 76, 194, 0, 0, 0, 65] flash data [0, 0, 0, 193, 0, 0, 80, 193] 
-Re-sending due to no ACK.
-flash data [0, 0, 192, 193, 0, 0, 96, 193] flash data [0, 128, 101, 70, 0, 0, 171, 196] flash data [0, 0, 76, 194, 0, 0, 16, 65] flash data [0, 0, 76, 194, 0, 0, 0, 65] 
-Re-sending due to no ACK.
-flash data [0, 0, 208, 193, 0, 0, 96, 193] flash data [0, 248, 101, 70, 0, 128, 172, 196] flash data [0, 0, 80, 194, 0, 0, 0, 65] flash data [0, 0, 128, 193, 0, 0, 96, 193] flash data [0, 0, 40, 194, 0, 0, 80, 193] flash data [0, 16, 101, 70, 0, 64, 172, 196] 
-flash data [0, 0, 76, 194, 0, 0, 0, 65] flash data [0, 0, 96, 194, 0, 0, 80, 193] flash data [0, 0, 96, 193, 0, 0, 96, 193] flash data [0, 0, 80, 194, 0, 0, 0, 65] flash data [0, 0, 32, 194, 0, 0, 96, 193] 
+flash data [68, 61, 114, 0, 244, 255, 230, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [232, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 240, 255, 255, 255, 255, 255] 
+flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [40, 61, 108, 0, 244, 255, 230, 255] flash data [74, 61, 108, 0, 254, 255, 231, 255] flash data [30, 61, 100, 0, 252, 255, 231, 255] 
 Re-sending due to no ACK.
 Re-sending due to no ACK.
-flash data [0, 0, 96, 194, 0, 0, 80, 193] flash data [0, 0, 76, 194, 0, 0, 0, 65] flash data [0, 0, 0, 0, 0, 0, 80, 193] flash data [0, 0, 48, 194, 0, 0, 80, 193] flash data [0, 0, 80, 194, 0, 0, 16, 65] 
-flash data [0, 0, 76, 194, 0, 0, 16, 65] flash data [0, 0, 128, 64, 0, 0, 80, 193] flash data [0, 0, 80, 194, 0, 0, 0, 65] flash data [0, 0, 80, 194, 0, 0, 0, 65] flash data [0, 0, 120, 194, 0, 0, 80, 193] 
+flash data [232, 255, 240, 255, 255, 255, 255, 255] flash data [66, 61, 82, 0, 226, 255, 230, 255] flash data [44, 61, 90, 0, 4, 0, 230, 255] flash data [232, 255, 241, 255, 255, 255, 255, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] 
+flash data [231, 255, 240, 255, 255, 255, 255, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [64, 61, 96, 0, 238, 255, 230, 255] 
+Re-sending due to no ACK.
+flash data [64, 61, 102, 0, 238, 255, 230, 255] flash data [98, 61, 118, 0, 236, 255, 230, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [70, 61, 94, 0, 254, 255, 231, 255] 
+flash data [46, 61, 92, 0, 238, 255, 230, 255] flash data [50, 61, 102, 0, 238, 255, 231, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] 
 Re-sending due to no ACK.
 Re-sending due to no ACK.
-flash data [0, 248, 101, 70, 0, 128, 170, 196] flash data [0, 0, 76, 194, 0, 0, 0, 65] flash data [0, 0, 96, 193, 0, 0, 96, 193] flash data [0, 0, 24, 194, 0, 0, 80, 193] flash data [0, 0, 76, 194, 0, 0, 0, 65] flash data [0, 0, 76, 194, 0, 0, 0, 65] 
-flash data [0, 0, 48, 194, 0, 0, 80, 193] flash data [0, 152, 101, 70, 0, 128, 167, 196] flash data [0, 0, 76, 194, 0, 0, 0, 65] flash data [0, 0, 128, 193, 0, 0, 96, 193] flash data [0, 0, 8, 194, 0, 0, 96, 193] 
-Re-sending due to no ACK.
-flash data [0, 0, 80, 194, 0, 0, 0, 65] flash data [0, 0, 76, 194, 0, 0, 0, 65] flash data [0, 0, 192, 193, 0, 0, 80, 193] flash data [0, 144, 101, 70, 0, 192, 171, 196] flash data [0, 0, 80, 194, 0, 0, 0, 65] flash data [0, 0, 80, 194, 0, 0, 16, 65] 
-flash data [0, 0, 136, 194, 0, 0, 96, 193] flash data [0, 16, 102, 70, 0, 64, 169, 196] flash data [0, 0, 76, 194, 0, 0, 0, 65] flash data [0, 0, 144, 193, 0, 0, 80, 193] flash data [0, 0, 128, 193, 0, 0, 96, 193] 
+flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [82, 61, 100, 0, 208, 255, 230, 255] flash data [42, 61, 126, 0, 250, 255, 230, 255] flash data [52, 61, 114, 0, 226, 255, 230, 255] flash data [52, 61, 80, 0, 236, 255, 230, 255] 
+flash data [20, 61, 108, 0, 6, 0, 230, 255] flash data [44, 61, 108, 0, 254, 255, 230, 255] flash data [106, 61, 80, 0, 26, 0, 231, 255] flash data [74, 61, 108, 0, 236, 255, 230, 255] 
 Re-sending due to no ACK.
 Re-sending due to no ACK.
-flash data [0, 144, 101, 70, 0, 128, 171, 196] flash data [0, 168, 101, 70, 0, 0, 171, 196] flash data [0, 0, 76, 194, 0, 0, 16, 65] flash data [0, 0, 0, 193, 0, 0, 80, 193] flash data [0, 0, 8, 194, 0, 0, 80, 193] 
-flash data [0, 0, 76, 194, 0, 0, 0, 65] flash data [0, 0, 40, 194, 0, 0, 96, 193] flash data [0, 0, 96, 194, 0, 0, 96, 193] flash data [0, 0, 76, 194, 0, 0, 16, 65] flash data [0, 0, 76, 194, 0, 0, 0, 65] 
+flash data [76, 61, 112, 0, 244, 255, 230, 255] flash data [68, 61, 122, 0, 224, 255, 231, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] 
+flash data [44, 61, 98, 0, 228, 255, 231, 255] flash data [48, 61, 116, 0, 222, 255, 230, 255] flash data [40, 61, 112, 0, 236, 255, 230, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] 
+Re-sending due to no ACK.
+flash data [232, 255, 241, 255, 255, 255, 255, 255] flash data [60, 61, 120, 0, 252, 255, 231, 255] flash data [58, 61, 106, 0, 12, 0, 230, 255] flash data [50, 61, 110, 0, 240, 255, 230, 255] flash data [86, 61, 96, 0, 236, 255, 230, 255] 
+flash data [88, 61, 78, 0, 244, 255, 230, 255] flash data [26, 61, 98, 0, 244, 255, 230, 255] flash data [231, 255, 240, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] 
 Re-sending due to no ACK.
 Re-sending due to no ACK.
-flash data [0, 0, 32, 194, 0, 0, 80, 193] flash data [0, 0, 76, 194, 0, 0, 0, 65] flash data [0, 0, 40, 194, 0, 0, 80, 193] flash data [0, 0, 80, 194, 0, 0, 80, 193] flash data [0, 128, 101, 70, 0, 128, 170, 196] flash data [0, 0, 76, 194, 0, 0, 16, 65] 
-flash data [0, 0, 76, 194, 0, 0, 16, 65] flash data [0, 0, 0, 194, 0, 0, 96, 193] flash data [0, 120, 101, 70, 0, 64, 172, 196] flash data [0, 0, 76, 194, 0, 0, 16, 65] flash data [0, 0, 224, 193, 0, 0, 96, 193] 
-Re-sending due to no ACK.
-flash data [0, 0, 32, 194, 0, 0, 96, 193] flash data [0, 200, 101, 70, 0, 128, 170, 196] flash data [0, 0, 80, 194, 0, 0, 0, 65] flash data [0, 0, 8, 194, 0, 0, 96, 193] flash data [0, 0, 24, 194, 0, 0, 80, 193] 
-flash data [0, 192, 101, 70, 0, 64, 168, 196] flash data [0, 0, 76, 194, 0, 0, 16, 65] flash data [0, 0, 80, 194, 0, 0, 0, 65] flash data [0, 0, 72, 194, 0, 0, 96, 193] flash data [0, 0, 80, 194, 0, 0, 16, 65] 
+flash data [62, 61, 90, 0, 238, 255, 230, 255] flash data [30, 61, 110, 0, 246, 255, 230, 255] flash data [52, 61, 120, 0, 244, 255, 230, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] 
+flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [42, 61, 118, 0, 12, 0, 230, 255] flash data [92, 61, 102, 0, 14, 0, 230, 255] flash data [32, 61, 116, 0, 252, 255, 230, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] 
 Re-sending due to no ACK.
 Re-sending due to no ACK.
-flash data [0, 0, 16, 194, 0, 0, 96, 193] flash data [0, 0, 24, 194, 0, 0, 96, 193] flash data [0, 152, 101, 70, 0, 64, 167, 196] flash data [0, 0, 76, 194, 0, 0, 0, 65] flash data [0, 0, 112, 194, 0, 0, 80, 193] 
-flash data [0, 0, 32, 194, 0, 0, 80, 193] flash data [0, 88, 101, 70, 0, 192, 167, 196] flash data [0, 0, 76, 194, 0, 0, 16, 65] flash data [0, 0, 40, 194, 0, 0, 80, 193] flash data [0, 0, 64, 194, 0, 0, 96, 193] 
+flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [94, 61, 128, 0, 216, 255, 230, 255] flash data [30, 61, 114, 0, 240, 255, 230, 255] flash data [80, 61, 108, 0, 248, 255, 230, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] 
+flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] 
 Re-sending due to no ACK.
 Re-sending due to no ACK.
-flash data [0, 88, 101, 70, 0, 128, 169, 196] flash data [0, 0, 80, 194, 0, 0, 16, 65] flash data [0, 0, 56, 194, 0, 0, 96, 193] flash data [0, 0, 120, 194, 0, 0, 96, 193] flash data [0, 0, 76, 194, 0, 0, 0, 65] flash data [0, 0, 80, 194, 0, 0, 0, 65] 
-flash data [0, 0, 224, 193, 0, 0, 96, 193] flash data [0, 240, 101, 70, 0, 64, 168, 196] flash data [0, 0, 80, 194, 0, 0, 0, 65] flash data [0, 0, 48, 194, 0, 0, 80, 193] flash data [0, 0, 32, 194, 0, 0, 80, 193] 
+flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [62, 61, 98, 0, 252, 255, 231, 255] flash data [60, 61, 120, 0, 236, 255, 230, 255] flash data [62, 61, 102, 0, 214, 255, 230, 255] flash data [68, 61, 116, 0, 8, 0, 230, 255] 
+flash data [40, 61, 112, 0, 2, 0, 230, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] 
+Re-sending due to no ACK.
+flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [50, 61, 76, 0, 222, 255, 230, 255] 
+flash data [54, 61, 108, 0, 238, 255, 230, 255] flash data [40, 61, 134, 0, 240, 255, 230, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] 
 Re-sending due to no ACK.
 Re-sending due to no ACK.
-flash data [0, 96, 101, 70, 0, 192, 170, 196] flash data [0, 0, 80, 194, 0, 0, 0, 65] flash data [0, 0, 192, 193, 0, 0, 96, 193] flash data [0, 0, 80, 194, 0, 0, 96, 193] flash data [0, 0, 76, 194, 0, 0, 16, 65] 
-flash data [0, 0, 80, 194, 0, 0, 16, 65] flash data [0, 0, 104, 194, 0, 0, 96, 193] flash data [0, 184, 101, 70, 0, 0, 171, 196] flash data [0, 0, 76, 194, 0, 0, 16, 65] flash data [0, 0, 80, 194, 0, 0, 0, 65] flash data [0, 0, 56, 194, 0, 0, 80, 193] 
-Re-sending due to no ACK.
-flash data [0, 112, 101, 70, 0, 0, 170, 196] flash data [0, 0, 80, 194, 0, 0, 16, 65] flash data [0, 0, 176, 193, 0, 0, 96, 193] flash data [0, 0, 32, 194, 0, 0, 80, 193] flash data [0, 0, 76, 194, 0, 0, 0, 65] 
-flash data [0, 0, 76, 194, 0, 0, 16, 65] flash data [0, 0, 64, 193, 0, 0, 96, 193] flash data [0, 208, 101, 70, 0, 64, 170, 196] flash data [0, 0, 76, 194, 0, 0, 0, 65] flash data [0, 0, 0, 194, 0, 0, 96, 193] 
+flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [58, 61, 102, 0, 2, 0, 230, 255] 
+flash data [76, 61, 110, 0, 248, 255, 230, 255] flash data [232, 255, 242, 255, 255, 255, 255, 255] flash data [230, 255, 241, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] 
 Re-sending due to no ACK.
 Re-sending due to no ACK.
-flash data [0, 0, 32, 194, 0, 0, 96, 193] flash data [0, 0, 76, 194, 0, 0, 16, 65] flash data [0, 0, 76, 194, 0, 0, 16, 65] flash data [0, 0, 240, 193, 0, 0, 80, 193] flash data [0, 120, 101, 70, 0, 128, 170, 196] 
-flash data [0, 0, 76, 194, 0, 0, 0, 65] flash data [0, 0, 76, 194, 0, 0, 0, 65] 
+flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [52, 61, 112, 0, 250, 255, 231, 255] flash data [54, 61, 96, 0, 248, 255, 230, 255] flash data [20, 61, 106, 0, 222, 255, 230, 255] 
+flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [232, 255, 241, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [28, 61, 98, 0, 238, 255, 230, 255] 
+Re-sending due to no ACK.
+flash data [50, 61, 98, 0, 240, 255, 230, 255] flash data [58, 61, 130, 0, 244, 255, 230, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [30, 61, 90, 0, 0, 0, 230, 255] 
+flash data [62, 61, 108, 0, 226, 255, 230, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [231, 255, 243, 255, 255, 255, 255, 255] 
+Re-sending due to no ACK.
+Re-sending due to no ACK.
+flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [86, 61, 82, 0, 252, 255, 230, 255] flash data [50, 61, 124, 0, 248, 255, 230, 255] flash data [82, 61, 116, 0, 2, 0, 230, 255] flash data [42, 61, 94, 0, 226, 255, 230, 255] 
+flash data [56, 61, 124, 0, 8, 0, 230, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] 
+Re-sending due to no ACK.
+Re-sending due to no ACK.
+flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [60, 61, 92, 0, 218, 255, 230, 255] flash data [36, 61, 100, 0, 210, 255, 230, 255] flash data [88, 61, 104, 0, 226, 255, 230, 255] 
+flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 240, 255, 255, 255, 255, 255] flash data [232, 255, 241, 255, 255, 255, 255, 255] 
+Re-sending due to no ACK.
+flash data [86, 61, 88, 0, 220, 255, 230, 255] flash data [82, 61, 116, 0, 236, 255, 230, 255] flash data [24, 61, 106, 0, 2, 0, 230, 255] flash data [46, 61, 100, 0, 240, 255, 230, 255] flash data [58, 61, 94, 0, 228, 255, 230, 255] 
+flash data [70, 61, 106, 0, 244, 255, 231, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] 
+Re-sending due to no ACK.
+Re-sending due to no ACK.
+flash data [230, 255, 242, 255, 255, 255, 255, 255] flash data [8, 61, 108, 0, 244, 255, 230, 255] flash data [44, 61, 104, 0, 226, 255, 231, 255] flash data [76, 61, 102, 0, 246, 255, 230, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] 
+flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [28, 61, 88, 0, 220, 255, 230, 255] 
+Re-sending due to no ACK.
+flash data [46, 61, 136, 0, 246, 255, 230, 255] flash data [60, 61, 118, 0, 234, 255, 231, 255] flash data [232, 255, 241, 255, 255, 255, 255, 255] 
+Re-sending due to no ACK.
+flash data [232, 255, 243, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [48, 61, 104, 0, 226, 255, 230, 255] flash data [64, 61, 138, 0, 212, 255, 230, 255] flash data [32, 61, 102, 0, 250, 255, 230, 255] 
+flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] 
+Re-sending due to no ACK.
+Re-sending due to no ACK.
+flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [54, 61, 120, 0, 222, 255, 230, 255] flash data [62, 61, 78, 0, 244, 255, 230, 255] flash data [56, 61, 104, 0, 242, 255, 230, 255] 
+flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [32, 61, 102, 0, 0, 0, 231, 255] flash data [32, 61, 96, 0, 238, 255, 231, 255] flash data [70, 61, 118, 0, 238, 255, 230, 255] 
+Re-sending due to no ACK.
+Re-sending due to no ACK.
+flash data [232, 255, 242, 255, 255, 255, 255, 255] flash data [64, 61, 112, 0, 8, 0, 231, 255] flash data [68, 61, 106, 0, 238, 255, 231, 255] flash data [60, 61, 112, 0, 246, 255, 230, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] 
+flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [232, 255, 242, 255, 255, 255, 255, 255] flash data [44, 61, 98, 0, 226, 255, 230, 255] 
+Re-sending due to no ACK.
+flash data [62, 61, 100, 0, 14, 0, 231, 255] flash data [76, 61, 116, 0, 238, 255, 230, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] 
+flash data [40, 61, 90, 0, 248, 255, 230, 255] flash data [62, 61, 114, 0, 222, 255, 230, 255] flash data [34, 61, 124, 0, 234, 255, 230, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] 
+Re-sending due to no ACK.
+Re-sending due to no ACK.
+flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [54, 61, 96, 0, 244, 255, 231, 255] flash data [58, 61, 120, 0, 246, 255, 229, 255] flash data [34, 61, 128, 0, 246, 255, 231, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] 
+flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] 
+Re-sending due to no ACK.
+Re-sending due to no ACK.
+flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [86, 61, 128, 0, 4, 0, 230, 255] flash data [64, 61, 120, 0, 224, 255, 231, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] 
+flash data [38, 61, 100, 0, 2, 0, 230, 255] flash data [74, 61, 116, 0, 230, 255, 230, 255] flash data [30, 61, 104, 0, 218, 255, 231, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] 
+Re-sending due to no ACK.
+flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [64, 61, 88, 0, 8, 0, 230, 255] flash data [38, 61, 104, 0, 234, 255, 230, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] 
+Re-sending due to no ACK.
+flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [231, 255, 243, 255, 255, 255, 255, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] 
+flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [68, 61, 124, 0, 252, 255, 230, 255] flash data [36, 61, 126, 0, 248, 255, 230, 255] flash data [62, 61, 110, 0, 240, 255, 230, 255] 
+Re-sending due to no ACK.
+Re-sending due to no ACK.
+flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [58, 61, 124, 0, 234, 255, 230, 255] 
+flash data [68, 61, 126, 0, 240, 255, 230, 255] flash data [84, 61, 108, 0, 240, 255, 231, 255] 
+Re-sending due to no ACK.
+flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [232, 255, 242, 255, 255, 255, 255, 255] flash data [232, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [64, 61, 96, 0, 242, 255, 230, 255] 
+flash data [66, 61, 112, 0, 242, 255, 230, 255] flash data [66, 61, 108, 0, 240, 255, 230, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [232, 255, 242, 255, 255, 255, 255, 255] 
+Re-sending due to no ACK.
+Re-sending due to no ACK.
+flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [44, 61, 120, 0, 244, 255, 230, 255] flash data [28, 61, 128, 0, 226, 255, 230, 255] flash data [50, 61, 100, 0, 234, 255, 230, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] 
+flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] 
+Re-sending due to no ACK.
+flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [114, 61, 130, 0, 236, 255, 230, 255] flash data [42, 61, 130, 0, 4, 0, 230, 255] flash data [232, 255, 241, 255, 255, 255, 255, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] 
+flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] 
+Re-sending due to no ACK.
+Re-sending due to no ACK.
+flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [44, 61, 102, 0, 228, 255, 230, 255] flash data [70, 61, 76, 0, 238, 255, 230, 255] flash data [76, 61, 78, 0, 248, 255, 230, 255] 
+flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [232, 255, 242, 255, 255, 255, 255, 255] flash data [46, 61, 122, 0, 246, 255, 230, 255] flash data [42, 61, 110, 0, 248, 255, 230, 255] flash data [104, 61, 132, 0, 214, 255, 230, 255] 
+Re-sending due to no ACK.
+Re-sending due to no ACK.
+flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [231, 255, 242, 255, 255, 255, 255, 255] flash data [232, 255, 241, 255, 255, 255, 255, 255] flash data [40, 61, 102, 0, 250, 255, 230, 255] flash data [52, 61, 120, 0, 252, 255, 230, 255] 
+flash data [82, 61, 86, 0, 246, 255, 230, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] flash data [231, 255, 241, 255, 255, 255, 255, 255] 
+Re-sending due to no ACK.
+flash data [90, 61, 106, 0, 248, 255, 230, 255] flash data [42, 61, 102, 0, 216, 255, 230, 255] flash data [22, 61, 106, 0, 234, 255, 230, 255] flash data [231, 255, 239, 255, 255, 255, 255, 255] 
 Re-sending due to no ACK.
 Re-sending due to no ACK.
 Re-sending due to no ACK.
+Re-sending due to no ACK.
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
 Re-sending due to no ACK.
 dropping bytes till SOM is found
 dropping bytes till SOM is found
@@ -455,45 +1494,55 @@ dropping bytes till SOM is found
 dropping bytes till SOM is found
 dropping bytes till SOM is found
 dropping bytes till SOM is found
-Re-sending due to no ACK.
 dropping bytes till SOM is found
 dropping bytes till SOM is found
 dropping bytes till SOM is found
-DTT: 9.0ms
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+dropping bytes till SOM is found
+DTT: 10ms
 
 MTR: 0 0 0 0
-YPR 0.13327804 -0.08977608 -0.0019567993
-ACC -1382 -34 14688
+YPR 0.3877685287 0.00728825916 -0.0008717804
+ACC 114 0 15706
 BAT 0
-BAR 103081
+BAR 102694
 Keyboard yprl values: Y 0, P 0, R 0, L 0
 State: Safe
 
 
-DTT: 9.0ms
+DTT: 10ms
 MTR: 0 0 0 0
-YPR 0.13335764 -0.08981165 -0.0018781528
-ACC -1360 -56 14728
+YPR 0.3876213499 0.0071593523 -0.00076670153
+ACC 112 -22 15644
 BAT 0
-BAR 103079
+BAR 102695
 Keyboard yprl values: Y 0, P 0, R 0, L 0
 State: Safe
 
 
-DTT: 9.0ms
+DTT: 9ms
 MTR: 0 0 0 0
-YPR 0.13304849 -0.08981165 -0.0021032316
-ACC -1386 -38 14684
+YPR 0.3873699349 0.0073003156 -0.0010469972
+ACC 110 6 15662
 BAT 0
-BAR 103078
+BAR 102700
 Keyboard yprl values: Y 0, P 0, R 0, L 0
 State: Safe
 
 
-^C
-]0;shreya@fedora:~/Desktop/CESE/Q3/esl/Group-8]777;notify;Command completed;cargo run --release\]777;precmd\]7;file://fedora/home/shreya/Desktop/CESE/Q3/esl/Group-8\[?2004h]133;D;130\]133;A\[32mshreya@fedora[0m:[32m~/Desktop/CESE/Q3/esl/Group-8[0m$[0m ]133;B\exit
-[?2004l
-]133;C\
-]777;preexec\exit
+DTT: 9ms
+MTR: 0 0 0 0
+YPR 0.3871613204 0.00709832564 -0.0010213466
+ACC 122 -22 15746
+BAT 0
+BAR 102698
+Keyboard yprl values: Y 0, P 0, R 0, L 0
+State: Safe
 
-Script done on 2025-04-01 10:13:29+02:00 [COMMAND_EXIT_CODE="130"]
+
+]0;acidburn@fedora:~/GitLab/Embedded_system_lab/Group-8[?2004h[32macidburn@fedora[0m:[32m~/GitLab/Embedded_system_lab/Group-8[0m$[0m exit
+[?2004lexit
+
+Script done on 2025-04-06 10:58:49+02:00 [COMMAND_EXIT_CODE="0"]

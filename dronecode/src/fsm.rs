@@ -541,7 +541,7 @@ impl DroneMode {
             loop {
                 unsafe {
                     let _read_val = flash::flash_read_bytes(FLASH_READ_INDEX, &mut byte_buffer);
-                    // send_bytes_serialized(format!("flash data {:?} ", byte_buffer).as_bytes());
+                    send_bytes_serialized(format!("flash data {:?} ", byte_buffer).as_bytes());
                     if FLASH_INDEX <= FLASH_READ_INDEX {
                         break;
                     }
@@ -549,6 +549,10 @@ impl DroneMode {
                 }
             }
             let _read_val = flash::flash_chip_erase();
+            unsafe {
+                FLASH_INDEX = 0x000000;
+                FLASH_READ_INDEX = 0x000000;
+            }
             self.current_mode = States::Safe;
             self.handle_safe_mode();
         }
@@ -653,16 +657,16 @@ impl DroneMode {
         );
     
 
-        let error = I64F34::from_num(desired_yaw_rate) - current_yaw_rate;
+        // let error = I64F34::from_num(desired_yaw_rate) - current_yaw_rate;
         // Accumulate dt (assumed to be in milliseconds) and print every 100 ms.
-        self.print_accum_ms += self.last_dtt;
-        if self.print_accum_ms >= 100.0 {
-            send_bytes_serialized(
-                format!("Error: {} \tYaw correction: {} \n", error, yaw_correction).as_bytes(),
-            );
-            // Reset the accumulator after printing.
-            self.print_accum_ms = I64F34::from_num(0);
-        }
+        // self.print_accum_ms += self.last_dtt;
+        // if self.print_accum_ms >= 100.0 {
+        //     send_bytes_serialized(
+        //         format!("Error: {} \tYaw correction: {} \n", error, yaw_correction).as_bytes(),
+        //     );
+        //     // Reset the accumulator after printing.
+        //     self.print_accum_ms = I64F34::from_num(0);
+        // }
 
         // send_bytes_serialized(format!("Yaw - 0: {}, 1: {}, 2: {}, 3: {} \n", motors[0], motors[1], motors[2], motors[3]).as_bytes());
         set_motors(motors)
@@ -688,18 +692,18 @@ impl DroneMode {
         let roll_correction = pid_roll.pid_correction(self.ypr_setpoint.roll, ypr.roll, self.last_dtt) as i16;
     
         // Accumulate dt (assumed to be in milliseconds) and print every 100 ms.
-        self.print_accum_ms += self.last_dtt;
-        if self.print_accum_ms >= 200.0 {
-            send_bytes_serialized(
-                format!(
-                    "Yaw correction: {}\tPitch correction: {}\tRoll correction: {}\n",
-                    yaw_correction, pitch_correction, roll_correction
-                )
-                .as_bytes(),
-            );
-            // Reset the accumulator after printing.
-            self.print_accum_ms = I64F34::from_num(0);
-        }
+        // self.print_accum_ms += self.last_dtt;
+        // if self.print_accum_ms >= 200.0 {
+        //     send_bytes_serialized(
+        //         format!(
+        //             "Yaw correction: {}\tPitch correction: {}\tRoll correction: {}\n",
+        //             yaw_correction, pitch_correction, roll_correction
+        //         )
+        //         .as_bytes(),
+        //     );
+        //     // Reset the accumulator after printing.
+        //     self.print_accum_ms = I64F34::from_num(0);
+        // }
     
         // Declare motors before using
         
