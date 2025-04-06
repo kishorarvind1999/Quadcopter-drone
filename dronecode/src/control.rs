@@ -37,7 +37,7 @@ pub fn control_loop() -> ! {
         let bat = read_battery();
         drone.bat = bat;
 
-        if (400..=1050).contains(&bat) {
+        if (200..=1050).contains(&bat) {
             low_battery_counter += 1;
 
             if low_battery_counter >= 10 {

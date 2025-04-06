@@ -101,15 +101,6 @@
 # # Keep plots open until user closes them
 # plt.show()
 
-
-
-
-
-
-
-
-
-
 import re
 import matplotlib.pyplot as plt
 import struct
@@ -156,70 +147,71 @@ def plot_filtered_values(terminal_data):
 
 def parse_flash_data(terminal_data):
     """Extract and decode raw sensor data from flash logs."""
-    pattern = r"flash data \[([\d,\s]+)\]"  # Match the array of bytes
-    matches = re.findall(pattern, terminal_data)
-
-    if not matches:
-        print("No flash data found!")
-        return [], [], [], [], [], []
     yaw_acc, pitch_acc, roll_acc = [], [], []
     yaw_gyro, pitch_gyro, roll_gyro = [], [], []
 
-    for match in matches:
-        byte_values = list(map(int, match.split(",")))  # Convert string to list of ints
-        # if len(byte_values) != 24:
-        #     continue  # Ensure full data set is present
+    for line in terminal_data.splitlines():
+        match = re.search(r"flash data \[([\d,\s-]+)\]", line)  # support negatives too
+        if match:
+            byte_values = list(map(int, match.group(1).split(",")))
+            if len(byte_values) != 6:
+                continue  # skip incomplete entries
+            yaw_acc.append(byte_values[0])
+            pitch_acc.append(byte_values[1])
+            roll_acc.append(byte_values[2])
+            yaw_gyro.append(byte_values[3])
+            pitch_gyro.append(byte_values[4])
+            roll_gyro.append(byte_values[5])
 
-        # Convert 6 sets of 4 bytes into floats
-        # floats = [struct.unpack("f", bytes(byte_values[i:i+4]))[0] for i in range(0, 24, 4)]
-        # print("FLOARS",floats)
-        # print(byte_values, "\n")
-        yaw_acc.append(byte_values[0])
-        pitch_acc.append(byte_values[1])
-        roll_acc.append(byte_values[2])
-        yaw_gyro.append(byte_values[3])
-        pitch_gyro.append(byte_values[4])
-        roll_gyro.append(byte_values[5])
-        
-        # yaw_acc.append(floats[0])
-        # pitch_acc.append(floats[1])
-        # roll_acc.append(floats[2])
-        # yaw_gyro.append(floats[3])
-        # pitch_gyro.append(floats[4])
-        # roll_gyro.append(floats[5])
-        
-    # print(yaw_acc, pitch_acc, roll_acc, yaw_gyro, pitch_gyro, roll_gyro)
     return yaw_acc, pitch_acc, roll_acc, yaw_gyro, pitch_gyro, roll_gyro
 
 
 def plot_sensor_data(yaw_acc, pitch_acc, roll_acc, yaw_gyro, pitch_gyro, roll_gyro):
-    """Plot raw accelerometer and gyroscope data."""
+    """Plot 6 sensor data values in 6 different graphs on the same screen."""
     time_steps = list(range(len(yaw_acc)))
 
-    plt.figure(figsize=(10, 6))
+    plt.figure(figsize=(14, 12))
 
-    plt.subplot(3, 1, 1)
+    plt.subplot(2, 3, 1)
     plt.plot(time_steps, yaw_acc, label="Yaw Acc", color="r")
-    plt.plot(time_steps, yaw_gyro, label="Yaw Gyro", color="y", linestyle="dashed")
-    plt.title("Yaw Accelerometer & Gyro")
+    plt.title("Yaw Accelerometer")
     plt.xlabel("Time Step")
     plt.ylabel("Yaw")
     plt.legend()
 
-    plt.subplot(3, 1, 2)
+    plt.subplot(2, 3, 2)
     plt.plot(time_steps, pitch_acc, label="Pitch Acc", color="b")
-    plt.plot(time_steps, pitch_gyro, label="Pitch Gyro", color="y", linestyle="dashed")
-    plt.title("Pitch Accelerometer & Gyro")
+    plt.title("Pitch Accelerometer")
     plt.xlabel("Time Step")
     plt.ylabel("Pitch")
     plt.legend()
 
-    plt.subplot(3, 1, 3)
+    plt.subplot(2, 3, 3)
     plt.plot(time_steps, roll_acc, label="Roll Acc", color="g")
-    plt.plot(time_steps, roll_gyro, label="Roll Gyro", color="y", linestyle="dashed")
-    plt.title("Roll Accelerometer & Gyro")
+    plt.title("Roll Accelerometer")
     plt.xlabel("Time Step")
     plt.ylabel("Roll")
+    plt.legend()
+
+    plt.subplot(2, 3, 4)
+    plt.plot(time_steps, yaw_gyro, label="Yaw Gyro", color="r", linestyle="dashed")
+    plt.title("Yaw Gyro")
+    plt.xlabel("Time Step")
+    plt.ylabel("Yaw Gyro")
+    plt.legend()
+
+    plt.subplot(2, 3, 5)
+    plt.plot(time_steps, pitch_gyro, label="Pitch Gyro", color="b", linestyle="dashed")
+    plt.title("Pitch Gyro")
+    plt.xlabel("Time Step")
+    plt.ylabel("Pitch Gyro")
+    plt.legend()
+
+    plt.subplot(2, 3, 6)
+    plt.plot(time_steps, roll_gyro, label="Roll Gyro", color="g", linestyle="dashed")
+    plt.title("Roll Gyro")
+    plt.xlabel("Time Step")
+    plt.ylabel("Roll Gyro")
     plt.legend()
 
     plt.tight_layout()

@@ -95,6 +95,7 @@ pub struct DroneMode {
     pub target_height: I64F34,
     pub acc_bias_z: I64F34,
     pub acc_height: I64F34,
+    pub prev_joystick_lift: i16,
     pub vertical_velocity: I64F34,
     pub baro_height: I64F34,
     pub baseline_pressure: Option<u32>,
@@ -148,6 +149,7 @@ impl DroneMode {
             target_height: I64F34::from_num(0.0),
             acc_bias_z: I64F34::from_num(0),
             baro_height: I64F34::from_num(0),
+            prev_joystick_lift: 0,
             baseline_pressure: None,
             height_initialized: false,
 
@@ -167,10 +169,10 @@ impl DroneMode {
     ) {
         // Helper closure to try switching modes requiring the joystick to be neutral.
         let try_switch_mode = |target_state: States, mode_msg: &str| -> States {
-            // if joystick.check_joystick() {
-            //     send_bytes_serialized("Cannot switch as joystick is not in neutral \n".to_string().as_bytes());
-            //     return States::Safe;
-            // }
+            if joystick.check_joystick() {
+                send_bytes_serialized("Cannot switch as joystick is not in neutral \n".to_string().as_bytes());
+                return States::Safe;
+            }
 
             if !self.calibration_check {
                 send_bytes_serialized("Cannot switch mode as calibration has not been completed.\n".to_string().as_bytes());
@@ -196,7 +198,7 @@ impl DroneMode {
                         States::Manual
                     }
                 },            
-                KB_PANIC_MODE => States::Panic,
+                KB_PANIC_MODE | EXIT=> States::Panic,
                 CALIBRATION_MODE => States::Calibration,
                 READ_LOGS => States::ReadLogs,
                 YAW_CONTROLLED_MODE => {
@@ -255,6 +257,7 @@ impl DroneMode {
                 HEIGHT_CONTROL_MODE => {
                     self.height_setpoint = I64F34::from_num(read_pressure());
                     self.previous_mode = Some(States::FullControl);
+                    self.prev_joystick_lift = self.joystick_yprl.lift;
                     States::HeightControl
                 }
                 KP_CONST_PLUS | KB_TRIM_ROLL_PITCH_CONTROL_P_UP => {
@@ -344,6 +347,7 @@ impl DroneMode {
                 HEIGHT_CONTROL_MODE => {
                     self.height_setpoint = I64F34::from_num(read_pressure());
                     self.previous_mode = Some(States::RawSensing);
+                    self.prev_joystick_lift = self.joystick_yprl.lift;
                     States::HeightControl
                 }
                 KP_CONST_PLUS | KB_TRIM_ROLL_PITCH_CONTROL_P_UP => {
@@ -546,28 +550,50 @@ impl DroneMode {
 
     pub fn handle_log_mode(&mut self) {
         if self.current_mode == States::ReadLogs {
-            // send_bytes_serialized(b"Reading log data \n");
-            let mut byte_buffer: [u8; 8] = [0u8; 8];
+            let mut combined_buffer: [u8; 12] = [0u8; 12]; // 6 i16 = 12 bytes
+    
             loop {
                 unsafe {
-                    let _read_val = flash::flash_read_bytes(FLASH_READ_INDEX, &mut byte_buffer);
-                    send_bytes_serialized(format!("flash data {:?} ", byte_buffer).as_bytes());
+                    let mut chunk1: [u8; 8] = [0u8; 8];
+                    let _read_val=flash::flash_read_bytes(FLASH_READ_INDEX, &mut chunk1);
+                    FLASH_READ_INDEX += 8;
+    
+                    let mut chunk2: [u8; 8] = [0u8; 8];
+                    let _read_val=flash::flash_read_bytes(FLASH_READ_INDEX, &mut chunk2);
+                    FLASH_READ_INDEX += 8;
+    
+                    combined_buffer[..8].copy_from_slice(&chunk1);
+                    combined_buffer[8..12].copy_from_slice(&chunk2[..4]);
+    
+                    let mut decoded_vals: [i16; 6] = [0; 6];
+                    for i in 0..6 {
+                        let start = i * 2;
+                        let pair = [combined_buffer[start], combined_buffer[start + 1]];
+                        decoded_vals[i] = i16::from_ne_bytes(pair);
+                    }
+    
+                    send_bytes_serialized(format!(
+                        "flash data {:?}\n",
+                        decoded_vals
+                    ).as_bytes());
+    
                     if FLASH_INDEX <= FLASH_READ_INDEX {
                         break;
                     }
-                    FLASH_READ_INDEX += 8;
                 }
             }
-            let _read_val = flash::flash_chip_erase();
+    
             unsafe {
-                FLASH_INDEX = 0x000000;
-                FLASH_READ_INDEX = 0x000000;
+                FLASH_INDEX= 0x000000; // Start address
+                FLASH_READ_INDEX= 0x000000; // Start read address
             }
+            let _ = flash::flash_chip_erase();
+    
             self.current_mode = States::Safe;
             self.handle_safe_mode();
         }
     }
-
+    
     pub fn handle_panic_mode(&mut self, message: &Message) {
         if self.last_message != *message || self.ack > 55 || self.bat < 1100 {
             send_bytes_serialized(format!("State: Panic\n").to_string().as_bytes());
@@ -744,8 +770,6 @@ impl DroneMode {
         set_motors(motors);
     }
 
-
-    
     
     // Change get_yaw_rate so it uses the dt provided by the control loop.
     pub fn get_yaw_rate(&mut self, ypr: &YawPitchRoll) -> I64F34 {
@@ -764,10 +788,11 @@ impl DroneMode {
         pid_roll: &mut Pid,
         pid_height: &mut Pid,
     ) {
-        if self.joystick_yprl.lift.abs() > 80 {
+
+        if self.prev_joystick_lift != self.joystick_yprl.lift {
             if let Some(prev_mode) = self.previous_mode.take() {
-                self.current_mode = prev_mode;
-                send_bytes_serialized(b"Exited HeightControl mode\n");
+                        self.current_mode = prev_mode;
+                        // send_bytes_serialized(b"Exited HeightControl mode\n");
             }
             return;
         }
@@ -902,7 +927,10 @@ impl DroneMode {
                     // return;
                     break;
                 }
-                if let Err(e) = flash::flash_write_bytes(FLASH_INDEX, chunk) {
+                let mut padded_chunk = [0u8; 8];
+                padded_chunk[..chunk.len()].copy_from_slice(chunk);
+
+                if let Err(e) = flash::flash_write_bytes(FLASH_INDEX, &padded_chunk) {
                     send_bytes_serialized(b"Flash write error\n");
                     break;
                 }
@@ -992,8 +1020,8 @@ impl DroneMode {
         // send_bytes_serialized(format!("raw pitch: {}\t  ", roll_angle, ).as_bytes());
         // send_bytes_serialized(format!("dmp pitch: {}\t ", ypr.roll,).as_bytes());
         // send_bytes_serialized(format!("Roll correction: {}\t ", roll_correction,).as_bytes());
-        self.print_accum_ms += self.last_dtt;
-        if self.print_accum_ms >= 100.0 {
+        // self.print_accum_ms += self.last_dtt;
+        // if self.print_accum_ms >= 100.0 {
             //  send_bytes_serialized(
             //      format!(
             //          "Yaw correction: {}\tPitch correction: {}\tRoll correction: {}\n",
@@ -1011,19 +1039,19 @@ impl DroneMode {
             //  );
 
 
-//             send_bytes_serialized(
-//                 format!("Yaw filtered: {} ", current_yaw_rate).as_bytes(),
-//             );
-//             send_bytes_serialized(format!("Pitch filtered: {} ", pitch_angle,).as_bytes());
-//             send_bytes_serialized(format!("Roll filtered: {} ", roll_angle,).as_bytes());
+            // send_bytes_serialized(
+            //     format!("Yaw filtered: {} ", current_yaw_rate).as_bytes(),
+            // );
+            // send_bytes_serialized(format!("Pitch filtered: {} ", pitch_angle,).as_bytes());
+            // send_bytes_serialized(format!("Roll filtered: {} ", roll_angle,).as_bytes());
 
             // send_bytes_serialized(format!("Yaw correction: {}\t  ", yaw_correction, ).as_bytes());
             // send_bytes_serialized(format!("Pitch correction: {}\t ", pitch_correction,).as_bytes());
             // send_bytes_serialized(format!("Roll correction: {}\t ", roll_correction,).as_bytes());
 // // 
             // Reset the accumulator after printing.
-            self.print_accum_ms = I64F34::from_num(0);
-        }
+        //     self.print_accum_ms = I64F34::from_num(0);
+        // }
         
         // Declare motors        
         let combined_lift = if self.joystick_yprl.lift >= 180 {
@@ -1132,6 +1160,7 @@ fn compute_motor_values(yaw: i16, pitch: i16, roll: i16, lift: i16) -> [u16; 4] 
         motors[2] = (lift + m2_correction).max(0) as u16;
         motors[3] = (lift + m3_correction).max(0) as u16;
     }
+    
     // send_bytes_serialized(format!(" Compute motor values - 0: {}, 1: {}, 2: {}, 3: {} \n", motors[0], motors[1], motors[2], motors[3]).as_bytes());
     motors
 }
