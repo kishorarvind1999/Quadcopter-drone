@@ -15,10 +15,10 @@ use crate::joystick_controller::{get_command_name_joystick, read_joystick_ui, Jo
 
 // Plot configuration constants
 const MAX_HISTORY: usize = 1000;    // Max data points to store in history
-const Y_AXIS_MIN: f64 = -3.0;      // Min Y value for pitch/roll plots
-const Y_AXIS_MAX: f64 = 3.0;       // Max Y value for pitch/roll plots  
-const YAW_AXIS_MIN: f64 = -200.0;  // Min Y value for yaw plot
-const YAW_AXIS_MAX: f64 = 200.0;   // Max Y value for yaw plot
+const Y_AXIS_MIN: f64 = -2.0;      // Min Y value for pitch/roll plots
+const Y_AXIS_MAX: f64 = 2.0;       // Max Y value for pitch/roll plots  
+const YAW_AXIS_MIN: f64 = -100.0;  // Min Y value for yaw plot
+const YAW_AXIS_MAX: f64 = 100.0;   // Max Y value for yaw plot
 
 /// Returns a readable name for non-joystick commands.
 pub(crate) fn get_command_name_rest(command: i16) -> &'static str {
@@ -412,24 +412,24 @@ impl MyApp {
     }
 
     /// Shows warning when joystick is not neutral while trying to switch from safe state
-    // fn show_joystick_not_neutral_message(&mut self, ui: &mut egui::Ui) {
-    //     let mut serial_data = self.serial_data.lock().unwrap();
-    //
-    //     if serial_data.joystick_not_neutral_message {
-    //         ui.colored_label(
-    //             Color32::from_rgb(255, 100, 100),
-    //             "⚠️ Cannot switch - joystick not in neutral position!",
-    //         );
-    //
-    //         // Delete after 1 second
-    //         if let Some(timer) = serial_data.joystick_not_neutral_timer {
-    //             if timer.elapsed() >= std::time::Duration::from_secs(1) {
-    //                 serial_data.joystick_not_neutral_message = false;
-    //                 serial_data.joystick_not_neutral_timer = None;
-    //             }
-    //         }
-    //     }
-    // }
+    fn show_joystick_not_neutral_message(&mut self, ui: &mut egui::Ui) {
+        let mut serial_data = self.serial_data.lock().unwrap();
+    
+        if serial_data.joystick_not_neutral_message {
+            ui.colored_label(
+                Color32::from_rgb(255, 100, 100),
+                "⚠️ Cannot switch - joystick not in neutral position!",
+            );
+    
+            // Delete after 1 second
+            if let Some(timer) = serial_data.joystick_not_neutral_timer {
+                if timer.elapsed() >= std::time::Duration::from_secs(1) {
+                    serial_data.joystick_not_neutral_message = false;
+                    serial_data.joystick_not_neutral_timer = None;
+                }
+            }
+        }
+    }
 
     /// Shows calibration requirement warning
     fn show_calibration_required_message(&mut self, ui: &mut egui::Ui) {
@@ -476,7 +476,7 @@ impl MyApp {
                 ui.add_space(20.0);
             }
 
-            // self.show_joystick_not_neutral_message(ui);
+            self.show_joystick_not_neutral_message(ui);
             self.show_calibration_required_message(ui);
 
     
@@ -578,6 +578,19 @@ impl MyApp {
             // Show appropriate barometer plot
                 ui.collapsing("📊 Barometer Readings Over Time", |ui| {
                     use egui_plot::{Line, Plot, PlotPoints};
+
+                    // Calculate min and max Y (Pressure) from the data
+                    let (y_min, y_max) = self
+                    .barometer_history
+                    .iter()
+                    .fold((f64::MAX, f64::MIN), |(min, max), point| {
+                    (min.min(point[1]), max.max(point[1]))
+                    });
+
+                    // Add a bit of padding for visual comfort
+                    let padding = 50.0;
+                    let y_min_padded = y_min - padding;
+                    let y_max_padded = y_max + padding;
             
                     // Manual legend
                     ui.horizontal(|ui| {
@@ -589,8 +602,8 @@ impl MyApp {
                         .height(250.0)
                         .width(ui.available_width())
                         .view_aspect(2.0)
-                        .include_y(102850.0)  
-                        .include_y(103050.0) 
+                        .include_y(y_min_padded)  
+                        .include_y(y_max_padded) 
                         .y_axis_label("Pressure (Pa)")
                         .x_axis_label("Time (s)")
                         .show(ui, |plot_ui| {

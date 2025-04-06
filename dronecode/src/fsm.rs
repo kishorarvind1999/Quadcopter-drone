@@ -800,7 +800,7 @@ impl DroneMode {
         if self.acc_bias_z == I64F34::from_num(0) {
             let (accel, _) = read_raw().unwrap();
             self.acc_bias_z = I64F34::from_num(accel.z);
-            send_bytes_serialized(b"[INIT] Calibrated acc_bias_z.\n");
+            // send_bytes_serialized(b"[INIT] Calibrated acc_bias_z.\n");
         }
 
         let _ = self.handle_manual_mode(message);
@@ -825,10 +825,10 @@ impl DroneMode {
 
         if self.target_height == I64F34::from_num(0) {
             self.target_height = self.estimated_height;
-            send_bytes_serialized(format!(
-                "[HEIGHT CTRL INIT] Target height set to {:.2} m\n",
-                self.target_height
-            ).as_bytes());
+            // send_bytes_serialized(format!(
+            //     "[HEIGHT CTRL INIT] Target height set to {:.2} m\n",
+            //     self.target_height
+            // ).as_bytes());
         }
 
         let pitch_angle = self.pitch_bw.apply_fixedpoint(ypr.pitch);
@@ -871,10 +871,10 @@ impl DroneMode {
             let target_f32 = self.target_height.to_num::<f32>();
             let error_f32 = (self.target_height - self.estimated_height).to_num::<f32>();
 
-            send_bytes_serialized(format!(
-                "[Height Est] Est: {:.2}, Target: {:.2}, Error: {:.2}, Corr: {}\n",
-                est_f32, target_f32, error_f32, height_correction
-            ).as_bytes());
+            // send_bytes_serialized(format!(
+            //     "[Height Est] Est: {:.2}, Target: {:.2}, Error: {:.2}, Corr: {}\n",
+            //     est_f32, target_f32, error_f32, height_correction
+            // ).as_bytes());
 
             self.print_accum_ms = I64F34::from_num(0);
         }
