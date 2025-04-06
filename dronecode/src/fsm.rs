@@ -58,7 +58,7 @@ impl Joystick {
         // send_bytes_serialized(format!(" Lift {} and  movement {} \n", self.command_1, self.command_2).as_bytes());
         if self.command_1 == LIFT_NEUTRAL && self.command_2 == NEUTRAL {
             // send_bytes_serialized(format!("The command in check_joystick for Lift {} and  movement {} \n", self.command_1, self.command_2).as_bytes());
-            false 
+            false
         }
         else { true }
     }
@@ -191,7 +191,7 @@ impl DroneMode {
                         send_bytes_serialized("Switching to manual:\n".to_string().as_bytes());
                         States::Manual
                     }
-                },            
+                },
                 KB_PANIC_MODE | EXIT=> States::Panic,
                 CALIBRATION_MODE => States::Calibration,
                 READ_LOGS => States::ReadLogs,
@@ -408,7 +408,7 @@ impl DroneMode {
         self.process_state(message, ypr, pid_yaw, pid_pitch, pid_roll, pid_height);
     }
 
-    
+
     ///call the corresponding fn based on current state
     pub fn process_state(
         &mut self,
@@ -547,49 +547,49 @@ impl DroneMode {
     pub fn handle_log_mode(&mut self) {
         if self.current_mode == States::ReadLogs {
             let mut combined_buffer: [u8; 12] = [0u8; 12]; // 6 i16 = 12 bytes
-    
+
             loop {
                 unsafe {
                     let mut chunk1: [u8; 8] = [0u8; 8];
                     let _read_val=flash::flash_read_bytes(FLASH_READ_INDEX, &mut chunk1);
                     FLASH_READ_INDEX += 8;
-    
+
                     let mut chunk2: [u8; 8] = [0u8; 8];
                     let _read_val=flash::flash_read_bytes(FLASH_READ_INDEX, &mut chunk2);
                     FLASH_READ_INDEX += 8;
-    
+
                     combined_buffer[..8].copy_from_slice(&chunk1);
                     combined_buffer[8..12].copy_from_slice(&chunk2[..4]);
-    
+
                     let mut decoded_vals: [i16; 6] = [0; 6];
                     for i in 0..6 {
                         let start = i * 2;
                         let pair = [combined_buffer[start], combined_buffer[start + 1]];
                         decoded_vals[i] = i16::from_ne_bytes(pair);
                     }
-    
+
                     send_bytes_serialized(format!(
                         "flash data {:?}\n",
                         decoded_vals
                     ).as_bytes());
-    
+
                     if FLASH_INDEX <= FLASH_READ_INDEX {
                         break;
                     }
                 }
             }
-    
+
             unsafe {
                 FLASH_INDEX= 0x000000; // Start address
                 FLASH_READ_INDEX= 0x000000; // Start read address
             }
             let _ = flash::flash_chip_erase();
-    
+
             self.current_mode = States::Safe;
             self.handle_safe_mode();
         }
     }
-    
+
     pub fn handle_panic_mode(&mut self, message: &Message) {
         if self.last_message != *message || self.ack > 55 || self.bat < 1100 {
             send_bytes_serialized(format!("State: Panic\n").to_string().as_bytes());
@@ -617,7 +617,7 @@ impl DroneMode {
                         "MTR: {} {} {} {}\n",
                         motors[0], motors[1], motors[2], motors[3]
                     )
-                    .as_bytes(),
+                        .as_bytes(),
                 );
             }
             Red.off();
@@ -652,7 +652,7 @@ impl DroneMode {
             );
 
             self.last_message = message.clone();
-           
+
         }
     }
 
@@ -671,23 +671,23 @@ impl DroneMode {
         let desired_yaw_rate = self.joystick_yprl.yaw/ 10; //scale yaw values from -200/200 -> -20/20
 
         // get the correction value from PID controller and add that to the motor values + ensure motor values are between 180-500
-        let yaw_correction = 
+        let yaw_correction =
             pid_yaw.pid_correction(I64F34::from_num(desired_yaw_rate), current_yaw_rate, self.last_dtt) as i16;
 
-        
+
         let combined_lift = if self.joystick_yprl.lift >= 180 {
             (self.joystick_yprl.lift + self.keyboard_trim_yprl.lift).clamp(0, 400)
         } else {
             self.joystick_yprl.lift
         };
-    
+
         let motors = compute_motor_values(
             self.joystick_yprl.yaw + yaw_correction + self.keyboard_trim_yprl.yaw,
             self.joystick_yprl.pitch + self.keyboard_trim_yprl.pitch,
             self.joystick_yprl.roll + self.keyboard_trim_yprl.roll,
             combined_lift,
         );
-    
+
 
         // let error = I64F34::from_num(desired_yaw_rate) - current_yaw_rate;
         // Accumulate dt (assumed to be in milliseconds) and print every 100 ms.
@@ -714,15 +714,15 @@ impl DroneMode {
     ) {
         // Calculate motor values from joystick input (same as manual mode)
         let _ = self.handle_manual_mode(message);
-    
+
         let current_yaw_rate = self.get_yaw_rate(ypr) * 10000;
         let desired_yaw_rate = (self.joystick_yprl.yaw / 10) as f64;
-    
+
         // Get PID corrections
         let yaw_correction = pid_yaw.pid_correction(I64F34::from_num(desired_yaw_rate), current_yaw_rate, self.last_dtt) as i16;
         let pitch_correction = pid_pitch.pid_correction(self.ypr_setpoint.pitch, ypr.pitch, self.last_dtt) as i16;
         let roll_correction = pid_roll.pid_correction(self.ypr_setpoint.roll, ypr.roll, self.last_dtt) as i16;
-    
+
         // Accumulate dt (assumed to be in milliseconds) and print every 100 ms.
         // self.print_accum_ms += self.last_dtt;
         // if self.print_accum_ms >= 200.0 {
@@ -736,15 +736,15 @@ impl DroneMode {
         //     // Reset the accumulator after printing.
         //     self.print_accum_ms = I64F34::from_num(0);
         // }
-    
+
         // Declare motors before using
-        
+
         let combined_lift = if self.joystick_yprl.lift >= 180 {
             (self.joystick_yprl.lift + self.keyboard_trim_yprl.lift).clamp(0, 400)
         } else {
             self.joystick_yprl.lift
         };
-        
+
         // Apply corrections only when joystick pitch & roll are zero
         let motors = if self.joystick_yprl.pitch == 0 && self.joystick_yprl.roll == 0 {
             compute_motor_values(
@@ -761,12 +761,12 @@ impl DroneMode {
                 combined_lift,
             )
         };
-    
+
         // Apply motor values
         set_motors(motors);
     }
 
-    
+
     // Change get_yaw_rate so it uses the dt provided by the control loop.
     pub fn get_yaw_rate(&mut self, ypr: &YawPitchRoll) -> I64F34 {
         // use the dt provided from the control loop (last_dtt)
@@ -787,8 +787,8 @@ impl DroneMode {
 
         if self.prev_joystick_lift != self.joystick_yprl.lift {
             if let Some(prev_mode) = self.previous_mode.take() {
-                        self.current_mode = prev_mode;
-                        // send_bytes_serialized(b"Exited HeightControl mode\n");
+                self.current_mode = prev_mode;
+                // send_bytes_serialized(b"Exited HeightControl mode\n");
             }
             return;
         }
@@ -980,8 +980,8 @@ impl DroneMode {
         // let mut roll_angle=I64F34::from_num(roll_angle_val);
 
         yaw_angle = self.
-        yaw_kf
-        .update(yaw_angle, yaw_rate_rads, self.last_dtt);
+            yaw_kf
+            .update(yaw_angle, yaw_rate_rads, self.last_dtt);
 
         pitch_angle = self
             .pitch_kf
@@ -1030,44 +1030,44 @@ impl DroneMode {
         // send_bytes_serialized(format!("Roll correction: {}\t ", roll_correction,).as_bytes());
         // self.print_accum_ms += self.last_dtt;
         // if self.print_accum_ms >= 100.0 {
-            //  send_bytes_serialized(
-            //      format!(
-            //          "Yaw correction: {}\tPitch correction: {}\tRoll correction: {}\n",
-            //          yaw_correction, pitch_correction, roll_correction
-            //      )
-            //      .as_bytes(),
-            // //  );
-            // let dmp_current_yaw_rate = self.get_yaw_rate(ypr) * 10000.0;
+        //  send_bytes_serialized(
+        //      format!(
+        //          "Yaw correction: {}\tPitch correction: {}\tRoll correction: {}\n",
+        //          yaw_correction, pitch_correction, roll_correction
+        //      )
+        //      .as_bytes(),
+        // //  );
+        // let dmp_current_yaw_rate = self.get_yaw_rate(ypr) * 10000.0;
 
-            //             send_bytes_serialized(
-            //      format!(
-            //          "current raw {}\t dmp: {}\n",
-            //          current_yaw_rate, dmp_current_yaw_rate)
-            //      .as_bytes(),
-            //  );
+        //             send_bytes_serialized(
+        //      format!(
+        //          "current raw {}\t dmp: {}\n",
+        //          current_yaw_rate, dmp_current_yaw_rate)
+        //      .as_bytes(),
+        //  );
 
 
-            // send_bytes_serialized(
-            //     format!("Yaw filtered: {} ", current_yaw_rate).as_bytes(),
-            // );
-            // send_bytes_serialized(format!("Pitch filtered: {} ", pitch_angle,).as_bytes());
-            // send_bytes_serialized(format!("Roll filtered: {} ", roll_angle,).as_bytes());
+        // send_bytes_serialized(
+        //     format!("Yaw filtered: {} ", current_yaw_rate).as_bytes(),
+        // );
+        // send_bytes_serialized(format!("Pitch filtered: {} ", pitch_angle,).as_bytes());
+        // send_bytes_serialized(format!("Roll filtered: {} ", roll_angle,).as_bytes());
 
-            // send_bytes_serialized(format!("Yaw correction: {}\t  ", yaw_correction, ).as_bytes());
-            // send_bytes_serialized(format!("Pitch correction: {}\t ", pitch_correction,).as_bytes());
-            // send_bytes_serialized(format!("Roll correction: {}\t ", roll_correction,).as_bytes());
+        // send_bytes_serialized(format!("Yaw correction: {}\t  ", yaw_correction, ).as_bytes());
+        // send_bytes_serialized(format!("Pitch correction: {}\t ", pitch_correction,).as_bytes());
+        // send_bytes_serialized(format!("Roll correction: {}\t ", roll_correction,).as_bytes());
 // // 
-            // Reset the accumulator after printing.
+        // Reset the accumulator after printing.
         //     self.print_accum_ms = I64F34::from_num(0);
         // }
-        
+
         // Declare motors        
         let combined_lift = if self.joystick_yprl.lift >= 180 {
             (self.joystick_yprl.lift + self.keyboard_trim_yprl.lift).clamp(0, 400)
         } else {
             self.joystick_yprl.lift
         };
-        
+
         // Apply corrections only when joystick pitch & roll are zero
         let motors = if self.joystick_yprl.pitch == 0 && self.joystick_yprl.roll == 0 {
             compute_motor_values(
@@ -1168,7 +1168,7 @@ fn compute_motor_values(yaw: i16, pitch: i16, roll: i16, lift: i16) -> [u16; 4] 
         motors[2] = (lift + m2_correction).max(0) as u16;
         motors[3] = (lift + m3_correction).max(0) as u16;
     }
-    
+
     // send_bytes_serialized(format!(" Compute motor values - 0: {}, 1: {}, 2: {}, 3: {} \n", motors[0], motors[1], motors[2], motors[3]).as_bytes());
     motors
 }
