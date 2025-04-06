@@ -1,52 +1,37 @@
 use crate::pid::I64F34;
 
+/// First-order Butterworth low-pass filter implementation
 #[derive(Debug, Clone, Copy)]
 pub struct ButterWorthFilter {
-    // pub y_prev: f32,
-    // pub x_prev: f32,
-    // pub n: f32,
     pub y_prev: I64F34,
     pub x_prev: I64F34,
     pub n: I64F34,
 }
 
 impl ButterWorthFilter {
-    // n terms filter
+    /// Creates a new Butterworth filter with given coefficient N
+    /// Larger N values result in stronger filtering (more smoothing)
     pub fn new(n: I64F34) -> Self {
         Self {
-            y_prev: I64F34::from_num(0),
-            x_prev: I64F34::from_num(0),
-            n,
+            y_prev: I64F34::from_num(0),  // Initialize previous output to 0
+            x_prev: I64F34::from_num(0),  // Initialize previous input to 0
+            n,                            // Set filter coefficient
         }
     }
 
-    // pub fn set_n(&mut self, n: I64F34) {
-    //     self.n = n;
-    // }
-
-    // pub fn apply(&mut self, x: f32) -> f32 {
-    //     // y[n] = (N-1)/N y[n-1] + 1/2N x[n] + 1/2N x[n-1]
-    //     let y_curr = (self.n - 1.0) / self.n * self.y_prev +
-    //                  1.0 / (2.0 * self.n) * x +
-    //                  1.0 / (2.0 * self.n) * self.x_prev;
-    //
-    //     // Update the previous output and input values
-    //     self.y_prev = y_curr;
-    //     self.x_prev = x;
-    //
-    //     y_curr
-    // }
-
+    /// Applies the Butterworth filter to input x using fixed-point arithmetic
+    /// Implements the difference equation:
+    /// y[n] = (N-1)/N * y[n-1] + 1/(2N) * x[n] + 1/(2N) * x[n-1]
     pub fn apply_fixedpoint(&mut self, x: I64F34) -> I64F34 {
-        // y[n] = (N-1)/N y[n-1] + 1/2N x[n] + 1/2N x[n-1]
+        // Calculate current output using filter equation
         let y_curr = (self.n - I64F34::from_num(1)) / self.n * self.y_prev +
             I64F34::from_num(1) / (I64F34::from_num(2) * self.n) * x +
             I64F34::from_num(1) / (I64F34::from_num(2) * self.n) * self.x_prev;
 
-        // Update the previous output and input values
-        self.y_prev = y_curr;
-        self.x_prev = x;
+        // Update state for next iteration
+        self.y_prev = y_curr;  // Store current output as previous
+        self.x_prev = x;       // Store current input as previous
 
-        y_curr
+        y_curr  // Return filtered value
     }
 }

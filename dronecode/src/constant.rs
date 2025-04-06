@@ -51,5 +51,5 @@ pub const KD_CONST_MINUS: i16 = 35;
 pub const KI_CONST_PLUS: i16 = 36;
 pub const KI_CONST_MINUS: i16 = 37;
 
-// After keyboard commands
+// Mark keyboard processed
 pub const KEYBOARD_AFTER: i16 = 41;

@@ -191,7 +191,7 @@ pub fn control_loop() -> ! {
                     )
                     .as_bytes(),
                 );
-            } else if drone.current_mode == States::FullControl  {
+            } else if drone.current_mode == States::FullControl || drone.current_mode == States::RawSensing  {
                 send_bytes_serialized(
                     format!(
                         "PITCH_ROLL_PID kp={:?} ki={:?} kd={:?}\n",

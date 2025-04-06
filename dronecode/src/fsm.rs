@@ -433,11 +433,14 @@ impl DroneMode {
     pub fn handle_manual_mode(&mut self, message: &Message) -> [u16; 4] {
         match message.command {
             // Joystick commands
-            LIFT_UP | LIFT_NEUTRAL => {
+            LIFT_UP => {
                 let lift = message.value;
                 self.joystick_yprl.lift = if lift.abs() < 25 { 0 } else { lift };
             }
 
+            LIFT_NEUTRAL => {
+                self.joystick_yprl.lift = 0;
+            }
             NEUTRAL => {
                 self.joystick_yprl.yaw = 0;
                 self.joystick_yprl.pitch = 0;
@@ -902,7 +905,7 @@ impl DroneMode {
         for chunk in byte_buffer.chunks(8) {
             unsafe {
                 if FLASH_INDEX + 8 > FLASH_SIZE {
-                    send_bytes_serialized(b"Flash Full.\n");
+                    // send_bytes_serialized(b"Flash Full.\n");
                     // return;
                     break;
                 }
@@ -1021,9 +1024,9 @@ impl DroneMode {
 //             send_bytes_serialized(format!("Pitch filtered: {} ", pitch_angle,).as_bytes());
 //             send_bytes_serialized(format!("Roll filtered: {} ", roll_angle,).as_bytes());
 
-            send_bytes_serialized(format!("Yaw correction: {}\t  ", yaw_correction, ).as_bytes());
-            send_bytes_serialized(format!("Pitch correction: {}\t ", pitch_correction,).as_bytes());
-            send_bytes_serialized(format!("Roll correction: {}\t ", roll_correction,).as_bytes());
+            // send_bytes_serialized(format!("Yaw correction: {}\t  ", yaw_correction, ).as_bytes());
+            // send_bytes_serialized(format!("Pitch correction: {}\t ", pitch_correction,).as_bytes());
+            // send_bytes_serialized(format!("Roll correction: {}\t ", roll_correction,).as_bytes());
 // // 
             // Reset the accumulator after printing.
             self.print_accum_ms = I64F34::from_num(0);

@@ -555,7 +555,7 @@ impl MyApp {
                     }
                 }
 
-                // Buttons to switch from Height-Control to Full-Control or Raw -ensing
+                // Buttons to switch from Height-Control to Full-Control or Raw-sensing
                 if self.current_window == AppWindow::HeightControl {
                     ui.horizontal(|ui| {
                         if ui.button("Switch to Full Control Mode").clicked() {

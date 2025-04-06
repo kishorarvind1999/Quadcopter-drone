@@ -1,12 +1,13 @@
 use crate::pid::I64F34;
 use tudelft_quadrupel::mpu::structs::Quaternion;
 
-pub const ARCTAN_CONSTANT_1: I64F34 = I64F34::unwrapped_from_str("0.273");
-pub const ARCTAN_CONSTANT_2: I64F34 = I64F34::unwrapped_from_str("1.0584");
-pub const PI_BY_TWO: I64F34 = I64F34::unwrapped_from_str("1.5707");
+// Mathematical constants for angle calculations
 // pub const PI: I64F34 = I64F34::unwrapped_from_str("3.1415");
-pub const GYRO_SCALE: I64F34 = I64F34::unwrapped_from_str("16.4");
-pub const DEG_TO_RAD: I64F34 = I64F34::unwrapped_from_str("0.01745");
+pub const ARCTAN_CONSTANT_1: I64F34 = I64F34::unwrapped_from_str("0.273");  // Coefficient for atan approximation
+pub const ARCTAN_CONSTANT_2: I64F34 = I64F34::unwrapped_from_str("1.0584"); // Coefficient for atan approximation
+pub const PI_BY_TWO: I64F34 = I64F34::unwrapped_from_str("1.5707");        // π/2 (90 degrees in radians)
+pub const GYRO_SCALE: I64F34 = I64F34::unwrapped_from_str("16.4");         // Gyroscope scaling factor
+pub const DEG_TO_RAD: I64F34 = I64F34::unwrapped_from_str("0.01745");      // Degrees to radians conversion
 
 /// This struct holds the yaw, pitch, and roll that the drone thinks it is in.
 /// The struct is currently implemented using `f32`, you may want to change this to use fixed point arithmetic.
@@ -19,7 +20,8 @@ pub struct YawPitchRoll {
 }
 
 impl From<Quaternion> for YawPitchRoll {
-    /// Creates a YawPitchRoll from a Quaternion
+    /// Converts quaternion orientation to (yaw, pitch, roll)
+    /// Uses fixed-point arithmetic for calculations
     fn from(q: Quaternion) -> Self {
         let Quaternion { w, x, y, z } = q;
         let w = I64F34::from_num(w);
@@ -27,10 +29,12 @@ impl From<Quaternion> for YawPitchRoll {
         let y = I64F34::from_num(y);
         let z = I64F34::from_num(z);
 
+        // Calculate gravity vector components
         let gx = 2 * ((x * z) - (w * y));
         let gy = 2 * ((w * x) + (y * z));
         let gz = (w * w) - (x * x) - (y * y) + (z * z);
 
+        // Calculate each (yaw, pitch, roll) angle using approximate atan2
         let yaw = angle_calc(2 * x * y - 2 * w * z, 2 * w * w + 2 * x * x - I64F34::from_num(1), I64F34::from_num(0));
         let pitch = angle_calc(gx, (gy * gy + gz * gz).sqrt(), I64F34::from_num(0));
         let roll = angle_calc(gy, gz, I64F34::from_num(0));
@@ -39,6 +43,7 @@ impl From<Quaternion> for YawPitchRoll {
     }
 }
 
+/// Calculates angle using approximate atan2 function
 pub fn angle_calc(x: I64F34, y: I64F34, z: I64F34) -> I64F34 {
     let denominator = y.hypot(z);
     let mut angle = I64F34::ZERO;
@@ -50,49 +55,19 @@ pub fn angle_calc(x: I64F34, y: I64F34, z: I64F34) -> I64F34 {
         angle = -PI_BY_TWO - approximator(denominator, x);
     }
     angle
-    // atan2_approx(x, denominator)
-
 }
 
+/// Fast approximation of atan(x/y) using polynomial
 pub fn approximator(x: I64F34, y: I64F34) -> I64F34 {
     let value = x / y;
     value * (ARCTAN_CONSTANT_2 - ARCTAN_CONSTANT_1 * value.abs())
 }
 
-// pub fn atan2_approx(y: I64F34, x: I64F34) -> I64F34 {
-//     let abs_y = y.abs() + I64F34::from_num(1e-10); // Prevent division by zero
-//     let r = (x.abs() - abs_y) / (x.abs() + abs_y);
-//     let angle = I64F34::from_num(0.1963) * r * r - I64F34::from_num(0.9817) * r + PI_BY_TWO;
-//     if x < I64F34::ZERO {
-//         if y < I64F34::ZERO {
-//             return angle - PI;
-//         } else {
-//             return PI - angle;
-//         }
-//     }
-//     if y < I64F34::ZERO {
-//         return -angle;
-//     }
-//     angle
-// }
-
-
-//used for joystick and keyboard values
+/// Represents control inputs from joystick/keyboard
 #[derive(Debug)]
 pub struct YawPitchRollLift {
-    pub yaw: i16,
-    pub pitch: i16,
-    pub roll: i16,
-    pub lift: i16,
+    pub yaw: i16,    // Yaw control input (-400 to 400)
+    pub pitch: i16,  // Pitch control input (-400 to 400)
+    pub roll: i16,   // Roll control input (-400 to 400)
+    pub lift: i16,   // Throttle control input (0 to 400)
 }
-
-// impl YawPitchRollLift {
-//     pub fn new() -> YawPitchRollLift {
-//         YawPitchRollLift {
-//             yaw: 0,
-//             pitch: 0,
-//             roll: 0,
-//             lift: 0,
-//         }
-//     }
-// }
