@@ -27,7 +27,7 @@ pub fn control_loop() -> ! {
     let mut pid_yaw = Pid::new(5, 0, 0);        // Yaw control
     let mut pid_pitch = Pid::new(76, 2,544);    // Pitch control
     let mut pid_roll = Pid::new(76, 2, 544);    // Roll control
-    let mut pid_height = Pid::new(1, 0, 5);     // Height control
+    let mut pid_height = Pid::new(1, 3, 80);     // Height control
 
     let mut flag = false;           // Connection flag
     let mut low_battery_counter = 0; // Persistent low voltage counter
@@ -119,7 +119,7 @@ pub fn control_loop() -> ! {
                     "Ack is {}. This means we had lost connection between board and runner.",
                     drone.ack
                 )
-                .as_bytes(),
+                    .as_bytes(),
             );
             flag = true;
             drone.handle_panic_mode(&message);
@@ -136,7 +136,7 @@ pub fn control_loop() -> ! {
                     "MTR: {} {} {} {}\n",
                     motors[0], motors[1], motors[2], motors[3]
                 )
-                .as_bytes(),
+                    .as_bytes(),
             );
             send_bytes_serialized(
                 format!("YPR {} {} {}\n", ypr.yaw, ypr.pitch, ypr.roll).as_bytes(),
@@ -161,7 +161,7 @@ pub fn control_loop() -> ! {
                         drone.keyboard_trim_yprl.roll,
                         drone.keyboard_trim_yprl.lift
                     )
-                    .as_bytes(),
+                        .as_bytes(),
                 );
             }
 
@@ -189,7 +189,7 @@ pub fn control_loop() -> ! {
                         "YAW_PID kp={:?} ki={:?} kd={:?}\n",
                         pid_yaw.kp, pid_yaw.ki, pid_yaw.kd
                     )
-                    .as_bytes(),
+                        .as_bytes(),
                 );
             } else if drone.current_mode == States::FullControl || drone.current_mode == States::RawSensing  {
                 send_bytes_serialized(
@@ -197,7 +197,7 @@ pub fn control_loop() -> ! {
                         "PITCH_ROLL_PID kp={:?} ki={:?} kd={:?}\n",
                         pid_pitch.kp, pid_pitch.ki, pid_pitch.kd
                     )
-                    .as_bytes(),
+                        .as_bytes(),
                 );
             } else if drone.current_mode == States::HeightControl {
                 send_bytes_serialized(
@@ -205,7 +205,7 @@ pub fn control_loop() -> ! {
                         "PITCH_ROLL_PID kp={:?} ki={:?} kd={:?}\n",
                         pid_height.kp, pid_height.ki, pid_height.kd
                     )
-                    .as_bytes(),
+                        .as_bytes(),
                 );
             }
 
