@@ -412,24 +412,24 @@ impl MyApp {
     }
 
     /// Shows warning when joystick is not neutral while trying to switch from safe state
-    fn show_joystick_not_neutral_message(&mut self, ui: &mut egui::Ui) {
-        let mut serial_data = self.serial_data.lock().unwrap();
-        
-        if serial_data.joystick_not_neutral_message {
-            ui.colored_label(
-                Color32::from_rgb(255, 100, 100),
-                "⚠️ Cannot switch - joystick not in neutral position!",
-            );
-
-            // Delete after 1 second
-            if let Some(timer) = serial_data.joystick_not_neutral_timer {
-                if timer.elapsed() >= std::time::Duration::from_secs(1) {
-                    serial_data.joystick_not_neutral_message = false;
-                    serial_data.joystick_not_neutral_timer = None;
-                }
-            }
-        }
-    }
+    // fn show_joystick_not_neutral_message(&mut self, ui: &mut egui::Ui) {
+    //     let mut serial_data = self.serial_data.lock().unwrap();
+    //
+    //     if serial_data.joystick_not_neutral_message {
+    //         ui.colored_label(
+    //             Color32::from_rgb(255, 100, 100),
+    //             "⚠️ Cannot switch - joystick not in neutral position!",
+    //         );
+    //
+    //         // Delete after 1 second
+    //         if let Some(timer) = serial_data.joystick_not_neutral_timer {
+    //             if timer.elapsed() >= std::time::Duration::from_secs(1) {
+    //                 serial_data.joystick_not_neutral_message = false;
+    //                 serial_data.joystick_not_neutral_timer = None;
+    //             }
+    //         }
+    //     }
+    // }
 
     /// Shows calibration requirement warning
     fn show_calibration_required_message(&mut self, ui: &mut egui::Ui) {
@@ -476,7 +476,7 @@ impl MyApp {
                 ui.add_space(20.0);
             }
 
-            self.show_joystick_not_neutral_message(ui);
+            // self.show_joystick_not_neutral_message(ui);
             self.show_calibration_required_message(ui);
 
     

@@ -21,6 +21,8 @@ use tudelft_quadrupel::time::assembly_delay;
 
 static mut FLASH_INDEX: u32 = 0x000000; // Start address
 static mut FLASH_READ_INDEX: u32 = 0x000000; // Start read address
+const PRESSURE_SCALE: f32 = 100.0;
+const PA_PER_METER: f32 = 12.0;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub enum States {
@@ -84,15 +86,19 @@ pub struct DroneMode {
     pub pitch_kf: KalmanFilter,
     pub roll_kf: KalmanFilter,
     pub previous_mode: Option<States>,
-    pub vertical_velocity: I64F34,
     pub estimated_height: I64F34,
     pub height_setpoint: I64F34,
     pub last_accel_z: I64F34,
     pub accel_bias: I64F34,
     pub pressure_bw: ButterWorthFilter,
     pub acc_velocity: I64F34,
-    pub acc_height: I64F34,
     pub target_height: I64F34,
+    pub acc_bias_z: I64F34,
+    pub acc_height: I64F34,
+    pub vertical_velocity: I64F34,
+    pub baro_height: I64F34,
+    pub baseline_pressure: Option<u32>,
+    pub height_initialized: bool,
 }
 
 impl DroneMode {
@@ -140,6 +146,10 @@ impl DroneMode {
             acc_velocity: I64F34::from_num(0.0),
             acc_height: I64F34::from_num(0.0),
             target_height: I64F34::from_num(0.0),
+            acc_bias_z: I64F34::from_num(0),
+            baro_height: I64F34::from_num(0),
+            baseline_pressure: None,
+            height_initialized: false,
 
         }
     }
@@ -157,10 +167,10 @@ impl DroneMode {
     ) {
         // Helper closure to try switching modes requiring the joystick to be neutral.
         let try_switch_mode = |target_state: States, mode_msg: &str| -> States {
-            if joystick.check_joystick() {
-                send_bytes_serialized("Cannot switch as joystick is not in neutral \n".to_string().as_bytes());
-                return States::Safe;
-            }
+            // if joystick.check_joystick() {
+            //     send_bytes_serialized("Cannot switch as joystick is not in neutral \n".to_string().as_bytes());
+            //     return States::Safe;
+            // }
 
             if !self.calibration_check {
                 send_bytes_serialized("Cannot switch mode as calibration has not been completed.\n".to_string().as_bytes());
@@ -755,33 +765,44 @@ impl DroneMode {
             return;
         }
 
+        if self.acc_bias_z == I64F34::from_num(0) {
+            let (accel, _) = read_raw().unwrap();
+            self.acc_bias_z = I64F34::from_num(accel.z);
+            send_bytes_serialized(b"[INIT] Calibrated acc_bias_z.\n");
+        }
+
         let _ = self.handle_manual_mode(message);
 
-        let yaw_angle = self.yaw_bw.apply_fixedpoint(ypr.yaw);
-        let pitch_angle = self.pitch_bw.apply_fixedpoint(ypr.pitch);
-        let roll_angle = self.roll_bw.apply_fixedpoint(ypr.roll);
-
-        let current_yaw_rate = self.get_yaw_rate(ypr) * 10000;
-        let desired_yaw_rate = I64F34::from_num(self.joystick_yprl.yaw / 10);
-
         let raw_pressure = I64F34::from_num(read_pressure());
-        if self.pressure_bw.y_prev == 0.0 {
-            self.pressure_bw.x_prev = raw_pressure;
-            self.pressure_bw.y_prev = raw_pressure;
-        }
         let filtered_pressure = self.pressure_bw.apply_fixedpoint(raw_pressure);
         let baro_height = I64F34::from_num(self.pressure_setpoint) - filtered_pressure;
 
         let (accel, _) = read_raw().unwrap();
-        let acc_z = accel.z as f32 / 16384.0 * 9.81;
-        let dt = self.last_dtt / 1000;
-        let acc_z_corrected = I64F34::from_num(acc_z - 9.81);
-        self.acc_velocity += acc_z_corrected * dt;
-        self.acc_velocity = self.acc_velocity.clamp(-I64F34::from_num(-1.0), I64F34::from_num(1.0));
-        self.acc_height += self.acc_velocity * dt;
-        self.acc_height = self.acc_height.clamp(I64F34::from_num(-3.0), I64F34::from_num(3.0));
+        let acc_z = I64F34::from_num(accel.z) - self.acc_bias_z;
 
-        let estimated_height = I64F34::from_num(0.5) * baro_height + I64F34::from_num(0.5) * self.acc_height;
+        let dt = self.last_dtt / 1000;
+        let acc_z_clamped = acc_z.clamp(I64F34::from_num(-5.0), I64F34::from_num(5.0));
+        self.acc_velocity += acc_z_clamped * dt;
+        self.acc_velocity = self.acc_velocity.clamp(I64F34::from_num(-2.0), I64F34::from_num(2.0));
+        self.acc_height += self.acc_velocity * dt;
+        self.acc_height = self.acc_height.clamp(I64F34::from_num(-2.0), I64F34::from_num(2.0));
+
+        let alpha = I64F34::from_num(0.90);
+        self.estimated_height =
+            alpha * self.acc_height + (I64F34::from_num(1.0) - alpha) * baro_height;
+
+        if self.target_height == I64F34::from_num(0) {
+            self.target_height = self.estimated_height;
+            send_bytes_serialized(format!(
+                "[HEIGHT CTRL INIT] Target height set to {:.2} m\n",
+                self.target_height
+            ).as_bytes());
+        }
+
+        let pitch_angle = self.pitch_bw.apply_fixedpoint(ypr.pitch);
+        let roll_angle = self.roll_bw.apply_fixedpoint(ypr.roll);
+        let current_yaw_rate = self.get_yaw_rate(ypr) * 10000;
+        let desired_yaw_rate = I64F34::from_num(self.joystick_yprl.yaw / 10);
 
         let yaw_correction = pid_yaw.pid_correction(
             desired_yaw_rate,
@@ -789,77 +810,45 @@ impl DroneMode {
             self.last_dtt,
         ) as i16;
 
-        let pitch_correction = pid_pitch.pid_correction(
-            I64F34::from_num(self.ypr_setpoint.pitch),
-            I64F34::from_num(pitch_angle),
-            self.last_dtt,
-        ) as i16;
-
-        let roll_correction = pid_roll.pid_correction(
-            I64F34::from_num(self.ypr_setpoint.roll),
-            I64F34::from_num(roll_angle),
-            self.last_dtt,
-        ) as i16;
+        let pitch_correction =
+            pid_pitch.pid_correction(self.ypr_setpoint.pitch, pitch_angle, self.last_dtt) as i16;
+        let roll_correction =
+            pid_roll.pid_correction(self.ypr_setpoint.roll, roll_angle, self.last_dtt) as i16;
 
         let height_correction = pid_height
-            .pid_correction(
-                I64F34::from_num(self.target_height),
-                I64F34::from_num(estimated_height),
-                self.last_dtt,
-            )
+            .pid_correction(self.target_height, self.estimated_height, self.last_dtt)
             .clamp(-200, 200);
 
-
-        // Declare motors before using        
         let combined_lift = if self.joystick_yprl.lift >= 180 {
-            (self.joystick_yprl.lift + self.keyboard_trim_yprl.lift + height_correction as i16).clamp(0, 400)
+            (self.joystick_yprl.lift + self.keyboard_trim_yprl.lift + height_correction as i16)
+                .clamp(0, 400)
         } else {
             self.joystick_yprl.lift
         };
-        
-        // Apply corrections only when joystick pitch & roll are zero
-        let motors = if self.joystick_yprl.pitch == 0 && self.joystick_yprl.roll == 0 {
-            compute_motor_values(
-                self.keyboard_trim_yprl.yaw + self.joystick_yprl.yaw + yaw_correction,
-                self.keyboard_trim_yprl.pitch + pitch_correction,
-                self.keyboard_trim_yprl.roll + roll_correction,
-                combined_lift,
-            )
-        } else {
-            compute_motor_values(
-                self.joystick_yprl.yaw + yaw_correction + self.keyboard_trim_yprl.yaw,
-                self.joystick_yprl.pitch + self.keyboard_trim_yprl.pitch,
-                self.joystick_yprl.roll + self.keyboard_trim_yprl.roll,
-                combined_lift,
-            )
-        };
+
+        let motors = compute_motor_values(
+            self.keyboard_trim_yprl.yaw + self.joystick_yprl.yaw + yaw_correction,
+            self.keyboard_trim_yprl.pitch + pitch_correction,
+            self.keyboard_trim_yprl.roll + roll_correction,
+            combined_lift,
+        );
 
         self.print_accum_ms += self.last_dtt;
         if self.print_accum_ms >= I64F34::from_num(200.0) {
-            // send_bytes_serialized(
-            //     format!(
-            //         "State: HeightControl\nkp: {}   ki: {}   kd: {}\n",
-            //         pid_height.kp, pid_height.ki, pid_height.kd
-            //     )
-            //         .as_bytes(),
-            // );
-            let height_error = self.target_height - estimated_height;
+            let est_f32 = self.estimated_height.to_num::<f32>();
+            let target_f32 = self.target_height.to_num::<f32>();
+            let error_f32 = (self.target_height - self.estimated_height).to_num::<f32>();
 
-            send_bytes_serialized(
-                format!(
-                    "estimated_height: {}, error: {}, correction: {}\n",
-                    estimated_height, height_error, height_correction
-                )
-                    .as_bytes(),
-            );
+            send_bytes_serialized(format!(
+                "[Height Est] Est: {:.2}, Target: {:.2}, Error: {:.2}, Corr: {}\n",
+                est_f32, target_f32, error_f32, height_correction
+            ).as_bytes());
 
-            self.print_accum_ms = I64F34::from_num(0.0);
+            self.print_accum_ms = I64F34::from_num(0);
         }
-        // send_bytes_serialized(format!("pressure_setpoint: {}, filtered_pressure: {}\n", self.pressure_setpoint, filtered_pressure).as_bytes());
 
         set_motors(motors);
     }
-
 
 
     pub fn handle_raw_sensing_mode(
