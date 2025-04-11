@@ -22,6 +22,7 @@ use tudelft_quadrupel::time::assembly_delay;
 static mut FLASH_INDEX: u32 = 0x000000; // Start address
 static mut FLASH_READ_INDEX: u32 = 0x000000; // Start read address
 const PRESSURE_SCALE: f32 = 100.0;
+
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub enum States {
     #[default]
@@ -270,8 +271,8 @@ impl DroneMode {
                     States::FullControl
                 }
                 KD_CONST_PLUS | KB_TRIM_ROLL_PITCH_CONTROL_D_UP => {
-                    pid_pitch.kd += I64F34::from_num(1);
-                    pid_roll.kd += I64F34::from_num(1);
+                    pid_pitch.kd += I64F34::from_num(10);
+                    pid_roll.kd += I64F34::from_num(10);
                     States::FullControl
                 }
                 KD_CONST_MINUS | KB_TRIM_ROLL_PITCH_CONTROL_D_DOWN => {
@@ -361,8 +362,8 @@ impl DroneMode {
                     States::RawSensing
                 }
                 KD_CONST_PLUS | KB_TRIM_ROLL_PITCH_CONTROL_D_UP => {
-                    pid_pitch.kd += I64F34::from_num(1);
-                    pid_roll.kd += I64F34::from_num(1);
+                    pid_pitch.kd += I64F34::from_num(10);
+                    pid_roll.kd += I64F34::from_num(10);
                     States::RawSensing
                 }
                 KD_CONST_MINUS | KB_TRIM_ROLL_PITCH_CONTROL_D_DOWN => {
@@ -1195,12 +1196,12 @@ fn adjust_input(value: i16, max: i16) -> i16 {
 }
 
 fn adjust_throttle(value: i16) -> i16 {
-    value.clamp(0, 500)
+    (value.clamp(0, 600) * 3)/2
 }
 
 fn get_ypr_max(lift: i16) -> i16 {
-    if lift > 340 {
-        500 - lift
+    if lift > 390 {
+        600 - lift
     } else {
         lift - 180
     }

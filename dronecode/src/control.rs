@@ -17,7 +17,7 @@ use tudelft_quadrupel::time::{set_tick_frequency, wait_for_next_tick, Instant};
 pub fn control_loop() -> ! {
     // Initialize hardware and control systems
     set_tick_frequency(100); // 100Hz control loop
-    set_motor_max(500);         // Set maximum motor output
+    set_motor_max(600);         // Set maximum motor output
     let mut last = Instant::now();
     let mut drone = DroneMode::new();
     let mut message = Message::new();
@@ -25,8 +25,8 @@ pub fn control_loop() -> ! {
 
     // Initialize PID controllers with tuned constants
     let mut pid_yaw = Pid::new(5, 0, 0);        // Yaw control
-    let mut pid_pitch = Pid::new(76, 2,544);    // Pitch control
-    let mut pid_roll = Pid::new(76, 2, 544);    // Roll control
+    let mut pid_pitch = Pid::new(150, 2,3000);    // Pitch control
+    let mut pid_roll = Pid::new(150, 2, 3000);    // Roll control
     let mut pid_height = Pid::new(40, 8, 6);     // Height control
 
     let mut flag = false;           // Connection flag
@@ -37,7 +37,7 @@ pub fn control_loop() -> ! {
         let bat = read_battery();
         drone.bat = bat;
 
-        if (200..=1050).contains(&bat) {
+        if (500..=1050).contains(&bat) {
             low_battery_counter += 1;
 
             if low_battery_counter >= 10 {

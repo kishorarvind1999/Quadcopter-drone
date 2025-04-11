@@ -41,8 +41,8 @@ impl Default for JoystickState {
         };
 
         // Set axes to positions that trigger the above commands
-        state.axes.insert(Axis::LeftStickY, 1.0);  // Full throttle for LIFT_UP
-        state.axes.insert(Axis::RightStickX, 1.0);  // Full right for Roll_Right
+        state.axes.insert(Axis::LeftStickX, 1.0);  // Full throttle for LIFT_UP
+        state.axes.insert(Axis::Unknown, 1.0);  // Full right for Roll_Right
         state
     }
 }
