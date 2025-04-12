@@ -1,25 +1,24 @@
+use crate::comms::{serialize_message, Message};
 use crate::constants::{
     ACKNOWLEDGE_MESSAGE, EXIT, LIFT_NEUTRAL, LIFT_UP, NEUTRAL, NO_JOYSTICK_CONNECTED, PITCH_DOWN,
     PITCH_UP, ROLL_LEFT, ROLL_RIGHT, YAW_LEFT, YAW_RIGHT,
 };
-use crate::comms::{serialize_message, Message};
+use crate::SerialData;
 use gilrs::{Axis, Button, Event as GilrsEvent, EventType, Gilrs};
 use std::collections::HashMap;
 use std::io::Write;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
-use crate::SerialData;
 
 /// Represents the current state of joystick input,
-/// separated into movement and lift commands for better control granularity.
 #[derive(Debug)]
 pub struct JoystickState {
-    pub buttons: HashMap<Button, f32>,          // Button press values (0.0 to 1.0)
-    pub axes: HashMap<Axis, f32>,               // Axis position values (-1.0 to 1.0)
-    pub current_movement_command: Option<i16>,  // Active movement command (pitch/roll/yaw/exit)
-    pub current_lift_command: Option<i16>,      // Active lift command (throttle)
+    pub buttons: HashMap<Button, f32>, // Button press values (0.0 to 1.0)
+    pub axes: HashMap<Axis, f32>,      // Axis position values (-1.0 to 1.0)
+    pub current_movement_command: Option<i16>, // Active movement command (pitch/roll/yaw/exit)
+    pub current_lift_command: Option<i16>, // Active lift command (throttle)
     pub last_movement_message: Option<Message>, // Last sent movement message (for comparison)
-    pub last_lift_message: Option<Message>,     // Last sent lift message (for comparison)
+    pub last_lift_message: Option<Message>, // Last sent lift message (for comparison)
 }
 
 impl Default for JoystickState {
@@ -41,25 +40,26 @@ impl Default for JoystickState {
         };
 
         // Set axes to positions that trigger the above commands
-        state.axes.insert(Axis::LeftStickY, 1.0);  // Full throttle for LIFT_UP
-        state.axes.insert(Axis::RightStickX, 1.0);  // Full right for Roll_Right
+        state.axes.insert(Axis::LeftStickX, 1.0); // Full throttle for LIFT_UP
+        state.axes.insert(Axis::Unknown, 1.0); // Full right for Roll_Right
         state
     }
 }
 
 impl JoystickState {
     /// Maps joystick axes and buttons to appropriate movement and lift commands.
-    /// Separates logic for throttle (lift) and directional movement (pitch, roll, yaw).
     pub fn map_to_commands(&mut self) {
         // If any button is fully pressed, trigger an EXIT command
         if self.buttons.values().any(|&v| v == 1.0) {
             self.current_movement_command = Some(EXIT);
         } else {
             // If all relevant axes/buttons are near neutral, send NEUTRAL
-            let others_neutral = self.axes.iter()
-            .filter(|(axis, _)| **axis != Axis::Unknown)
-            .all(|(_, &v)| v.abs() < 0.2)
-            && self.buttons.values().all(|&v| v == 0.0);
+            let others_neutral = self
+                .axes
+                .iter()
+                .filter(|(axis, _)| **axis != Axis::Unknown)
+                .all(|(_, &v)| v.abs() < 0.2)
+                && self.buttons.values().all(|&v| v == 0.0);
 
             if others_neutral {
                 self.current_movement_command = Some(NEUTRAL);
@@ -95,13 +95,13 @@ impl JoystickState {
 
         // Process throttle input separately for lift.
         if let Some(&throttle) = self.axes.get(&Axis::Unknown) {
-                // When moving the lift axis to its "zero" region,
-                // send LIFT_NEUTRAL. Otherwise, send LIFT_UP.
-                if throttle >= 0.85 && throttle <= 1.0 {
-                    self.current_lift_command = Some(LIFT_NEUTRAL);
-                } else {
-                    self.current_lift_command = Some(LIFT_UP);
-                }
+            // When moving the lift axis to its "zero" region,
+            // send LIFT_NEUTRAL. Otherwise, send LIFT_UP.
+            if throttle >= 0.85 && throttle <= 1.0 {
+                self.current_lift_command = Some(LIFT_NEUTRAL);
+            } else {
+                self.current_lift_command = Some(LIFT_UP);
+            }
         }
     }
 
@@ -125,7 +125,7 @@ impl JoystickState {
                     } else {
                         0
                     }
-                },
+                }
                 LIFT_NEUTRAL | NEUTRAL => 0,
                 _ => 0,
             };
@@ -141,26 +141,26 @@ impl JoystickState {
         if let Some(command) = self.current_movement_command {
             let value: i16 = match command {
                 ROLL_RIGHT | ROLL_LEFT => self
-                .axes
-                .get(&Axis::LeftStickX)
-                .map(|&v| {
-                    if v.abs() < 0.3 {
-                        0
-                    } else {
-                        let adjusted = ((v.abs() - 0.3) / 0.7).clamp(0.0, 1.0);
-                        let mapped_value = if adjusted < 0.2 {
-                            200.0 * (adjusted / 0.2)
+                    .axes
+                    .get(&Axis::LeftStickX)
+                    .map(|&v| {
+                        if v.abs() < 0.3 {
+                            0
                         } else {
-                            200.0 + ((adjusted - 0.2) / 0.8 * 300.0)
-                        };
-                        if v > 0.0 {
-                            mapped_value as i16
-                        } else {
-                            -mapped_value as i16
+                            let adjusted = ((v.abs() - 0.3) / 0.7).clamp(0.0, 1.0);
+                            let mapped_value = if adjusted < 0.2 {
+                                200.0 * (adjusted / 0.2)
+                            } else {
+                                200.0 + ((adjusted - 0.2) / 0.8 * 300.0)
+                            };
+                            if v > 0.0 {
+                                mapped_value as i16
+                            } else {
+                                -mapped_value as i16
+                            }
                         }
-                    }
-                })
-                .unwrap_or(0),
+                    })
+                    .unwrap_or(0),
 
                 PITCH_DOWN | PITCH_UP => self
                     .axes
@@ -184,28 +184,27 @@ impl JoystickState {
                     })
                     .unwrap_or(0),
 
-
                 YAW_RIGHT | YAW_LEFT => self
-                .axes
-                .get(&Axis::RightZ)
-                .map(|&v| {
-                    if v.abs() < 0.3 {
-                        0
-                    } else {
-                        let adjusted = ((v.abs() - 0.3) / 0.7).clamp(0.0, 1.0);
-                        let mapped_value = if adjusted < 0.2 {
-                            200.0 * (adjusted / 0.2) 
+                    .axes
+                    .get(&Axis::RightZ)
+                    .map(|&v| {
+                        if v.abs() < 0.3 {
+                            0
                         } else {
-                            200.0 + ((adjusted - 0.2) / 0.8 * 300.0)
-                        };
-                        if v > 0.0 {
-                            mapped_value as i16
-                        } else {
-                            -mapped_value as i16
+                            let adjusted = ((v.abs() - 0.3) / 0.7).clamp(0.0, 1.0);
+                            let mapped_value = if adjusted < 0.2 {
+                                200.0 * (adjusted / 0.2)
+                            } else {
+                                200.0 + ((adjusted - 0.2) / 0.8 * 300.0)
+                            };
+                            if v > 0.0 {
+                                mapped_value as i16
+                            } else {
+                                -mapped_value as i16
+                            }
                         }
-                    }
-                })
-                .unwrap_or(0),
+                    })
+                    .unwrap_or(0),
 
                 EXIT | NEUTRAL => 0,
                 _ => 0,
@@ -216,7 +215,6 @@ impl JoystickState {
             None
         }
     }
-
 }
 
 /// Returns the string name of a joystick command based on its numeric ID.
@@ -241,9 +239,8 @@ fn is_joystick_connected(gilrs: &Mutex<Gilrs>) -> bool {
     gilrs.lock().unwrap().gamepads().next().is_some()
 }
 
-
 /// Reads joystick events, converts state to Messages, serializes them,
-/// and sends them over the provided serial connection.
+/// and sends them over the serial connection.
 /// NEUTRAL and LIFT_NEUTRAL and EXIT and JOYSTICK_DISCONNECT messages are re-sent until acknowledged.
 pub fn read_joystick_ui(
     gilrs: Arc<Mutex<Gilrs>>,
@@ -252,12 +249,12 @@ pub fn read_joystick_ui(
     serial_data: Arc<Mutex<SerialData>>,
 ) {
     // Timing and state setup
-    let mut last_check_time = Instant::now(); 
+    let mut last_check_time = Instant::now();
     let check_interval = Duration::from_secs(1); // Joystick connection check every second
 
     let mut joystick_was_connected = true; // Track if the joystick was previously connected
 
-    let mut last_command_time = Instant::now(); 
+    let mut last_command_time = Instant::now();
     let command_interval = Duration::from_millis(10); // Send non-critical commands every 10 ms
 
     let mut re_sending_fix = false; // For NEUTRAL/LIFT_NEUTRAL resend startup
@@ -281,7 +278,7 @@ pub fn read_joystick_ui(
     let mut disconnect_message_sent = false;
     let mut waiting_for_disconnect_ack = false;
 
-    std::thread::sleep(Duration::from_secs(1)); // Delay to let serial (Uart) settle 
+    std::thread::sleep(Duration::from_secs(1)); // Delay to let serial (Uart) settle
 
     loop {
         // Check joystick connection every second
@@ -344,7 +341,7 @@ pub fn read_joystick_ui(
                     command: PITCH_UP,
                     value: 400,
                 };
-                
+
                 state.last_movement_message = Some(forced_pitch);
 
                 // Set current commands to match what we just sent
@@ -367,12 +364,12 @@ pub fn read_joystick_ui(
             if serial_data.ack_joystick_disconnect {
                 // Ack received, stop resending and reset flag
                 waiting_for_disconnect_ack = false;
-                serial_data.ack_joystick_disconnect = false;  // Reset for next time
+                serial_data.ack_joystick_disconnect = false; // Reset for next time
                 println!("Received ACK_JOYSTICK_DISCONNECT");
             } else if last_disconnect_resend_time.elapsed() >= disconnect_resend_interval {
                 // Temporarily release the lock before sending
                 drop(serial_data);
-                
+
                 // Resend the disconnect message
                 let no_joystick_message = Message {
                     command: NO_JOYSTICK_CONNECTED,

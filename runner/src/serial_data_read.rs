@@ -246,7 +246,7 @@ pub fn read_serial_data(port: PathBuf, serial_data: Arc<Mutex<SerialData>>) {
                     }
                 }
             }
-            
+
             Err(e) => eprintln!("Serial read error: {:?}", e),
             _ => {} // Skip empty or unknown responses
         }

@@ -18,14 +18,14 @@ use tudelft_quadrupel::time::assembly_delay;
 use tudelft_quadrupel::uart::send_bytes;
 use tudelft_quadrupel::{entry, uart};
 
+mod butterworth_filter;
 mod comms;
 mod constant;
 mod control;
 mod fsm;
+mod kalman_filter;
 mod pid;
 mod yaw_pitch_roll;
-mod kalman_filter;
-mod butterworth_filter;
 // mod logging;
 
 /// The heap size of your drone code in bytes.

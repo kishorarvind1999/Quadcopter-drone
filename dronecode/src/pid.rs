@@ -7,10 +7,10 @@ pub type I64F34 = FixedI64<U34>;
 
 /// PID controller with fixed-point arithmetic
 pub struct Pid {
-    pub kp: I64F34, // Proportional gain
-    pub ki: I64F34, // Integral gain
-    pub kd: I64F34, // Derivative gain
-    pub last_errors: [I64F34; 20] // Error history for derivative term
+    pub kp: I64F34,                // Proportional gain
+    pub ki: I64F34,                // Integral gain
+    pub kd: I64F34,                // Derivative gain
+    pub last_errors: [I64F34; 20], // Error history for derivative term
 }
 
 impl Pid {
@@ -20,7 +20,7 @@ impl Pid {
             kp: I64F34::from_num(kp),
             ki: I64F34::from_num(ki),
             kd: I64F34::from_num(kd),
-            last_errors: [I64F34::from_num(0.0); 20]
+            last_errors: [I64F34::from_num(0.0); 20],
         }
     }
 
@@ -33,7 +33,10 @@ impl Pid {
         let p_term = self.kp * current_err;
         let d_term = self.kd * (current_err - self.last_errors[0]);
         let i_term = self.ki
-            * self.last_errors.iter().fold(I64F34::ZERO, |acc, &err| acc + err)
+            * self
+                .last_errors
+                .iter()
+                .fold(I64F34::ZERO, |acc, &err| acc + err)
             * I64F34::from_num(dt)
             / I64F34::from_num(20);
 
@@ -46,7 +49,7 @@ impl Pid {
         for i in (1..20).rev() {
             self.last_errors[i] = self.last_errors[i - 1];
         }
-        self.last_errors[0] = current_err;  // Store current error
+        self.last_errors[0] = current_err; // Store current error
 
         output.to_num()
     }
