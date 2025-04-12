@@ -2,7 +2,7 @@ use crate::comms;
 use crate::comms::{send_bytes_serialized, Message};
 use crate::constant::*;
 use crate::fsm::{DroneMode, Joystick, States};
-use crate::pid::{I64F34, Pid};
+use crate::pid::{Pid, I64F34};
 use crate::yaw_pitch_roll::YawPitchRoll;
 use alloc::format;
 use tudelft_quadrupel::barometer::read_pressure;
@@ -17,19 +17,19 @@ use tudelft_quadrupel::time::{set_tick_frequency, wait_for_next_tick, Instant};
 pub fn control_loop() -> ! {
     // Initialize hardware and control systems
     set_tick_frequency(100); // 100Hz control loop
-    set_motor_max(600);         // Set maximum motor output
+    set_motor_max(600); // Set maximum motor output
     let mut last = Instant::now();
     let mut drone = DroneMode::new();
     let mut message = Message::new();
     let mut joystick = Joystick::new();
 
     // Initialize PID controllers with tuned constants
-    let mut pid_yaw = Pid::new(5, 0, 0);        // Yaw control
-    let mut pid_pitch = Pid::new(150, 2,3000);    // Pitch control
-    let mut pid_roll = Pid::new(150, 2, 3000);    // Roll control
-    let mut pid_height = Pid::new(40, 8, 6);     // Height control
+    let mut pid_yaw = Pid::new(5, 0, 0); // Yaw control
+    let mut pid_pitch = Pid::new(150, 2, 3000); // Pitch control
+    let mut pid_roll = Pid::new(150, 2, 3000); // Roll control
+    let mut pid_height = Pid::new(40, 8, 6); // Height control
 
-    let mut flag = false;           // Connection flag
+    let mut flag = false; // Connection flag
     let mut low_battery_counter = 0; // Persistent low voltage counter
 
     for i in 0.. {
@@ -79,11 +79,17 @@ pub fn control_loop() -> ! {
                 EXIT => send_bytes_serialized("\nACK_E\n".as_bytes()),
                 NO_JOYSTICK_CONNECTED => {
                     // Set values if joystick disconnects
-                    joystick.set_joystick_value(&Message { command: LIFT_UP, value: 400 });
-                    joystick.set_joystick_value(&Message { command: PITCH_UP, value: 400 });
+                    joystick.set_joystick_value(&Message {
+                        command: LIFT_UP,
+                        value: 400,
+                    });
+                    joystick.set_joystick_value(&Message {
+                        command: PITCH_UP,
+                        value: 400,
+                    });
                     send_bytes_serialized("\nACK_JY\n".as_bytes());
                 }
-                _ => ()
+                _ => (),
             }
 
             message = m;
@@ -119,7 +125,7 @@ pub fn control_loop() -> ! {
                     "Ack is {}. This means we had lost connection between board and runner.",
                     drone.ack
                 )
-                    .as_bytes(),
+                .as_bytes(),
             );
             flag = true;
             drone.handle_panic_mode(&message);
@@ -136,7 +142,7 @@ pub fn control_loop() -> ! {
                     "MTR: {} {} {} {}\n",
                     motors[0], motors[1], motors[2], motors[3]
                 )
-                    .as_bytes(),
+                .as_bytes(),
             );
             send_bytes_serialized(
                 format!("YPR {} {} {}\n", ypr.yaw, ypr.pitch, ypr.roll).as_bytes(),
@@ -161,15 +167,17 @@ pub fn control_loop() -> ! {
                         drone.keyboard_trim_yprl.roll,
                         drone.keyboard_trim_yprl.lift
                     )
-                        .as_bytes(),
+                    .as_bytes(),
                 );
             }
 
             // Send error terms in control modes
             if drone.current_mode == States::FullControl
                 || drone.current_mode == States::YawControl
-                || drone.current_mode == States::Calibration || drone.current_mode == States::HeightControl
-                || drone.current_mode == States::RawSensing || drone.current_mode==States::ReadLogs
+                || drone.current_mode == States::Calibration
+                || drone.current_mode == States::HeightControl
+                || drone.current_mode == States::RawSensing
+                || drone.current_mode == States::ReadLogs
             {
                 send_bytes_serialized(format!("Yaw error: {}\n", yaw_error).as_bytes());
                 send_bytes_serialized(
@@ -189,15 +197,17 @@ pub fn control_loop() -> ! {
                         "YAW_PID kp={:?} ki={:?} kd={:?}\n",
                         pid_yaw.kp, pid_yaw.ki, pid_yaw.kd
                     )
-                        .as_bytes(),
+                    .as_bytes(),
                 );
-            } else if drone.current_mode == States::FullControl || drone.current_mode == States::RawSensing  {
+            } else if drone.current_mode == States::FullControl
+                || drone.current_mode == States::RawSensing
+            {
                 send_bytes_serialized(
                     format!(
                         "PITCH_ROLL_PID kp={:?} ki={:?} kd={:?}\n",
                         pid_pitch.kp, pid_pitch.ki, pid_pitch.kd
                     )
-                        .as_bytes(),
+                    .as_bytes(),
                 );
             } else if drone.current_mode == States::HeightControl {
                 send_bytes_serialized(
@@ -205,7 +215,7 @@ pub fn control_loop() -> ! {
                         "PITCH_ROLL_PID kp={:?} ki={:?} kd={:?}\n",
                         pid_height.kp, pid_height.ki, pid_height.kd
                     )
-                        .as_bytes(),
+                    .as_bytes(),
                 );
             }
 

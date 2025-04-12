@@ -12,13 +12,12 @@ use crate::comms::{send_mode_command, serialize_message, Message};
 use crate::joystick::{get_command_name_joystick, read_joystick_ui, JoystickState};
 // use crate::joystick_controller::{get_command_name_joystick, read_joystick_ui, JoystickState};
 
-
 // Plot configuration constants
-const MAX_HISTORY: usize = 1000;    // Max data points to store in history
-const Y_AXIS_MIN: f64 = -2.0;      // Min Y value for pitch/roll plots
-const Y_AXIS_MAX: f64 = 2.0;       // Max Y value for pitch/roll plots  
-const YAW_AXIS_MIN: f64 = -100.0;  // Min Y value for yaw plot
-const YAW_AXIS_MAX: f64 = 100.0;   // Max Y value for yaw plot
+const MAX_HISTORY: usize = 1000; // Max data points to store in history
+const Y_AXIS_MIN: f64 = -2.0; // Min Y value for pitch/roll plots
+const Y_AXIS_MAX: f64 = 2.0; // Max Y value for pitch/roll plots
+const YAW_AXIS_MIN: f64 = -100.0; // Min Y value for yaw plot
+const YAW_AXIS_MAX: f64 = 100.0; // Max Y value for yaw plot
 
 /// Returns a readable name for non-joystick commands.
 pub(crate) fn get_command_name_rest(command: i16) -> &'static str {
@@ -115,7 +114,6 @@ pub struct SerialData {
     pub acknowledgement: bool,
     pub joystick_not_neutral_message: bool,
     pub joystick_not_neutral_timer: Option<std::time::Instant>,
-
 }
 
 /// Our UI application.
@@ -158,7 +156,7 @@ impl eframe::App for MyApp {
                     "Calibration" => {
                         self.has_visited_calibration = true;
                         AppWindow::Calibration
-                    },
+                    }
                     "YawControl" => AppWindow::YawControlled,
                     "FullControl" => AppWindow::FullControl,
                     "HeightControl" => AppWindow::HeightControl,
@@ -173,9 +171,9 @@ impl eframe::App for MyApp {
         // Check joystick calibration status
         {
             let joystick = self.joystick_state.lock().unwrap();
-            self.joystick_calibrated = joystick.current_lift_command == Some(LIFT_NEUTRAL) 
-                                    && joystick.current_movement_command == Some(NEUTRAL);
-            
+            self.joystick_calibrated = joystick.current_lift_command == Some(LIFT_NEUTRAL)
+                && joystick.current_movement_command == Some(NEUTRAL);
+
             if self.joystick_calibrated {
                 self.show_calibration_message = false;
             }
@@ -199,7 +197,8 @@ impl eframe::App for MyApp {
 
         // Update history for plots
         if self.current_window == AppWindow::YawControlled
-            || self.current_window == AppWindow::FullControl || self.current_window == AppWindow::HeightControl
+            || self.current_window == AppWindow::FullControl
+            || self.current_window == AppWindow::HeightControl
             || self.current_window == AppWindow::RawSensing
         {
             let elapsed = self.start_time.elapsed().as_secs_f64();
@@ -235,8 +234,7 @@ impl eframe::App for MyApp {
             if self.barometer_history.len() > MAX_HISTORY {
                 self.barometer_history
                     .drain(0..(self.barometer_history.len() - MAX_HISTORY));
-            }        
-
+            }
         }
 
         // Battery monitoring logic
@@ -376,7 +374,7 @@ impl MyApp {
                             command,
                             FULL_CONTROL_MODE | YAW_CONTROLLED_MODE | RAW_SENSING_MODE
                         );
-                        
+
                         if needs_calibration && !self.has_visited_calibration {
                             self.calibration_required_message = true;
                             self.calibration_required_timer = Some(std::time::Instant::now());
@@ -414,13 +412,13 @@ impl MyApp {
     /// Shows warning when joystick is not neutral while trying to switch from safe state
     fn show_joystick_not_neutral_message(&mut self, ui: &mut egui::Ui) {
         let mut serial_data = self.serial_data.lock().unwrap();
-    
+
         if serial_data.joystick_not_neutral_message {
             ui.colored_label(
                 Color32::from_rgb(255, 100, 100),
                 "⚠️ Cannot switch - joystick not in neutral position!",
             );
-    
+
             // Delete after 1 second
             if let Some(timer) = serial_data.joystick_not_neutral_timer {
                 if timer.elapsed() >= std::time::Duration::from_secs(1) {
@@ -438,7 +436,7 @@ impl MyApp {
                 Color32::from_rgb(255, 100, 100),
                 "⚠️ You must visit Calibration mode before entering this state!",
             );
-            
+
             // Delete after 1 second
             if let Some(timer) = self.calibration_required_timer {
                 if timer.elapsed() >= std::time::Duration::from_secs(1) {
@@ -479,7 +477,6 @@ impl MyApp {
             self.show_joystick_not_neutral_message(ui);
             self.show_calibration_required_message(ui);
 
-    
             // Mode selection buttons
             Frame::group(ui.style())
                 .fill(ui.style().visuals.extreme_bg_color)
@@ -547,8 +544,9 @@ impl MyApp {
                 }
 
                 // Button when in Full-Control or Raw-sensing mode
-                if self.current_window == AppWindow::FullControl || 
-                self.current_window == AppWindow::RawSensing {
+                if self.current_window == AppWindow::FullControl
+                    || self.current_window == AppWindow::RawSensing
+                {
                     if ui.button("🚀 Switch to Height Control Mode").clicked() {
                         send_mode_command(HEIGHT_CONTROL_MODE);
                         self.current_window = AppWindow::HeightControl;
@@ -575,42 +573,43 @@ impl MyApp {
             ui.add_space(10.0);
 
             if self.current_window == AppWindow::HeightControl {
-            // Show appropriate barometer plot
+                // Show appropriate barometer plot
                 ui.collapsing("📊 Barometer Readings Over Time", |ui| {
                     use egui_plot::{Line, Plot, PlotPoints};
 
                     // Calculate min and max Y (Pressure) from the data
                     let (y_min, y_max) = self
-                    .barometer_history
-                    .iter()
-                    .fold((f64::MAX, f64::MIN), |(min, max), point| {
-                    (min.min(point[1]), max.max(point[1]))
-                    });
+                        .barometer_history
+                        .iter()
+                        .fold((f64::MAX, f64::MIN), |(min, max), point| {
+                            (min.min(point[1]), max.max(point[1]))
+                        });
 
                     // Add a bit of padding for visual comfort
                     let padding = 50.0;
                     let y_min_padded = y_min - padding;
                     let y_max_padded = y_max + padding;
-            
+
                     // Manual legend
                     ui.horizontal(|ui| {
                         ui.label("Legend:");
                         ui.colored_label(Color32::from_rgb(100, 200, 100), "Pressure (Pa)");
                     });
-            
+
                     Plot::new("barometer_plot")
                         .height(250.0)
                         .width(ui.available_width())
                         .view_aspect(2.0)
-                        .include_y(y_min_padded)  
-                        .include_y(y_max_padded) 
+                        .include_y(y_min_padded)
+                        .include_y(y_max_padded)
                         .y_axis_label("Pressure (Pa)")
                         .x_axis_label("Time (s)")
                         .show(ui, |plot_ui| {
-                            let bar_line = Line::new(PlotPoints::from(self.barometer_history.clone()))
-                                .color(Color32::from_rgb(100, 200, 100)) 
-                                .width(2.5);
-            
+                            let bar_line =
+                                Line::new(PlotPoints::from(self.barometer_history.clone()))
+                                    .color(Color32::from_rgb(100, 200, 100))
+                                    .width(2.5);
+
                             plot_ui.line(bar_line);
                         });
                 });
@@ -842,7 +841,7 @@ impl MyApp {
 
                 // Barometer display
                 if let Some(bar) = serial_data.bar {
-                    // Barometer section 
+                    // Barometer section
                     CollapsingHeader::new("🌡️ Barometer")
                         .default_open(true)
                         .show(ui, |ui| {
@@ -852,7 +851,12 @@ impl MyApp {
 
                 // Control Errors display for certain states
                 if let Some(state) = &serial_data.state {
-                    if state == "FullControl" || state == "Calibration" || state == "YawControl" || state == "HeightControl" || state == "RawSensing" {
+                    if state == "FullControl"
+                        || state == "Calibration"
+                        || state == "YawControl"
+                        || state == "HeightControl"
+                        || state == "RawSensing"
+                    {
                         // Error values section
                         CollapsingHeader::new("📉 Control Errors")
                             .default_open(true)

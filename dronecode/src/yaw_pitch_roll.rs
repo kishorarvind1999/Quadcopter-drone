@@ -3,11 +3,11 @@ use tudelft_quadrupel::mpu::structs::Quaternion;
 
 // Mathematical constants for angle calculations
 // pub const PI: I64F34 = I64F34::unwrapped_from_str("3.1415");
-pub const ARCTAN_CONSTANT_1: I64F34 = I64F34::unwrapped_from_str("0.273");  // Coefficient for atan approximation
+pub const ARCTAN_CONSTANT_1: I64F34 = I64F34::unwrapped_from_str("0.273"); // Coefficient for atan approximation
 pub const ARCTAN_CONSTANT_2: I64F34 = I64F34::unwrapped_from_str("1.0584"); // Coefficient for atan approximation
-pub const PI_BY_TWO: I64F34 = I64F34::unwrapped_from_str("1.5707");        // π/2 (90 degrees in radians)
-pub const GYRO_SCALE: I64F34 = I64F34::unwrapped_from_str("16.4");         // Gyroscope scaling factor
-pub const DEG_TO_RAD: I64F34 = I64F34::unwrapped_from_str("0.01745");      // Degrees to radians conversion
+pub const PI_BY_TWO: I64F34 = I64F34::unwrapped_from_str("1.5707"); // π/2 (90 degrees in radians)
+pub const GYRO_SCALE: I64F34 = I64F34::unwrapped_from_str("16.4"); // Gyroscope scaling factor
+pub const DEG_TO_RAD: I64F34 = I64F34::unwrapped_from_str("0.01745"); // Degrees to radians conversion
 
 /// This struct holds the yaw, pitch, and roll that the drone thinks it is in.
 /// The struct is currently implemented using `f32`, you may want to change this to use fixed point arithmetic.
@@ -16,7 +16,6 @@ pub struct YawPitchRoll {
     pub yaw: I64F34,
     pub pitch: I64F34,
     pub roll: I64F34,
-
 }
 
 impl From<Quaternion> for YawPitchRoll {
@@ -35,7 +34,11 @@ impl From<Quaternion> for YawPitchRoll {
         let gz = (w * w) - (x * x) - (y * y) + (z * z);
 
         // Calculate each (yaw, pitch, roll) angle using approximate atan2
-        let yaw = angle_calc(2 * x * y - 2 * w * z, 2 * w * w + 2 * x * x - I64F34::from_num(1), I64F34::from_num(0));
+        let yaw = angle_calc(
+            2 * x * y - 2 * w * z,
+            2 * w * w + 2 * x * x - I64F34::from_num(1),
+            I64F34::from_num(0),
+        );
         let pitch = angle_calc(gx, (gy * gy + gz * gz).sqrt(), I64F34::from_num(0));
         let roll = angle_calc(gy, gz, I64F34::from_num(0));
 
@@ -66,8 +69,8 @@ pub fn approximator(x: I64F34, y: I64F34) -> I64F34 {
 /// Represents control inputs from joystick/keyboard
 #[derive(Debug)]
 pub struct YawPitchRollLift {
-    pub yaw: i16,    // Yaw control input (-400 to 400)
-    pub pitch: i16,  // Pitch control input (-400 to 400)
-    pub roll: i16,   // Roll control input (-400 to 400)
-    pub lift: i16,   // Throttle control input (0 to 400)
+    pub yaw: i16,   // Yaw control input (-400 to 400)
+    pub pitch: i16, // Pitch control input (-400 to 400)
+    pub roll: i16,  // Roll control input (-400 to 400)
+    pub lift: i16,  // Throttle control input (0 to 400)
 }

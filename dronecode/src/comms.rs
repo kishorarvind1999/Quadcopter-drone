@@ -58,7 +58,7 @@ pub(crate) fn check_for_input() -> Option<Message> {
             send_bytes(format!("Last byte is : {}, ignoring message\n", buf[idx - 1]).as_bytes());
         }
     }
-    None    // No valid message received
+    None // No valid message received
 }
 
 /// Verifies message integrity using checksum
@@ -76,7 +76,7 @@ fn calculate_checksum(data: &[u8]) -> u8 {
 /// Serializes and sends data with framing and checksum
 pub(crate) fn send_bytes_serialized(log_msg: &[u8]) {
     let mut buffer = [0u8; 64]; // Serialization buffer
-    
+
     if let Ok(serialized) = to_slice(log_msg, &mut buffer) {
         let checksum = calculate_checksum(serialized);
         let len = serialized.len() as u8; // Ensure message length fits in one byte
@@ -87,7 +87,7 @@ pub(crate) fn send_bytes_serialized(log_msg: &[u8]) {
         combined[0] = 0x02; // Start-of-Message (SOM) byte
         combined[1] = len; // Message length byte
         combined[2..2 + len as usize].copy_from_slice(serialized); // Payload
-        combined[2 + len as usize] = checksum;  // Checksum
+        combined[2 + len as usize] = checksum; // Checksum
         combined[3 + len as usize] = b'\n'; // End-of-Marker
 
         send_bytes(&combined[..4 + len as usize]);

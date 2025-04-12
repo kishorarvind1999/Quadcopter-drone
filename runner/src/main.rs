@@ -13,15 +13,15 @@ use tudelft_serial_upload::serial2::SerialPort;
 use tudelft_serial_upload::{upload_file_or_stop, PortSelector};
 
 // mod joystick_controller;
-mod joystick;
-mod ui_and_keyboard;
 mod comms;
 mod constants;
+mod joystick;
 mod serial_data_read;
+mod ui_and_keyboard;
 
 // use crate::joystick_controller::{get_command_name_joystick, read_joystick_ui, JoystickState};
-use crate::joystick::{get_command_name_joystick, read_joystick_ui, JoystickState};
 use crate::comms::{send_mode_command, serialize_message};
+use crate::joystick::{get_command_name_joystick, read_joystick_ui, JoystickState};
 use crate::serial_data_read::read_serial_data;
 use crate::ui_and_keyboard::{customize_style, AppWindow, MyApp, SerialData};
 
@@ -86,5 +86,5 @@ fn main() {
             Ok(Box::new(app))
         }),
     )
-        .unwrap();
+    .unwrap();
 }

@@ -4,7 +4,6 @@ use tudelft_quadrupel::fixed::FixedI64;
 /// Fixed-point number type with 34 fractional bits
 pub type I64F34 = FixedI64<U34>;
 
-
 /// Kalman Filter implementation for sensor data estimation
 /// Combines gyroscope and accelerometer data to estimate angle
 #[derive(Debug, Clone, Copy)]
@@ -15,9 +14,9 @@ pub struct KalmanFilter {
     pub measurement_noise: I64F34, // Noise in measurement
 
     // State variables
-    pub angle: I64F34,             // Current angle estimate
-    pub bias: I64F34,              // Gyroscope bias estimate
-    pub rate: I64F34,              // Angular rate
+    pub angle: I64F34, // Current angle estimate
+    pub bias: I64F34,  // Gyroscope bias estimate
+    pub rate: I64F34,  // Angular rate
 
     // Error covariance matrix [P]
     pub error_covariance: [[I64F34; 2]; 2],
@@ -34,7 +33,10 @@ impl KalmanFilter {
             bias: I64F34::from_num(0.),
             rate: I64F34::from_num(0.),
             // Initialize covariance matrix with moderate uncertainty
-            error_covariance: [[I64F34::from_num(0.1),I64F34::from_num(0.)], [I64F34::from_num(0.),I64F34::from_num(0.1)]],
+            error_covariance: [
+                [I64F34::from_num(0.1), I64F34::from_num(0.)],
+                [I64F34::from_num(0.), I64F34::from_num(0.1)],
+            ],
         }
     }
 
@@ -46,7 +48,11 @@ impl KalmanFilter {
         self.angle += delta * self.rate;
 
         // Step 2: Predict error covariance
-        self.error_covariance[0][0] += delta * (delta * self.error_covariance[1][1] - self.error_covariance[0][1] - self.error_covariance[1][0] + self.angle_noise);
+        self.error_covariance[0][0] += delta
+            * (delta * self.error_covariance[1][1]
+                - self.error_covariance[0][1]
+                - self.error_covariance[1][0]
+                + self.angle_noise);
         self.error_covariance[0][1] -= delta * self.error_covariance[1][1];
         self.error_covariance[1][0] -= delta * self.error_covariance[1][1];
         self.error_covariance[1][1] += self.bias_noise * delta;
@@ -75,6 +81,6 @@ impl KalmanFilter {
         self.error_covariance[1][0] -= kalman_gain[1] * temp_00;
         self.error_covariance[1][1] -= kalman_gain[1] * temp_01;
 
-        self.angle  // Return the filtered angle estimate
+        self.angle // Return the filtered angle estimate
     }
 }

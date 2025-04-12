@@ -40,8 +40,7 @@ pub const RAW_SENSING_MODE: i16 = 39;
 // Special System Signals
 pub const NO_JOYSTICK_CONNECTED: i16 = 30; // Joystick connection issue
 pub const ACKNOWLEDGE_MESSAGE: i16 = 31; // ACK from receiver
-pub const READ_LOGS:i16=40;  // Request log dump
-
+pub const READ_LOGS: i16 = 40; // Request log dump
 
 // UI Button Tuning Commands
 pub const KP_CONST_PLUS: i16 = 32;
